@@ -1,0 +1,166 @@
+import { useEffect, useId, useRef } from 'react'
+import { X, Search } from 'lucide-react'
+
+// Shared building blocks for the dashboard pages.
+
+export const PANEL = 'rounded-2xl border border-ink/8 bg-white shadow-[0_6px_20px_-14px_rgba(15,52,69,0.35)]'
+export const INPUT =
+  'w-full rounded-lg border border-ink/15 bg-white px-3 py-2 text-[13px] text-ink outline-none transition placeholder:text-ink/40 focus:border-leaf-500 focus:ring-4 focus:ring-leaf-500/15 disabled:bg-ink/4'
+export const BTN =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-leaf-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm transition hover:bg-leaf-700 disabled:cursor-not-allowed disabled:opacity-50'
+export const BTN_GHOST =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-[13px] font-semibold text-ink ring-1 ring-ink/12 transition hover:bg-mint disabled:opacity-50'
+export const BTN_DANGER =
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm transition hover:bg-red-700'
+export const ICON_BTN = 'grid h-8 w-8 place-items-center rounded-lg text-ink/60 transition hover:bg-mint hover:text-ink'
+export const TH = 'whitespace-nowrap px-3 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-ink/55'
+export const TD = 'px-3 py-2.5 align-middle text-[13px] text-ink'
+
+export const TONE = {
+  green: 'bg-[#eaf6e2] text-leaf-700',
+  yellow: 'bg-[#fdf6d8] text-[#8a6d0a]',
+  orange: 'bg-[#fdf1de] text-[#c46a14]',
+  red: 'bg-red-50 text-red-600',
+  blue: 'bg-[#e3f0fb] text-[#1d6fa8]',
+  purple: 'bg-[#f1eafb] text-[#6a3fb0]',
+  gray: 'bg-ink/6 text-ink/70',
+}
+
+export const STATUS_TONE = {
+  Planning: 'orange',
+  'In Progress': 'blue',
+  'Under Review': 'purple',
+  Completed: 'green',
+  Collected: 'gray',
+  Packaged: 'gray',
+  Transferred: 'yellow',
+  'Received by Laboratory': 'blue',
+  Analyzed: 'green',
+  Stored: 'purple',
+  Archived: 'gray',
+}
+
+export function Badge({ tone = 'gray', children }) {
+  return <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11.5px] font-semibold ${TONE[tone]}`}>{children}</span>
+}
+
+export function PageHeader({ icon: Icon, title, desc, children }) {
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex items-center gap-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-linear-to-br from-leaf-500 to-[#0b7a86] text-white shadow-md">
+          <Icon className="h-5 w-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h1 className="font-display text-[24px] font-bold leading-tight text-ink">{title}</h1>
+          {desc && <p className="text-[13px] text-ink/65">{desc}</p>}
+        </div>
+      </div>
+      {children && <div className="flex flex-wrap gap-2 print:hidden">{children}</div>}
+    </div>
+  )
+}
+
+export function Modal({ title, onClose, children, footer, wide = false }) {
+  const titleId = useId()
+  const ref = useRef(null)
+  useEffect(() => {
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    ref.current?.querySelector('input,select,textarea,button')?.focus()
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
+  return (
+    <div className="fixed inset-0 z-60 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
+      <button type="button" aria-label="Close" onClick={onClose} className="fixed inset-0 bg-ink/45 backdrop-blur-[2px]" />
+      <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className={`animate-fade-up relative my-8 w-full rounded-2xl bg-white shadow-2xl ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
+      >
+        <div className="flex items-center justify-between border-b border-ink/8 px-5 py-4">
+          <h2 id={titleId} className="font-display text-[18px] font-semibold text-ink">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Close" className={ICON_BTN}>
+            <X className="h-4.5 w-4.5" />
+          </button>
+        </div>
+        <div className="px-5 py-4">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-ink/8 px-5 py-3.5">{footer}</div>}
+      </div>
+    </div>
+  )
+}
+
+export function Field({ label, error, hint, required, children, className = '' }) {
+  return (
+    <label className={`block ${className}`}>
+      <span className="mb-1 block text-[12.5px] font-semibold text-ink">
+        {label}
+        {required && <span className="text-red-500"> *</span>}
+      </span>
+      {children}
+      {error ? <span className="mt-1 block text-[11.5px] text-red-600">{error}</span> : hint && <span className="mt-1 block text-[11.5px] text-ink/55">{hint}</span>}
+    </label>
+  )
+}
+
+export function SearchBox({ value, onChange, placeholder = 'Search…' }) {
+  return (
+    <div className="relative w-full sm:w-64">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/40" aria-hidden="true" />
+      <input type="search" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className={`${INPUT} pl-9`} />
+    </div>
+  )
+}
+
+export function Empty({ icon: Icon, title, children }) {
+  return (
+    <div className="flex flex-col items-center px-6 py-12 text-center">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-mint text-leaf-700">
+        <Icon className="h-6 w-6" aria-hidden="true" />
+      </span>
+      <p className="mt-3 font-display text-[16px] font-semibold text-ink">{title}</p>
+      {children && <div className="mt-1 max-w-sm text-[13px] text-ink/60">{children}</div>}
+    </div>
+  )
+}
+
+export function SampleDataNote({ show }) {
+  if (!show) return null
+  return (
+    <p className="rounded-xl bg-[#fdf6e6] px-3.5 py-2 text-[12px] text-[#8a5a1e] ring-1 ring-[#f2a12f]/25 print:hidden">
+      Showing the built-in <strong>sample dataset</strong>, saved in this browser. Clear or restore it in Settings.
+    </p>
+  )
+}
+
+export const today = () => new Date().toISOString().slice(0,10)
+
+export const confirmDelete = (what) => window.confirm(`Delete ${what}? This cannot be undone.`)
+
+/** Escape text for HTML strings (e.g. Leaflet popups). */
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
+
+/** CSV with quoting, plus protection against spreadsheet formula injection. */
+export function toCSV(rows, columns) {
+  const cell = (v) => {
+    let s = String(v ?? '')
+    if (/^[=+\-@]/.test(s) && !/^-?\d/.test(s)) s = `'${s}`
+    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  return [columns.map(([, label]) => cell(label)).join(','), ...rows.map((r) => columns.map(([key]) => cell(typeof key === 'function' ? key(r) : r[key])).join(','))].join('\n')
+}
+
+export function download(filename, content, type = 'text/csv') {
+  const url = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
