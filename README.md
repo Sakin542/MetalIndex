@@ -1,14 +1,16 @@
 <div align="center">
 
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:013847,50:4A862C,100:19A7D6&height=180&section=header&text=MetalIndex&fontSize=64&fontColor=FEFDF3&fontAlignY=36&desc=Heavy%20Metal%20Pollution%20Analysis%20%26%20Environmental%20Intelligence&descSize=17&descAlignY=58&animation=fadeIn" width="100%" alt="MetalIndex banner"/>
+
 <a href="#metalindex">
 
-<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=800&size=48&duration=2500&pause=900&color=00B8D4&center=true&vCenter=true&width=900&height=90&lines=METALINDEX;HEAVY+METAL+ANALYTICS;ENVIRONMENTAL+INTELLIGENCE;POLLUTION+MONITORING" alt="MetalIndex Animated Title" />
+<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=800&size=48&duration=2500&pause=900&color=4C9A3F&center=true&vCenter=true&width=900&height=90&lines=METALINDEX;HEAVY+METAL+ANALYTICS;ENVIRONMENTAL+INTELLIGENCE;POLLUTION+MONITORING" alt="MetalIndex Animated Title" />
 
 </a>
 
 <br>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3500&pause=1200&color=455A64&center=true&vCenter=true&width=900&height=45&lines=Measure+Pollution.+Analyze+Data.+Map+Impact.;From+Field+Sampling+to+Scientific+Intelligence.;GIS+%7C+Statistics+%7C+AI%2FML+%7C+QA%2FQC+%7C+Research" alt="MetalIndex Animated Tagline" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3500&pause=1200&color=19A7D6&center=true&vCenter=true&width=900&height=45&lines=Measure+Pollution.+Analyze+Data.+Map+Impact.;From+Field+Sampling+to+Scientific+Intelligence.;GIS+%7C+Statistics+%7C+AI%2FML+%7C+QA%2FQC+%7C+Research" alt="MetalIndex Animated Tagline" />
 
 <br><br>
 
@@ -22,7 +24,7 @@ GIS analysis, statistics, AI/ML, QA/QC, and scientific reporting.</strong>
 
 <br>
 
-<img src="https://capsule-render.vercel.app/api?type=rect&color=00B8D4&height=3&section=header" width="80%"/>
+<img src="https://capsule-render.vercel.app/api?type=rect&color=4C9A3F&height=3&section=header" width="80%"/>
 
 <br><br>
 
@@ -40,11 +42,15 @@ GIS analysis, statistics, AI/ML, QA/QC, and scientific reporting.</strong>
 
 <br><br>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=2800&pause=700&color=00838F&center=true&vCenter=true&width=950&height=35&lines=Pollution+Indices+%E2%80%A2+HPI+%E2%80%A2+HEI+%E2%80%A2+CF+%E2%80%A2+PLI+%E2%80%A2+EF+%E2%80%A2+Igeo;Interactive+GIS+%E2%80%A2+Heatmaps+%E2%80%A2+Hotspots+%E2%80%A2+Spatial+Analysis;Statistics+%E2%80%A2+PCA+%E2%80%A2+Correlation+%E2%80%A2+Regression+%E2%80%A2+Clustering;AI+%26+ML+%E2%80%A2+Anomaly+Detection+%E2%80%A2+Forecasting;QA%2FQC+%E2%80%A2+Data+Versioning+%E2%80%A2+Reproducibility+%E2%80%A2+Scientific+Reports" alt="MetalIndex Features" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=2800&pause=700&color=19A7D6&center=true&vCenter=true&width=950&height=35&lines=Pollution+Indices+%E2%80%A2+HPI+%E2%80%A2+HEI+%E2%80%A2+CF+%E2%80%A2+PLI+%E2%80%A2+EF+%E2%80%A2+Igeo;Interactive+GIS+%E2%80%A2+Heatmaps+%E2%80%A2+Hotspots+%E2%80%A2+Spatial+Analysis;Statistics+%E2%80%A2+PCA+%E2%80%A2+Correlation+%E2%80%A2+Regression+%E2%80%A2+Clustering;AI+%26+ML+%E2%80%A2+Anomaly+Detection+%E2%80%A2+Forecasting;QA%2FQC+%E2%80%A2+Data+Versioning+%E2%80%A2+Reproducibility+%E2%80%A2+Scientific+Reports" alt="MetalIndex Features" />
 
 <br><br>
 
 **Research · Laboratory · GIS · Statistics · AI · Reporting**
+
+<br>
+
+<img src="docs/images/home.png" width="92%" alt="MetalIndex home page"/>
 
 </div>
 
@@ -68,28 +74,29 @@ The platform connects:
 
 MetalIndex provides a centralized workflow from:
 
-```text
-Field Sampling
-      ↓
-Sample Management
-      ↓
-Laboratory Measurements
-      ↓
-Data Validation
-      ↓
-QA/QC
-      ↓
-Environmental Standards
-      ↓
-Pollution Indices
-      ↓
-Statistical Analysis
-      ↓
-GIS / Spatial Analysis
-      ↓
-AI / ML Intelligence
-      ↓
-Scientific Reporting
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0["Collect & Validate"]
+        direction LR
+        n0["Field Sampling"] --> n1["Sample Management"] --> n2["Laboratory Measurements"] --> n3["Data Validation"]
+    end
+    subgraph R1["Assess"]
+        direction LR
+        n4["QA/QC"] --> n5["Environmental Standards"] --> n6["Pollution Indices"] --> n7["Statistical Analysis"]
+    end
+    subgraph R2["Interpret & Report"]
+        direction LR
+        n8["GIS / Spatial Analysis"] --> n9["AI / ML Intelligence"] --> n10["Scientific Reporting"]
+    end
+    R0 --> R1
+    R1 --> R2
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7,n8,n9 box
+    class n10 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -97,6 +104,7 @@ Scientific Reporting
 # Table of Contents
 
 * [Project Overview](#project-overview)
+* [Screenshots](#screenshots)
 * [Objectives](#objectives)
 * [Core Capabilities](#core-capabilities)
 * [Heavy Metals](#heavy-metals)
@@ -146,42 +154,59 @@ MetalIndex provides a structured ecosystem for transforming those measurements i
 
 ### Core Pipeline
 
-```text
-┌──────────────────────────────────────────────────────────┐
-│                    FIELD DATA                            │
-│ GPS · Samples · Photos · Metadata · Notes                │
-└────────────────────────┬─────────────────────────────────┘
-                         ↓
-┌──────────────────────────────────────────────────────────┐
-│                 LABORATORY DATA                           │
-│ Concentrations · Units · Methods · Instruments            │
-└────────────────────────┬─────────────────────────────────┘
-                         ↓
-┌──────────────────────────────────────────────────────────┐
-│                  VALIDATION + QA/QC                       │
-│ Missing · Duplicate · LOD/LOQ · Blanks · CRM · QC        │
-└────────────────────────┬─────────────────────────────────┘
-                         ↓
-┌──────────────────────────────────────────────────────────┐
-│                POLLUTION INDICES                          │
-│ HPI · HEI · CF · PLI · EF · Igeo · NPI                    │
-└────────────────────────┬─────────────────────────────────┘
-                         ↓
-┌──────────────────────────────────────────────────────────┐
-│             STATISTICS + SPATIAL ANALYSIS                 │
-│ Correlation · PCA · Regression · GIS · Hotspots           │
-└────────────────────────┬─────────────────────────────────┘
-                         ↓
-┌──────────────────────────────────────────────────────────┐
-│                    AI / ML                                │
-│ Trends · Anomalies · Patterns · Forecasting               │
-└────────────────────────┬─────────────────────────────────┘
-                         ↓
-┌──────────────────────────────────────────────────────────┐
-│                 SCIENTIFIC REPORTS                        │
-│ Charts · Maps · Tables · Findings · References             │
-└──────────────────────────────────────────────────────────┘
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+
+flowchart TB
+    A["<b>Field Data</b><br/>GPS · Samples · Photos<br/>Metadata · Notes"]
+    B["<b>Laboratory Data</b><br/>Concentrations · Units<br/>Methods · Instruments"]
+    C["<b>Validation + QA/QC</b><br/>Missing · Duplicate · LOD/LOQ<br/>Blanks · CRM · QC"]
+    D["<b>Pollution Indices</b><br/>HPI · HEI · CF · PLI<br/>EF · Igeo · NPI"]
+    E["<b>Statistics + Spatial</b><br/>Correlation · PCA · Regression<br/>GIS · Hotspots"]
+    F["<b>AI / ML</b><br/>Trends · Anomalies<br/>Patterns · Forecasting"]
+    G["<b>Scientific Reports</b><br/>Charts · Maps · Tables<br/>Findings · References"]
+    subgraph IN["Input"]
+        direction LR
+        A --> B --> C
+    end
+    subgraph AN["Analysis"]
+        direction LR
+        D --> E --> F
+    end
+    subgraph OUT["Output"]
+        direction LR
+        G
+    end
+    IN --> AN --> OUT
+    class A,G accent
+    class B,C,D,E,F box
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
+
+---
+
+# Screenshots
+
+<div align="center">
+
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&duration=3000&pause=900&color=4C9A3F&center=true&vCenter=true&width=700&height=40&lines=Dashboard+%C2%B7+GIS+%C2%B7+Pollution+Indices+%C2%B7+Login" alt="Screenshots"/>
+
+<br><br>
+
+<table>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/dashboard.png" alt="Research dashboard"/><br/><b>Research Dashboard</b><br/><sub>Concentrations, indices, sampling map and AI insights</sub></td>
+    <td align="center" width="50%"><img src="docs/images/gis.png" alt="GIS and maps"/><br/><b>GIS &amp; Maps</b><br/><sub>Sites coloured by concentration against the reference value</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="50%"><img src="docs/images/indices.png" alt="Pollution indices"/><br/><b>Pollution Indices</b><br/><sub>HPI, HEI and NPI per sample with editable standards</sub></td>
+    <td align="center" width="50%"><img src="docs/images/login.png" alt="Login page"/><br/><b>Sign In</b><br/><sub>Animated leaves and element tiles in the project theme</sub></td>
+  </tr>
+</table>
+
+</div>
 
 ---
 
@@ -206,6 +231,8 @@ MetalIndex aims to:
 
 # Core Capabilities
 
+<div align="center">
+
 | Area            | Capabilities                                                |
 | --------------- | ----------------------------------------------------------- |
 | Authentication  | Register, Login, Logout, Password Reset, Email Verification |
@@ -226,6 +253,8 @@ MetalIndex aims to:
 | Integration     | REST API, Webhooks, API Keys                                |
 | Infrastructure  | Redis, Queues, Docker, CI/CD                                |
 
+</div>
+
 ---
 
 # Heavy Metals
@@ -234,20 +263,24 @@ MetalIndex supports common environmental heavy metals and trace elements.
 
 ### Default Metals
 
-```text
-Pb  → Lead
-Cd  → Cadmium
-Cr  → Chromium
-As  → Arsenic
-Hg  → Mercury
-Ni  → Nickel
-Cu  → Copper
-Zn  → Zinc
-Fe  → Iron
-Mn  → Manganese
-Co  → Cobalt
-Mo  → Molybdenum
-```
+<div align="center">
+
+| Symbol | Element |
+| :---: | :---: |
+| **Pb** | Lead |
+| **Cd** | Cadmium |
+| **Cr** | Chromium |
+| **As** | Arsenic |
+| **Hg** | Mercury |
+| **Ni** | Nickel |
+| **Cu** | Copper |
+| **Zn** | Zinc |
+| **Fe** | Iron |
+| **Mn** | Manganese |
+| **Co** | Cobalt |
+| **Mo** | Molybdenum |
+
+</div>
 
 The system also supports:
 
@@ -281,16 +314,20 @@ MetalIndex provides a configurable pollution-index engine.
 
 ### Supported Indices
 
-```text
-HPI  → Heavy Metal Pollution Index
-HEI  → Heavy Metal Evaluation Index
-CF   → Contamination Factor
-DC   → Degree of Contamination
-PLI  → Pollution Load Index
-EF   → Enrichment Factor
-Igeo → Geo-accumulation Index
-NPI  → Nemerow Pollution Index
-```
+<div align="center">
+
+| Abbreviation | Index |
+| :---: | :---: |
+| **HPI** | Heavy Metal Pollution Index |
+| **HEI** | Heavy Metal Evaluation Index |
+| **CF** | Contamination Factor |
+| **DC** | Degree of Contamination |
+| **PLI** | Pollution Load Index |
+| **EF** | Enrichment Factor |
+| **Igeo** | Geo-accumulation Index |
+| **NPI** | Nemerow Pollution Index |
+
+</div>
 
 The system can also support:
 
@@ -328,26 +365,52 @@ User
 Software Version
 ```
 
+### Fixed Formula vs MetalIndex
+
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+
+flowchart LR
+    subgraph FIXED["Single fixed formula"]
+        direction TB
+        F1["Measurements"] --> F2["One built-in formula<br/>and threshold"] --> F3["Result with no<br/>method history"]
+    end
+    subgraph MI["MetalIndex"]
+        direction TB
+        M1["Measurements"] --> M2["Chosen formula, version,<br/>reference values and weights"] --> M3["Classification with<br/>stated thresholds"] --> M4["Auditable,<br/>reproducible result"]
+    end
+    FIXED ~~~ MI
+    class F1,F2 box
+    class F3 warm
+    class M1,M2,M3 box
+    class M4 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
+```
+
 ### Transparent Calculation
 
-```text
-Result
-  ↓
-Input Measurements
-  ↓
-Reference Values
-  ↓
-Weights
-  ↓
-Formula
-  ↓
-Classification Threshold
-  ↓
-Methodology Version
-  ↓
-Timestamp
-  ↓
-User
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Result"] --> n1["Input Measurements"] --> n2["Reference Values"] --> n3["Weights"] --> n4["Formula"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n5["Classification Threshold"] --> n6["Methodology Version"] --> n7["Timestamp"] --> n8["User"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7 box
+    class n8 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 This makes calculations auditable and reproducible.
@@ -356,40 +419,34 @@ This makes calculations auditable and reproducible.
 
 # System Workflow
 
-```text
-STEP 01 → Organization
-              ↓
-STEP 02 → Research Project
-              ↓
-STEP 03 → Sampling Plan
-              ↓
-STEP 04 → Sampling Sites
-              ↓
-STEP 05 → Sample Registration
-              ↓
-STEP 06 → Chain of Custody
-              ↓
-STEP 07 → Laboratory Analysis
-              ↓
-STEP 08 → Measurement Import
-              ↓
-STEP 09 → Data Validation
-              ↓
-STEP 10 → QA/QC
-              ↓
-STEP 11 → Environmental Standard
-              ↓
-STEP 12 → Pollution Index Calculation
-              ↓
-STEP 13 → Statistical Analysis
-              ↓
-STEP 14 → GIS Analysis
-              ↓
-STEP 15 → AI/ML Analysis
-              ↓
-STEP 16 → Review
-              ↓
-STEP 17 → Scientific Report
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0["Steps 01–05"]
+        direction LR
+        n0["Step 01<br/>Organization"] --> n1["Step 02<br/>Research Project"] --> n2["Step 03<br/>Sampling Plan"] --> n3["Step 04<br/>Sampling Sites"] --> n4["Step 05<br/>Sample Registration"]
+    end
+    subgraph R1["Steps 06–10"]
+        direction LR
+        n5["Step 06<br/>Chain of Custody"] --> n6["Step 07<br/>Laboratory Analysis"] --> n7["Step 08<br/>Measurement Import"] --> n8["Step 09<br/>Data Validation"] --> n9["Step 10<br/>QA/QC"]
+    end
+    subgraph R2["Steps 11–15"]
+        direction LR
+        n10["Step 11<br/>Environmental Standard"] --> n11["Step 12<br/>Pollution Index Calculation"] --> n12["Step 13<br/>Statistical Analysis"] --> n13["Step 14<br/>GIS Analysis"] --> n14["Step 15<br/>AI/ML Analysis"]
+    end
+    subgraph R3["Steps 16–17"]
+        direction LR
+        n15["Step 16<br/>Review"] --> n16["Step 17<br/>Scientific Report"]
+    end
+    R0 --> R1
+    R1 --> R2
+    R2 --> R3
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15 box
+    class n16 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -585,20 +642,26 @@ Custom Layers
 
 ### GIS Workflow
 
-```text
-Measurements
-     ↓
-Geographic Coordinates
-     ↓
-Spatial Database
-     ↓
-GIS Processing
-     ↓
-Interpolation / Hotspots
-     ↓
-Pollution Map
-     ↓
-Environmental Interpretation
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Measurements"] --> n1["Geographic Coordinates"] --> n2["Spatial Database"] --> n3["GIS Processing"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n4["Interpolation / Hotspots"] --> n5["Pollution Map"] --> n6["Environmental Interpretation"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5 box
+    class n6 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -645,20 +708,26 @@ Custom Sample Type
 
 Track the complete sample lifecycle:
 
-```text
-Collected
-   ↓
-Packaged
-   ↓
-Transferred
-   ↓
-Received by Laboratory
-   ↓
-Analyzed
-   ↓
-Stored
-   ↓
-Archived / Disposed
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Collected"] --> n1["Packaged"] --> n2["Transferred"] --> n3["Received by Laboratory"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n4["Analyzed"] --> n5["Stored"] --> n6["Archived / Disposed"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5 box
+    class n6 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 Track:
@@ -771,22 +840,26 @@ JSON
 
 Import workflow:
 
-```text
-Upload
-  ↓
-Preview
-  ↓
-Column Mapping
-  ↓
-Validation
-  ↓
-Error Detection
-  ↓
-Confirmation
-  ↓
-Import
-  ↓
-Dataset Version
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Upload"] --> n1["Preview"] --> n2["Column Mapping"] --> n3["Validation"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n4["Error Detection"] --> n5["Confirmation"] --> n6["Import"] --> n7["Dataset Version"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6 box
+    class n7 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 Features:
@@ -1067,16 +1140,16 @@ Parameters
 
 Compare measurements with selected environmental baselines.
 
-```text
-Measured Concentration
-        ↓
-Background Value
-        ↓
-Difference
-        ↓
-Relative Difference
-        ↓
-Spatial / Temporal Comparison
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+    n0["Measured Concentration"] --> n1["Background Value"] --> n2["Difference"] --> n3["Relative Difference"] --> n4["Spatial / Temporal Comparison"]
+    class n0 accent
+    class n1,n2,n3 box
+    class n4 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -1242,18 +1315,16 @@ Features:
 
 # Review & Approval Workflow
 
-```text
-Draft
-  ↓
-Submitted
-  ↓
-Under Review
-  ↓
-Revision Required
-  ↓
-Resubmitted
-  ↓
-Approved
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+    n0["Draft"] --> n1["Submitted"] --> n2["Under Review"] --> n3["Revision Required"] --> n4["Resubmitted"] --> n5["Approved"]
+    class n0 accent
+    class n1,n2,n3,n4 box
+    class n5 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -1314,17 +1385,24 @@ Access Control
 
 Every major analysis can store:
 
-```text
-Dataset Version
-Formula Version
-Methodology
-Parameters
-Reference Values
-Weights
-Thresholds
-User
-Timestamp
-Software Version
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+
+flowchart LR
+    D1["Dataset Version"] --> OUT
+    D2["Methodology Version"] --> OUT
+    D3["Formula Version"] --> OUT
+    D4["Reference Values"] --> OUT
+    D5["Parameters"] --> OUT
+    D6["Software Version"] --> OUT
+    D7["User"] --> OUT
+    D8["Timestamp"] --> OUT
+    OUT["Reproducible Analysis"]
+    class D1,D2,D3,D4,D5,D6,D7,D8 box
+    class OUT accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 This enables reproducible analysis.
@@ -1513,48 +1591,32 @@ Access Scopes
 
 # Architecture
 
-```text
-                         ┌───────────────────────┐
-                         │      Web Browser      │
-                         └───────────┬───────────┘
-                                     │
-                                     ▼
-                         ┌───────────────────────┐
-                         │   React + Vite        │
-                         │   Tailwind CSS        │
-                         │   GIS + Charts        │
-                         └───────────┬───────────┘
-                                     │
-                                     ▼
-                         ┌───────────────────────┐
-                         │    Laravel REST API   │
-                         │       Sanctum         │
-                         └───────┬───────┬───────┘
-                                 │       │
-                    ┌────────────┘       └────────────┐
-                    ▼                                 ▼
-             ┌─────────────┐                   ┌─────────────┐
-             │    MySQL    │                   │    Redis    │
-             │  Database   │                   │ Cache/Queue │
-             └─────────────┘                   └──────┬──────┘
-                                                      │
-                                                      ▼
-                                              ┌──────────────┐
-                                              │ Queue/Horizon│
-                                              └──────────────┘
-                                                      │
-                                                      ▼
-                                           ┌──────────────────┐
-                                           │ Python Analytics │
-                                           │ FastAPI           │
-                                           │ Pandas / NumPy   │
-                                           │ SciPy / ML       │
-                                           └──────────────────┘
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+
+flowchart TB
+    B["Web Browser"]
+    FE["<b>React + Vite</b><br/>Tailwind CSS<br/>GIS + Charts"]
+    API["<b>Laravel REST API</b><br/>Sanctum"]
+    DB[("<b>MySQL</b><br/>Database")]
+    RD[("<b>Redis</b><br/>Cache / Queue")]
+    Q["Queue / Horizon"]
+    PY["<b>Python Analytics</b><br/>FastAPI<br/>Pandas / NumPy<br/>SciPy / ML"]
+    B --> FE --> API
+    API --> DB
+    API --> RD --> Q --> PY
+    class B,PY accent
+    class FE,API,DB,RD,Q box
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
 
 # Technology Stack
+
+<div align="center">
 
 | Layer            | Technology                           |
 | ---------------- | ------------------------------------ |
@@ -1580,11 +1642,15 @@ Access Scopes
 | Containerization | Docker                               |
 | Web Server       | Nginx                                |
 
+</div>
+
 ---
 
 # Prerequisites
 
 Before installing MetalIndex, make sure the following are available.
+
+<div align="center">
 
 | Software       |  Minimum | Recommended |
 | -------------- | -------: | ----------: |
@@ -1599,6 +1665,8 @@ Before installing MetalIndex, make sure the following are available.
 | pip            |      23+ |      Latest |
 | Docker         |      24+ |      Latest |
 | Docker Compose |      v2+ |      Latest |
+
+</div>
 
 ---
 
@@ -1723,27 +1791,39 @@ Uvicorn
 
 ### Minimum
 
-```text
-CPU      → 4 cores
-RAM      → 8 GB
-Storage  → 20 GB
-```
+<div align="center">
+
+| Resource | Requirement |
+| :---: | :---: |
+| **CPU** | 4 cores |
+| **RAM** | 8 GB |
+| **Storage** | 20 GB |
+
+</div>
 
 ### Recommended
 
-```text
-CPU      → 6–8 cores
-RAM      → 16 GB+
-Storage  → 50 GB+ SSD
-```
+<div align="center">
+
+| Resource | Requirement |
+| :---: | :---: |
+| **CPU** | 6–8 cores |
+| **RAM** | 16 GB+ |
+| **Storage** | 50 GB+ SSD |
+
+</div>
 
 ### AI/ML Workloads
 
-```text
-CPU      → 8+ cores
-RAM      → 16–32 GB+
-GPU      → Optional
-```
+<div align="center">
+
+| Resource | Requirement |
+| :---: | :---: |
+| **CPU** | 8+ cores |
+| **RAM** | 16–32 GB+ |
+| **GPU** | Optional |
+
+</div>
 
 ---
 
@@ -2004,34 +2084,17 @@ Horizon is optional during basic development.
 
 # Terminal Directory Summary
 
-```text
-┌─────────────────────────────────────────────────────────────┐
-│                 METALINDEX TERMINALS                       │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│ Terminal 1                                                 │
-│ metalindex/backend                                         │
-│ └── php artisan serve                  → :8000             │
-│                                                             │
-│ Terminal 2                                                 │
-│ metalindex/frontend                                        │
-│ └── npm run dev                        → :5173             │
-│                                                             │
-│ Terminal 3                                                 │
-│ metalindex/analysis-service                                │
-│ └── uvicorn main:app --reload --port 8001                  │
-│                                           → :8001           │
-│                                                             │
-│ Terminal 4                                                 │
-│ metalindex/backend                                         │
-│ └── php artisan queue:work             → Queue             │
-│                                                             │
-│ Terminal 5                                                 │
-│ metalindex/backend                                         │
-│ └── php artisan horizon                 → Horizon           │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
-```
+<div align="center">
+
+| Terminal | Directory | Command | Runs on |
+| :---: | :---: | :---: | :---: |
+| 1 | `metalindex/backend` | `php artisan serve` | `:8000` |
+| 2 | `metalindex/frontend` | `npm run dev` | `:5173` |
+| 3 | `metalindex/analysis-service` | `uvicorn main:app --reload --port 8001` | `:8001` |
+| 4 | `metalindex/backend` | `php artisan queue:work` | Queue |
+| 5 | `metalindex/backend` | `php artisan horizon` | Horizon |
+
+</div>
 
 ---
 
@@ -2193,24 +2256,26 @@ Notifications
 
 ### Relationship Overview
 
-```text
-Organization
-    ↓
-Projects
-    ↓
-Sampling Sites
-    ↓
-Samples
-    ↓
-Measurements
-    ↓
-Heavy Metals
-    ↓
-Pollution Calculations
-    ↓
-Statistical Analyses
-    ↓
-Reports
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Organization"] --> n1["Projects"] --> n2["Sampling Sites"] --> n3["Samples"] --> n4["Measurements"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n5["Heavy Metals"] --> n6["Pollution Calculations"] --> n7["Statistical Analyses"] --> n8["Reports"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7 box
+    class n8 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -2332,18 +2397,16 @@ Every pollution index should have automated verification.
 
 Example:
 
-```text
-Formula
-   ↓
-Known Test Dataset
-   ↓
-Expected Result
-   ↓
-MetalIndex Result
-   ↓
-Difference / Tolerance
-   ↓
-PASS / FAIL
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+    n0["Formula"] --> n1["Known Test Dataset"] --> n2["Expected Result"] --> n3["MetalIndex Result"] --> n4["Difference / Tolerance"] --> n5["PASS / FAIL"]
+    class n0 accent
+    class n1,n2,n3,n4 box
+    class n5 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 Test:
@@ -2388,28 +2451,24 @@ Notifications
 
 Before development:
 
-```text
-✓ Node.js
-✓ npm
-✓ PHP
-✓ Composer
-✓ MySQL
-✓ Redis
-✓ Python
-✓ Git
-✓ Docker
-```
+- [x] Node.js
+- [x] npm
+- [x] PHP
+- [x] Composer
+- [x] MySQL
+- [x] Redis
+- [x] Python
+- [x] Git
+- [x] Docker
 
 Then:
 
-```text
-✓ React application
-✓ Laravel API
-✓ MySQL connection
-✓ Redis connection
-✓ Python service
-✓ Queue worker
-```
+- [x] React application
+- [x] Laravel API
+- [x] MySQL connection
+- [x] Redis connection
+- [x] Python service
+- [x] Queue worker
 
 ---
 
@@ -2528,24 +2587,26 @@ Deployment
 
 Example pipeline:
 
-```text
-Push
- ↓
-Install Dependencies
- ↓
-Lint
- ↓
-Unit Tests
- ↓
-Integration Tests
- ↓
-Calculation Verification
- ↓
-Build
- ↓
-Docker Build
- ↓
-Deploy
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Push"] --> n1["Install Dependencies"] --> n2["Lint"] --> n3["Unit Tests"] --> n4["Integration Tests"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n5["Calculation Verification"] --> n6["Build"] --> n7["Docker Build"] --> n8["Deploy"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7 box
+    class n8 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -2603,18 +2664,16 @@ HTTPS
 
 Production workflow:
 
-```text
-Domain
-   ↓
-Nginx
-   ↓
-React
-   ↓
-Laravel API
-   ↓
-MySQL / Redis
-   ↓
-Python Analytics
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart LR
+    n0["Domain"] --> n1["Nginx"] --> n2["React"] --> n3["Laravel API"] --> n4["MySQL / Redis"] --> n5["Python Analytics"]
+    class n0 accent
+    class n1,n2,n3,n4 box
+    class n5 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -2675,54 +2734,39 @@ Deployment Guide
 
 # Development Roadmap
 
-```text
-PHASE 01 → Project Foundation
-             ↓
-PHASE 02 → React Frontend
-             ↓
-PHASE 03 → Laravel Backend
-             ↓
-PHASE 04 → Authentication
-             ↓
-PHASE 05 → Database
-             ↓
-PHASE 06 → Project Management
-             ↓
-PHASE 07 → Sampling Management
-             ↓
-PHASE 08 → Laboratory Management
-             ↓
-PHASE 09 → Measurement Management
-             ↓
-PHASE 10 → Import & Validation
-             ↓
-PHASE 11 → QA/QC
-             ↓
-PHASE 12 → Standards Database
-             ↓
-PHASE 13 → Pollution Index Engine
-             ↓
-PHASE 14 → Statistical Engine
-             ↓
-PHASE 15 → GIS
-             ↓
-PHASE 16 → AI/ML
-             ↓
-PHASE 17 → Dashboards
-             ↓
-PHASE 18 → Reports
-             ↓
-PHASE 19 → Collaboration
-             ↓
-PHASE 20 → API Integrations
-             ↓
-PHASE 21 → Testing
-             ↓
-PHASE 22 → Docker
-             ↓
-PHASE 23 → CI/CD
-             ↓
-PHASE 24 → Production Deployment
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0["Phases 01–05"]
+        direction LR
+        n0["Phase 01<br/>Project Foundation"] --> n1["Phase 02<br/>React Frontend"] --> n2["Phase 03<br/>Laravel Backend"] --> n3["Phase 04<br/>Authentication"] --> n4["Phase 05<br/>Database"]
+    end
+    subgraph R1["Phases 06–10"]
+        direction LR
+        n5["Phase 06<br/>Project Management"] --> n6["Phase 07<br/>Sampling Management"] --> n7["Phase 08<br/>Laboratory Management"] --> n8["Phase 09<br/>Measurement Management"] --> n9["Phase 10<br/>Import & Validation"]
+    end
+    subgraph R2["Phases 11–15"]
+        direction LR
+        n10["Phase 11<br/>QA/QC"] --> n11["Phase 12<br/>Standards Database"] --> n12["Phase 13<br/>Pollution Index Engine"] --> n13["Phase 14<br/>Statistical Engine"] --> n14["Phase 15<br/>GIS"]
+    end
+    subgraph R3["Phases 16–20"]
+        direction LR
+        n15["Phase 16<br/>AI/ML"] --> n16["Phase 17<br/>Dashboards"] --> n17["Phase 18<br/>Reports"] --> n18["Phase 19<br/>Collaboration"] --> n19["Phase 20<br/>API Integrations"]
+    end
+    subgraph R4["Phases 21–24"]
+        direction LR
+        n20["Phase 21<br/>Testing"] --> n21["Phase 22<br/>Docker"] --> n22["Phase 23<br/>CI/CD"] --> n23["Phase 24<br/>Production Deployment"]
+    end
+    R0 --> R1
+    R1 --> R2
+    R2 --> R3
+    R3 --> R4
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16,n17,n18,n19,n20,n21,n22 box
+    class n23 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -2778,36 +2822,36 @@ perf: optimize measurement queries
 
 # Contribution Workflow
 
-```text
-Fork
-  ↓
-Create Branch
-  ↓
-Develop
-  ↓
-Test
-  ↓
-Commit
-  ↓
-Push
-  ↓
-Pull Request
-  ↓
-Review
-  ↓
-Merge
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Fork"] --> n1["Create Branch"] --> n2["Develop"] --> n3["Test"] --> n4["Commit"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n5["Push"] --> n6["Pull Request"] --> n7["Review"] --> n8["Merge"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7 box
+    class n8 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 Before submitting a pull request:
 
-```text
-✓ Tests pass
-✓ Lint passes
-✓ Documentation updated
-✓ Database migrations included
-✓ API changes documented
-✓ Scientific calculations verified
-```
+- [x] Tests pass
+- [x] Lint passes
+- [x] Documentation updated
+- [x] Database migrations included
+- [x] API changes documented
+- [x] Scientific calculations verified
 
 ---
 
@@ -2831,88 +2875,84 @@ Research Collaboration
 
 # Example Research Workflow
 
-```text
-01 → Create Organization
-        ↓
-02 → Create Research Project
-        ↓
-03 → Add Sampling Site
-        ↓
-04 → Create Sampling Plan
-        ↓
-05 → Register Samples
-        ↓
-06 → Add Laboratory Results
-        ↓
-07 → Validate Data
-        ↓
-08 → Review QA/QC
-        ↓
-09 → Select Environmental Standard
-        ↓
-10 → Calculate HPI / HEI / CF / PLI / EF / Igeo
-        ↓
-11 → Run Statistical Analysis
-        ↓
-12 → Visualize GIS Results
-        ↓
-13 → Analyze Temporal Trends
-        ↓
-14 → Review AI/ML Insights
-        ↓
-15 → Review / Approve
-        ↓
-16 → Generate Scientific Report
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0["Steps 01–04"]
+        direction LR
+        n0["01 · Create Organization"] --> n1["02 · Create Research Project"] --> n2["03 · Add Sampling Site"] --> n3["04 · Create Sampling Plan"]
+    end
+    subgraph R1["Steps 05–08"]
+        direction LR
+        n4["05 · Register Samples"] --> n5["06 · Add Laboratory Results"] --> n6["07 · Validate Data"] --> n7["08 · Review QA/QC"]
+    end
+    subgraph R2["Steps 09–12"]
+        direction LR
+        n8["09 · Select Environmental Standard"] --> n9["10 · Calculate HPI / HEI / CF / PLI / EF / Igeo"] --> n10["11 · Run Statistical Analysis"] --> n11["12 · Visualize GIS Results"]
+    end
+    subgraph R3["Steps 13–16"]
+        direction LR
+        n12["13 · Analyze Temporal Trends"] --> n13["14 · Review AI/ML Insights"] --> n14["15 · Review / Approve"] --> n15["16 · Generate Scientific Report"]
+    end
+    R0 --> R1
+    R1 --> R2
+    R2 --> R3
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14 box
+    class n15 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
 
 # Example Analysis Lifecycle
 
-```text
-Dataset
-   ↓
-Version 1
-   ↓
-Validation
-   ↓
-QA/QC
-   ↓
-Analysis
-   ↓
-Result
-   ↓
-Research Review
-   ↓
-Analysis Version 2
-   ↓
-Comparison
-   ↓
-Approved Result
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Dataset"] --> n1["Version 1"] --> n2["Validation"] --> n3["QA/QC"] --> n4["Analysis"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n5["Result"] --> n6["Research Review"] --> n7["Analysis Version 2"] --> n8["Comparison"] --> n9["Approved Result"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5,n6,n7,n8 box
+    class n9 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
 
 # Data Reproducibility Model
 
-```text
-Dataset Version
-       +
-Methodology Version
-       +
-Formula Version
-       +
-Reference Values
-       +
-Parameters
-       +
-Software Version
-       +
-User
-       +
-Timestamp
-       ↓
-Reproducible Analysis
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+
+flowchart LR
+    D1["Dataset Version"] --> OUT
+    D2["Methodology Version"] --> OUT
+    D3["Formula Version"] --> OUT
+    D4["Reference Values"] --> OUT
+    D5["Parameters"] --> OUT
+    D6["Software Version"] --> OUT
+    D7["User"] --> OUT
+    D8["Timestamp"] --> OUT
+    OUT["Reproducible Analysis"]
+    class D1,D2,D3,D4,D5,D6,D7,D8 box
+    class OUT accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ---
@@ -2966,20 +3006,26 @@ Open Research Data Portal
 
 MetalIndex aims to provide a complete digital environment for transforming environmental measurements into **transparent, reproducible, spatially aware, statistically supported scientific intelligence**.
 
-```text
-Measure
-   ↓
-Validate
-   ↓
-Analyze
-   ↓
-Map
-   ↓
-Interpret
-   ↓
-Review
-   ↓
-Report
+```mermaid
+%%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
+flowchart TB
+    subgraph R0[" "]
+        direction LR
+        n0["Measure"] --> n1["Validate"] --> n2["Analyze"] --> n3["Map"]
+    end
+    subgraph R1[" "]
+        direction LR
+        n4["Interpret"] --> n5["Review"] --> n6["Report"]
+    end
+    R0 --> R1
+    style R0 fill:none,stroke:none
+    style R1 fill:none,stroke:none
+    class n0 accent
+    class n1,n2,n3,n4,n5 box
+    class n6 accent
+    classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
+    classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
+    classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
 ```
 
 ### The Goal
@@ -3025,15 +3071,15 @@ GitHub Actions
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=00B8D4&height=140&section=footer" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:19A7D6,50:4A862C,100:013847&height=140&section=footer&animation=twinkling" width="100%"/>
 
 <br>
 
-<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=800&size=32&duration=2200&pause=900&color=00B8D4&center=true&vCenter=true&width=850&height=65&lines=METALINDEX;MEASURE+POLLUTION.;ANALYZE+DATA.;MAP+IMPACT.;BUILD+SCIENTIFIC+INTELLIGENCE." alt="Animated MetalIndex Footer" />
+<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=800&size=32&duration=2200&pause=900&color=4C9A3F&center=true&vCenter=true&width=850&height=65&lines=METALINDEX;MEASURE+POLLUTION.;ANALYZE+DATA.;MAP+IMPACT.;BUILD+SCIENTIFIC+INTELLIGENCE." alt="Animated MetalIndex Footer" />
 
 <br>
 
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=3000&pause=800&color=00838F&center=true&vCenter=true&width=900&height=40&lines=Heavy+Metal+Monitoring+%E2%80%A2+Pollution+Indices+%E2%80%A2+GIS;Statistics+%E2%80%A2+AI%2FML+%E2%80%A2+QA%2FQC+%E2%80%A2+Scientific+Reporting;Environmental+Data+%E2%86%92+Scientific+Intelligence" alt="Animated MetalIndex Features" />
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=3000&pause=800&color=19A7D6&center=true&vCenter=true&width=900&height=40&lines=Heavy+Metal+Monitoring+%E2%80%A2+Pollution+Indices+%E2%80%A2+GIS;Statistics+%E2%80%A2+AI%2FML+%E2%80%A2+QA%2FQC+%E2%80%A2+Scientific+Reporting;Environmental+Data+%E2%86%92+Scientific+Intelligence" alt="Animated MetalIndex Features" />
 
 <br><br>
 

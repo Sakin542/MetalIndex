@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
+import LeafTilesBackground from '../components/LeafTilesBackground.jsx'
 import { useUser, signOut } from '../auth.js'
 import { NOTIFICATIONS } from '../data/demo.js'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
@@ -144,7 +145,8 @@ export default function DashboardLayout() {
   if (!user) return <Navigate to="/login" replace />
 
   return (
-    <div className="min-h-screen bg-[#f7f9f4]">
+    <div className="relative isolate min-h-screen bg-[#f7f9f4]">
+      <LeafTilesBackground subtle className="lg:left-58" />
       {/* top bar */}
       <header className="sticky top-0 z-40 print:hidden flex h-16 items-center gap-3 border-b border-ink/8 bg-[#fbfbf1]/95 pr-4 backdrop-blur sm:h-18 sm:pr-6 lg:ml-58 lg:pl-6">
         <div className="flex h-full items-center gap-2 pl-3 lg:hidden">

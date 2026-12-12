@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import Navbar from '../components/Navbar.jsx'
 import Footer from '../components/Footer.jsx'
+import LeafTilesBackground from '../components/LeafTilesBackground.jsx'
 
 export default function MainLayout() {
   const { pathname, hash, key } = useLocation()
@@ -19,7 +20,8 @@ export default function MainLayout() {
   }, [pathname, hash, key])
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="relative isolate flex min-h-screen flex-col">
+      <LeafTilesBackground />
       <Navbar />
       <main className="flex-1">
         <Outlet />
