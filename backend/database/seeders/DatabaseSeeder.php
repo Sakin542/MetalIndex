@@ -10,7 +10,8 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed reference data. User accounts and roles arrive with STEP 04.
+     * Seed reference data. Accounts are created by registering; promote an
+     * administrator with `php artisan metalindex:make-admin {email}`.
      */
     public function run(): void
     {

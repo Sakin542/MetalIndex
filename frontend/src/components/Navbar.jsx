@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import Logo from './Logo.jsx'
+import { useUser } from '../auth.js'
 
 // Every link scrolls to a section of the homepage.
 export const NAV_LINKS = [
@@ -42,6 +43,7 @@ function useActiveSection(enabled) {
 const linkTo = (id) => ({ pathname: '/', hash: id ? `#${id}` : '' })
 
 export default function Navbar() {
+  const user = useUser()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
@@ -83,12 +85,12 @@ export default function Navbar() {
         </ul>
 
         <div className="ml-auto flex items-center gap-3 sm:gap-5 xl:ml-0">
-          <Link to="/login" className="hidden px-2 text-[15px] font-medium text-ink transition hover:text-leaf-600 sm:block">Login</Link>
+          {!user && <Link to="/login" className="hidden px-2 text-[15px] font-medium text-ink transition hover:text-leaf-600 sm:block">Login</Link>}
           <Link
-            to="/register"
+            to={user ? '/dashboard' : '/register'}
             className="hidden rounded-full bg-leaf-600 px-6 py-2.5 text-[15px] font-medium text-white shadow-md shadow-leaf-700/20 transition hover:-translate-y-0.5 hover:bg-leaf-700 hover:shadow-lg sm:block"
           >
-            Register
+            {user ? 'Dashboard' : 'Register'}
           </Link>
           <button
             type="button"
@@ -118,8 +120,14 @@ export default function Navbar() {
             ))}
           </ul>
           <div className="flex gap-3 sm:hidden">
-            <Link to="/login" className="flex-1 rounded-full border border-leaf-600 py-2.5 text-center font-medium text-leaf-700">Login</Link>
-            <Link to="/register" className="flex-1 rounded-full bg-leaf-600 py-2.5 text-center font-medium text-white">Register</Link>
+            {user ? (
+              <Link to="/dashboard" className="flex-1 rounded-full bg-leaf-600 py-2.5 text-center font-medium text-white">Dashboard</Link>
+            ) : (
+              <>
+                <Link to="/login" className="flex-1 rounded-full border border-leaf-600 py-2.5 text-center font-medium text-leaf-700">Login</Link>
+                <Link to="/register" className="flex-1 rounded-full bg-leaf-600 py-2.5 text-center font-medium text-white">Register</Link>
+              </>
+            )}
           </div>
         </div>
       </div>

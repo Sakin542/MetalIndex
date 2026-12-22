@@ -15,8 +15,8 @@ use Illuminate\Foundation\Http\FormRequest;
 abstract class ApiRequest extends FormRequest
 {
     /**
-     * Route access is controlled by middleware for now. STEP 04 adds
-     * policy / role checks here or in the subclasses.
+     * Authentication and authorization are enforced by route middleware
+     * (auth:sanctum, verified, can:...). STEP 05 may add policy checks here.
      */
     public function authorize(): bool
     {

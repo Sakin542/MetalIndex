@@ -1,54 +1,49 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:013847,50:4A862C,100:19A7D6&height=180&section=header&text=MetalIndex&fontSize=64&fontColor=FEFDF3&fontAlignY=36&desc=Heavy%20Metal%20Pollution%20Analysis%20%26%20Environmental%20Intelligence&descSize=17&descAlignY=58&animation=fadeIn" width="100%" alt="MetalIndex banner"/>
-
-<a href="#metalindex">
-
-<img src="https://readme-typing-svg.demolab.com?font=Orbitron&weight=800&size=48&duration=2500&pause=900&color=4C9A3F&center=true&vCenter=true&width=900&height=90&lines=METALINDEX;HEAVY+METAL+ANALYTICS;ENVIRONMENTAL+INTELLIGENCE;POLLUTION+MONITORING" alt="MetalIndex Animated Title" />
-
+<a href="https://github.com/Sakin542/MetalIndex">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-wordmark-dark.svg">
+    <img src="docs/images/logo-wordmark-light.svg" alt="MetalIndex" width="520">
+  </picture>
 </a>
 
-<br>
-
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=20&duration=3500&pause=1200&color=19A7D6&center=true&vCenter=true&width=900&height=45&lines=Measure+Pollution.+Analyze+Data.+Map+Impact.;From+Field+Sampling+to+Scientific+Intelligence.;GIS+%7C+Statistics+%7C+AI%2FML+%7C+QA%2FQC+%7C+Research" alt="MetalIndex Animated Tagline" />
-
-<br><br>
-
-### Heavy Metal Pollution Analysis & Environmental Intelligence Platform
+<h3>Heavy-Metal Pollution Analysis &amp; Environmental Intelligence</h3>
 
 <p>
-A full-stack environmental research platform for
-<strong>heavy-metal monitoring, laboratory data management, pollution indices,
-GIS analysis, statistics, AI/ML, QA/QC, and scientific reporting.</strong>
+A full-stack research platform for <strong>heavy-metal monitoring, laboratory data,
+pollution indices, GIS, statistics, AI/ML, QA/QC and scientific reporting</strong>,
+from the first field sample to a publication-ready report.
 </p>
 
-<br>
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=4C9A3F&height=3&section=header" width="80%"/>
-
-<br><br>
-
-![React](https://img.shields.io/badge/Frontend-React-61DAFB?style=for-the-badge&logo=react&logoColor=black)
-![Laravel](https://img.shields.io/badge/Backend-Laravel-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)
-![MySQL](https://img.shields.io/badge/Database-MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
-![Python](https://img.shields.io/badge/Analytics-Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=18&duration=3500&pause=1200&color=4A862C&center=true&vCenter=true&width=820&height=40&lines=Measure+Pollution.+Analyze+Data.+Map+Impact.;HPI+%C2%B7+HEI+%C2%B7+CF+%C2%B7+PLI+%C2%B7+EF+%C2%B7+Igeo+%C2%B7+NPI;From+Field+Sampling+to+Scientific+Intelligence." alt="Measure pollution, analyze data, map impact" />
 
 <br>
 
-![Redis](https://img.shields.io/badge/Cache-Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)
-![GIS](https://img.shields.io/badge/GIS-Leaflet-199900?style=for-the-badge&logo=leaflet&logoColor=white)
-![Docker](https://img.shields.io/badge/DevOps-Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
-
-<br><br>
-
-<img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=16&duration=2800&pause=700&color=19A7D6&center=true&vCenter=true&width=950&height=35&lines=Pollution+Indices+%E2%80%A2+HPI+%E2%80%A2+HEI+%E2%80%A2+CF+%E2%80%A2+PLI+%E2%80%A2+EF+%E2%80%A2+Igeo;Interactive+GIS+%E2%80%A2+Heatmaps+%E2%80%A2+Hotspots+%E2%80%A2+Spatial+Analysis;Statistics+%E2%80%A2+PCA+%E2%80%A2+Correlation+%E2%80%A2+Regression+%E2%80%A2+Clustering;AI+%26+ML+%E2%80%A2+Anomaly+Detection+%E2%80%A2+Forecasting;QA%2FQC+%E2%80%A2+Data+Versioning+%E2%80%A2+Reproducibility+%E2%80%A2+Scientific+Reports" alt="MetalIndex Features" />
-
-<br><br>
-
-**Research · Laboratory · GIS · Statistics · AI · Reporting**
-
+![React](https://img.shields.io/badge/React_19-013847?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Vite](https://img.shields.io/badge/Vite_6-013847?style=for-the-badge&logo=vite&logoColor=FFD62E)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-013847?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
+![Laravel](https://img.shields.io/badge/Laravel_12-013847?style=for-the-badge&logo=laravel&logoColor=FF2D20)
+![Sanctum](https://img.shields.io/badge/Sanctum_Auth-013847?style=for-the-badge&logo=laravel&logoColor=8FD05F)
 <br>
+![MySQL](https://img.shields.io/badge/MySQL_8.4-4A862C?style=for-the-badge&logo=mysql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-4A862C?style=for-the-badge&logo=docker&logoColor=white)
+![phpMyAdmin](https://img.shields.io/badge/phpMyAdmin-4A862C?style=for-the-badge&logo=phpmyadmin&logoColor=white)
+![Leaflet](https://img.shields.io/badge/Leaflet_GIS-4A862C?style=for-the-badge&logo=leaflet&logoColor=white)
+![Python](https://img.shields.io/badge/Python_Analytics-4A862C?style=for-the-badge&logo=python&logoColor=white)
+<br>
+![Tests](https://img.shields.io/badge/backend_tests-139_passing-8FD05F?style=flat-square&labelColor=0F3445)
+![API](https://img.shields.io/badge/API-v1-19A7D6?style=flat-square&labelColor=0F3445)
+![Status](https://img.shields.io/badge/status-active_development-8FD05F?style=flat-square&labelColor=0F3445)
+![License](https://img.shields.io/badge/license-MIT-19A7D6?style=flat-square&labelColor=0F3445)
+
+<p>
+<a href="#quick-start"><b>Quick Start</b></a> &nbsp;·&nbsp;
+<a href="#current-progress"><b>Progress</b></a> &nbsp;·&nbsp;
+<a href="#screenshots"><b>Screenshots</b></a> &nbsp;·&nbsp;
+<a href="#rest-api"><b>API</b></a> &nbsp;·&nbsp;
+<a href="#development-roadmap"><b>Roadmap</b></a> &nbsp;·&nbsp;
+<a href="backend/README.md"><b>Backend Guide</b></a>
+</p>
 
 <img src="docs/images/home.png" width="92%" alt="MetalIndex home page"/>
 
@@ -101,8 +96,33 @@ flowchart TB
 
 ---
 
+# Current Progress
+
+<div align="center">
+
+| Step | Scope | Status |
+| :---: | --- | :---: |
+| 01 | Project foundation, repository, documentation | **Done** |
+| 02 | React + Vite + Tailwind frontend: home page, dashboard, GIS map, indices, reports (demo data) | **Done** |
+| 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
+| 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
+| 05 | Role-based access control (RBAC) and user permissions | Next |
+| 06+ | Projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
+
+</div>
+
+What works today:
+
+- Register, verify your email, log in, log out, reset a forgotten password and edit your profile, all against the real API.
+- Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
+- Protected dashboard routes; reference data (12 metals, 19 standards) served by the API and editable by administrators.
+- 139 automated backend tests on SQLite and on the Docker MySQL test database.
+
+---
+
 # Table of Contents
 
+* [Current Progress](#current-progress)
 * [Project Overview](#project-overview)
 * [Screenshots](#screenshots)
 * [Objectives](#objectives)
@@ -116,30 +136,30 @@ flowchart TB
 * [Prerequisites](#prerequisites)
 * [Version Requirements](#version-requirements)
 * [Quick Start](#quick-start)
-* [Terminal Directory Structure](#terminal-directory-structure)
-* [Environment Configuration](#environment-configuration)
+* [Terminal Summary](#terminal-summary)
+* [Email](#email)
 * [Architecture](#architecture)
 * [Project Structure](#project-structure)
 * [Database Design](#database-design)
-* [GIS System](#gis-system)
+* [GIS & Spatial Intelligence](#gis--spatial-intelligence)
 * [Statistical Analysis](#statistical-analysis)
 * [AI/ML Intelligence](#aiml-intelligence)
 * [QA/QC](#qaqc)
-* [Data Management](#data-management)
-* [Research & Collaboration](#research--collaboration)
-* [Reporting](#reporting)
-* [API](#api)
+* [Dataset Management](#dataset-management)
+* [Collaboration](#collaboration)
+* [Automated Reporting](#automated-reporting)
+* [REST API](#rest-api)
 * [Security](#security)
 * [Testing](#testing)
 * [Performance](#performance)
 * [Docker](#docker)
 * [CI/CD](#cicd)
 * [Monitoring](#monitoring)
-* [Deployment](#deployment)
+* [Production Deployment](#production-deployment)
 * [Documentation](#documentation)
 * [Development Roadmap](#development-roadmap)
 * [Git Workflow](#git-workflow)
-* [Contributing](#contributing)
+* [Contribution Workflow](#contribution-workflow)
 * [License](#license)
 * [Project Status](#project-status)
 * [Vision](#vision)
@@ -251,7 +271,7 @@ MetalIndex aims to:
 | Collaboration   | Teams, Comments, Tasks, Review                              |
 | Reproducibility | Versions, Methodology, Parameters, Audit Trail              |
 | Integration     | REST API, Webhooks, API Keys                                |
-| Infrastructure  | Redis, Queues, Docker, CI/CD                                |
+| Infrastructure  | Docker (MySQL, phpMyAdmin, Mailpit); later Redis, Queues, CI/CD |
 
 </div>
 
@@ -1540,25 +1560,49 @@ Appendices
 
 # REST API
 
-MetalIndex provides a REST API for integrations.
+All endpoints live under **`/api/v1`** and answer with one JSON envelope:
 
-Example endpoints:
+```json
+{ "success": true, "message": "Login successful.", "data": { "user": { "id": 1, "name": "Ayesha Rahman", "role": "researcher" } } }
+```
+
+Errors use the same shape with `"success": false`, a readable `message` and, for validation, per-field `errors`. SQL, file paths and stack traces are never exposed.
+
+### Available now
+
+<div align="center">
+
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| `GET` | `/health` | Public: API and database status |
+| `POST` | `/auth/register` | Public |
+| `POST` | `/auth/login` | Public |
+| `POST` | `/auth/forgot-password` | Public |
+| `POST` | `/auth/reset-password` | Public |
+| `GET` | `/auth/email/verify/{id}/{hash}` | Public, signed link |
+| `POST` | `/auth/logout` | Signed in |
+| `GET` | `/auth/me` | Signed in |
+| `PUT` | `/auth/profile` | Signed in |
+| `PUT` | `/auth/change-password` | Signed in |
+| `POST` | `/auth/email/verification-notification` | Signed in |
+| `GET` | `/metals`, `/metals/{id}`, `/standards`, `/standards/{id}` | Public |
+| `POST` `PUT` `DELETE` | `/metals`, `/standards` | Verified administrator |
+
+</div>
+
+### Reserved for upcoming modules
+
+These routes already require a signed-in, verified user (guests get `401`, unverified users `403`) and answer `501` until each module is built:
 
 ```text
-/api/v1/auth
-/api/v1/users
-/api/v1/organizations
-/api/v1/projects
-/api/v1/sites
-/api/v1/samples
-/api/v1/measurements
-/api/v1/metals
-/api/v1/standards
-/api/v1/indices
-/api/v1/analyses
-/api/v1/gis
+/api/v1/projects        /api/v1/sampling-sites   /api/v1/samples
+/api/v1/laboratories    /api/v1/measurements     /api/v1/analysis
 /api/v1/reports
 ```
+
+Planned next: `/users` and role management (STEP 05), `/organizations`, `/pollution-indices`.
+
+The full endpoint reference, status codes and validation rules are in **[backend/README.md](backend/README.md)**.
 
 ### Integrations
 
@@ -1844,375 +1888,152 @@ Linux is recommended for production deployment.
 
 # Quick Start
 
-## Terminal Directory Structure
+Run MetalIndex locally in four steps. Docker runs the database services; Laravel and Vite run on your machine.
 
-After cloning:
+<div align="center">
 
-```text
-metalindex/
-├── frontend/
-├── backend/
-├── analysis-service/
-├── docs/
-├── tests/
-├── docker/
-├── .github/
-├── docker-compose.yml
-├── .gitignore
-└── README.md
-```
+| Service | URL | Login |
+| --- | --- | --- |
+| React frontend | <http://localhost:5173> | Register an account |
+| Laravel API | <http://127.0.0.1:8000/api/v1/health> | |
+| phpMyAdmin | <http://127.0.0.1:8080> | `root` / `root123` |
+| Mailpit (local inbox) | <http://127.0.0.1:8025> | |
+| MySQL 8.4 | `127.0.0.1:3307` | `root` / `root123` |
 
----
+</div>
 
-# STEP 01 → Clone Repository
+> The `root123` password is for local development only. Never use it on a server.
 
-### Terminal 1
+## STEP 01 → Clone the repository
 
 ```bash
-git clone https://github.com/your-username/metalindex.git
-cd metalindex
+git clone https://github.com/Sakin542/MetalIndex.git
+cd MetalIndex
 ```
 
-Project root:
-
-```text
-metalindex/
-```
-
----
-
-# STEP 02 → Setup Laravel Backend
-
-### Terminal 1
-
-From the project root:
+## STEP 02 → Start the Docker services
 
 ```bash
-cd metalindex/backend
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+docker compose up -d          # MySQL 8.4, phpMyAdmin, Mailpit
+docker compose ps             # wait until metalindex_mysql is "healthy"
 ```
 
-Install dependencies:
+The database lives in the `metalindex_mysql_data` volume and survives restarts. A separate `metalindex_testing` database is created for the automated tests.
+
+## STEP 03 → Set up the Laravel backend
 
 ```bash
+cd backend
 composer install
-```
-
-Create environment:
-
-```bash
-cp .env.example .env
-```
-
-Generate key:
-
-```bash
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 php artisan key:generate
+php artisan migrate --seed    # tables + 12 metals and 19 reference standards
+php artisan serve             # http://127.0.0.1:8000
 ```
 
-Configure `.env`:
+`backend/.env.example` is already set up for Docker MySQL:
 
 ```env
-APP_NAME=MetalIndex
-APP_ENV=local
-APP_DEBUG=true
-APP_URL=http://localhost:8000
-
-DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
-DB_PORT=3306
+DB_PORT=3307
 DB_DATABASE=metalindex
 DB_USERNAME=root
-DB_PASSWORD=
-
-REDIS_HOST=127.0.0.1
-REDIS_PORT=6379
-
-QUEUE_CONNECTION=redis
-
-ML_SERVICE_URL=http://127.0.0.1:8001
+DB_PASSWORD=root123
 ```
 
-Run migrations:
+To make an account an administrator after registering it:
 
 ```bash
-php artisan migrate --seed
+php artisan metalindex:make-admin you@example.org
 ```
 
-Start backend:
+## STEP 04 → Start the React frontend
+
+In a second terminal:
 
 ```bash
-php artisan serve
-```
-
-Backend:
-
-```text
-http://localhost:8000
-```
-
----
-
-# STEP 03 → Setup React Frontend
-
-### Terminal 2
-
-Open a new terminal.
-
-From the project root:
-
-```bash
-cd metalindex/frontend
-```
-
-Install:
-
-```bash
+cd frontend
 npm install
+cp .env.example .env          # PowerShell: Copy-Item .env.example .env
+npm run dev                   # http://localhost:5173
 ```
-
-Create environment:
-
-```bash
-cp .env.example .env
-```
-
-Configure:
 
 ```env
-VITE_API_URL=http://localhost:8000/api/v1
+VITE_API_URL=/api/v1
+VITE_BACKEND_URL=http://127.0.0.1:8000
 ```
 
-Start:
+The Vite dev server forwards `/api` and `/sanctum` to Laravel, so login cookies stay first-party, which Sanctum's cookie authentication requires.
 
-```bash
-npm run dev
+## Email
+
+By default, emails go to **Mailpit** (<http://127.0.0.1:8025>). To deliver to real inboxes through Gmail, set these in `backend/.env` (an [app password](https://myaccount.google.com/apppasswords) is required) and never commit the file:
+
+```env
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=you@gmail.com
+MAIL_PASSWORD="your-app-password"
+MAIL_FROM_ADDRESS="you@gmail.com"
 ```
 
-Frontend:
-
-```text
-http://localhost:5173
-```
-
----
-
-# STEP 04 → Setup Python Analytics
-
-### Terminal 3
-
-Open another terminal.
-
-From the project root:
-
-```bash
-cd metalindex/analysis-service
-```
-
-Create virtual environment:
-
-```bash
-python -m venv venv
-```
-
-### Windows
-
-```bash
-venv\Scripts\activate
-```
-
-### Linux / macOS
-
-```bash
-source venv/bin/activate
-```
-
-Install dependencies:
-
-```bash
-pip install -r requirements.txt
-```
-
-Start:
-
-```bash
-uvicorn main:app --reload --port 8001
-```
-
-Analytics service:
-
-```text
-http://localhost:8001
-```
-
----
-
-# STEP 05 → Start Queue Worker
-
-### Terminal 4
-
-Open another terminal.
-
-```bash
-cd metalindex/backend
-```
-
-Start:
-
-```bash
-php artisan queue:work
-```
-
----
-
-# STEP 06 → Start Laravel Horizon
-
-### Terminal 5
-
-```bash
-cd metalindex/backend
-```
-
-Start:
-
-```bash
-php artisan horizon
-```
-
-Horizon is optional during basic development.
-
----
-
-# Terminal Directory Summary
+## Terminal summary
 
 <div align="center">
 
 | Terminal | Directory | Command | Runs on |
 | :---: | :---: | :---: | :---: |
-| 1 | `metalindex/backend` | `php artisan serve` | `:8000` |
-| 2 | `metalindex/frontend` | `npm run dev` | `:5173` |
-| 3 | `metalindex/analysis-service` | `uvicorn main:app --reload --port 8001` | `:8001` |
-| 4 | `metalindex/backend` | `php artisan queue:work` | Queue |
-| 5 | `metalindex/backend` | `php artisan horizon` | Horizon |
+| 1 | `MetalIndex/` | `docker compose up -d` | `:3307` `:8080` `:8025` |
+| 2 | `MetalIndex/backend` | `php artisan serve` | `:8000` |
+| 3 | `MetalIndex/frontend` | `npm run dev` | `:5173` |
 
 </div>
 
----
-
-# MySQL & Redis
-
-MySQL and Redis do not require project directories.
-
-```text
-MySQL
-└── localhost:3306
-
-Redis
-└── localhost:6379
-```
-
-Make sure both services are running before using the backend.
-
----
-
-# Docker Quick Start
-
-From the project root:
-
-```bash
-cd metalindex
-docker compose up -d --build
-```
-
-Then:
-
-```bash
-docker compose exec backend php artisan key:generate
-docker compose exec backend php artisan migrate --seed
-```
-
-Check:
-
-```bash
-docker compose ps
-```
-
-Expected services:
-
-```text
-Frontend
-Backend
-MySQL
-Redis
-Python Analytics
-Queue
-```
+Later steps add the Python analytics service (`uvicorn main:app --port 8001`), queue workers and Laravel Horizon.
 
 ---
 
 # Project Structure
 
 ```text
-metalindex/
+MetalIndex/
 │
-├── frontend/
+├── frontend/                     React 19 + Vite 6 + Tailwind CSS 4
 │   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── layouts/
-│   │   ├── hooks/
-│   │   ├── services/
-│   │   ├── api/
-│   │   ├── routes/
-│   │   ├── utils/
-│   │   └── assets/
-│   ├── public/
-│   ├── package.json
-│   └── vite.config.js
+│   │   ├── components/           Navbar, Logo, dashboard widgets, illustrations
+│   │   ├── layouts/              MainLayout, DashboardLayout (protected)
+│   │   ├── pages/                Home, AuthPage (login, register, reset, verify), dashboard pages
+│   │   ├── lib/api.js            Axios client: cookies, XSRF, 419 retry, 401 handling
+│   │   ├── auth.js               Authentication state backed by /api/v1/auth
+│   │   └── data/                 Demo data, reference values, countries
+│   ├── vite.config.js            Dev proxy for /api and /sanctum
+│   └── package.json
 │
-├── backend/
+├── backend/                      Laravel 12 REST API
 │   ├── app/
-│   │   ├── Models/
-│   │   ├── Http/
-│   │   ├── Services/
-│   │   ├── Repositories/
-│   │   ├── Jobs/
-│   │   └── Notifications/
-│   ├── database/
-│   │   ├── migrations/
-│   │   ├── seeders/
-│   │   └── factories/
-│   ├── routes/
-│   │   └── api.php
-│   ├── config/
-│   ├── storage/
-│   └── composer.json
+│   │   ├── Http/Controllers/Api/V1/   Health, Metal, Standard, Auth/*
+│   │   ├── Http/Requests/        Form Request validation
+│   │   ├── Http/Resources/       JSON shapes (UserResource, ...)
+│   │   ├── Models/               User, Metal, Standard
+│   │   ├── Notifications/Auth/   Verification, reset, password-changed emails
+│   │   ├── Services/             Business logic (Auth/, metals, standards)
+│   │   └── Support/              BrandedEmail, CommonRules, FrontendUrl
+│   ├── database/                 Migrations, seeders, factories
+│   ├── resources/views/emails/   "Field Report" email templates
+│   ├── routes/api/v1.php         Versioned API routes
+│   ├── tests/                    Feature, unit and infrastructure tests
+│   └── README.md                 Full backend guide
 │
-├── analysis-service/
-│   ├── app/
-│   ├── models/
-│   ├── services/
-│   ├── analysis/
-│   ├── requirements.txt
-│   └── main.py
-│
-├── docs/
-│   ├── api/
-│   ├── formulas/
-│   ├── database/
-│   ├── deployment/
-│   └── user-guide/
-│
-├── tests/
-│
-├── docker/
-│
-├── .github/
-│   └── workflows/
-│
-├── .gitignore
-├── docker-compose.yml
+├── docker/mysql/init/            Creates the metalindex_testing database
+├── docs/images/                  Logo and screenshots
+├── docker-compose.yml            MySQL 8.4, phpMyAdmin, Mailpit
+├── .env.example                  Docker Compose settings
+├── LICENSE
 └── README.md
 ```
+
+Planned additions: `analysis-service/` (Python, FastAPI), `.github/workflows/` (CI/CD) and `docs/api/`, `docs/formulas/`.
 
 ---
 
@@ -2311,24 +2132,34 @@ Project Approved
 
 # Security
 
-Security features include:
+### In place today
+
+<div align="center">
+
+| Area | Implementation |
+| --- | --- |
+| Authentication | Laravel Sanctum first-party SPA sessions; HttpOnly cookies, nothing in localStorage |
+| CSRF | XSRF token on every state-changing request (`419` when missing or stale) |
+| Passwords | Bcrypt; 12+ characters with mixed case, a number and a symbol; breached-password check in production |
+| Login | Generic error for wrong email or password, timing-safe check, lockout after 5 failures |
+| Rate limits | Login, registration, password reset, verification and all API routes |
+| Sessions | Database sessions, new ID at login, destroyed at logout, other devices signed out on password change |
+| Email links | Signed, expiring verification links; hashed, single-use reset tokens |
+| Mass assignment | Role, status and verification fields can never be set from a request |
+| Errors | One JSON error format; no SQL, paths or stack traces outside local debug |
+| Configuration | Secrets only in git-ignored `.env` files |
+
+</div>
+
+### Planned
 
 ```text
-Laravel Sanctum
-Role-Based Access Control
-Permission Checks
-Input Validation
-SQL Injection Protection
-XSS Protection
-CSRF Protection
-Rate Limiting
-Secure File Uploads
+Role-Based Access Control (STEP 05)
+Permission Checks per Module
 Audit Logging
-Protected APIs
-HTTPS
+Secure File Uploads
+HTTPS-only production deployment
 ```
-
-Sensitive configuration belongs in environment variables.
 
 ---
 
@@ -2357,14 +2188,36 @@ Large calculations should be processed asynchronously.
 
 ## Backend
 
-```text
-PHPUnit
-Pest
-Feature Tests
-Unit Tests
-API Tests
-Database Tests
+```bash
+cd backend
+php artisan test                                        # SQLite in memory (default)
 ```
+
+Run the same suite against the Docker MySQL **test** database (never the development one):
+
+```bash
+DB_CONNECTION=mysql DB_PORT=3307 DB_DATABASE=metalindex_testing DB_USERNAME=root DB_PASSWORD=root123 php artisan test
+```
+
+Check the Docker services themselves (read-only):
+
+```bash
+RUN_DOCKER_TESTS=true php artisan test --group=docker
+```
+
+<div align="center">
+
+| Suite | Covers |
+| --- | --- |
+| Registration | Success, duplicate and invalid email, weak or mismatched password, role injection ignored, email sent |
+| Login | Success, generic errors, lockout, suspended accounts, verification policy |
+| Sessions | Regeneration, logout invalidation, password-change sign-out, cookie flags, CSRF |
+| Email verification | Valid, expired, tampered and wrong-address links, resend, branding |
+| Password recovery | Valid, invalid, expired, reused and cross-account tokens |
+| Protected routes | `401` for guests, `403` for unverified users and non-administrators |
+| API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
+
+</div>
 
 ## Frontend
 
@@ -2449,26 +2302,21 @@ Notifications
 
 # Development Health Check
 
-Before development:
+Ready now:
 
-- [x] Node.js
-- [x] npm
-- [x] PHP
-- [x] Composer
-- [x] MySQL
-- [x] Redis
-- [x] Python
-- [x] Git
-- [x] Docker
+- [x] React application on `:5173`
+- [x] Laravel API on `:8000`
+- [x] MySQL 8.4 in Docker on `:3307`
+- [x] phpMyAdmin on `:8080`
+- [x] Mailpit on `:8025`
+- [x] Authentication end to end
 
-Then:
+Coming with later steps:
 
-- [x] React application
-- [x] Laravel API
-- [x] MySQL connection
-- [x] Redis connection
-- [x] Python service
-- [x] Queue worker
+- [ ] Redis cache and queues
+- [ ] Python analytics service
+- [ ] Queue worker and Horizon
+- [ ] CI/CD pipeline
 
 ---
 
@@ -2613,36 +2461,28 @@ flowchart TB
 
 # Docker
 
-Recommended services:
+`docker-compose.yml` runs the local database infrastructure:
 
-```text
-frontend
-backend
-mysql
-redis
-analysis-service
-queue
-horizon
-nginx
-```
+<div align="center">
 
-Example:
+| Service | Container | Port | Purpose |
+| --- | --- | --- | --- |
+| `mysql` | `metalindex_mysql` | `127.0.0.1:3307` | MySQL 8.4, health-checked, persistent volume |
+| `phpmyadmin` | `metalindex_phpmyadmin` | `127.0.0.1:8080` | Database management; waits for MySQL to be healthy |
+| `mailpit` | `metalindex_mailpit` | `127.0.0.1:8025` | Catches development emails |
+
+</div>
 
 ```bash
-docker compose up -d
+docker compose up -d        # start
+docker compose ps           # status and health
+docker compose logs -f mysql
+docker compose down         # stop (data is kept)
 ```
 
-Stop:
+`docker compose down -v` deletes the database volume. Use it only when you mean to.
 
-```bash
-docker compose down
-```
-
-Rebuild:
-
-```bash
-docker compose up -d --build
-```
+Later steps add `backend`, `frontend`, `redis`, `analysis-service`, `queue` and `nginx` containers.
 
 ---
 
@@ -2734,6 +2574,8 @@ Deployment Guide
 
 # Development Roadmap
 
+Green phases are complete; teal phases are next.
+
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
 flowchart TB
@@ -2761,9 +2603,8 @@ flowchart TB
     R1 --> R2
     R2 --> R3
     R3 --> R4
-    class n0 accent
-    class n1,n2,n3,n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16,n17,n18,n19,n20,n21,n22 box
-    class n23 accent
+    class n0,n1,n2,n3 accent
+    class n4,n5,n6,n7,n8,n9,n10,n11,n12,n13,n14,n15,n16,n17,n18,n19,n20,n21,n22,n23 box
     classDef box fill:#013847,stroke:#8fd05f,stroke-width:1.5px,color:#ffffff
     classDef accent fill:#4a862c,stroke:#cfe8b8,stroke-width:1.5px,color:#ffffff
     classDef warm fill:#b8471d,stroke:#f6c3a8,stroke-width:1.5px,color:#ffffff
@@ -2959,24 +2800,18 @@ flowchart LR
 
 # Project Status
 
-```text
-Project Type:
-Environmental Research Platform
+<div align="center">
 
-Domain:
-Heavy Metal Pollution
-Environmental Data Science
-GIS
-Scientific Analytics
-AI / ML
-Laboratory Management
+| | |
+| --- | --- |
+| Project type | Environmental research platform |
+| Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
+| Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
+| Completed | STEP 01 to STEP 04 (see [Current Progress](#current-progress)) |
+| Next | STEP 05: Role-Based Access Control |
+| Development | Active |
 
-Architecture:
-Full Stack + Analytics Microservice
-
-Development:
-Active
-```
+</div>
 
 ---
 
@@ -3036,13 +2871,7 @@ flowchart TB
 
 # License
 
-Choose and add an appropriate open-source or proprietary license before public release.
-
-Example:
-
-```text
-MIT License
-```
+MetalIndex is released under the [MIT License](LICENSE). Copyright (c) 2026 Sakin542.
 
 ---
 
@@ -3052,8 +2881,13 @@ MetalIndex builds upon the broader open-source ecosystem for:
 
 ```text
 React
+Vite
+Tailwind CSS
 Laravel
+Laravel Sanctum
 MySQL
+phpMyAdmin
+Mailpit
 Redis
 Python
 Pandas
@@ -3070,6 +2904,8 @@ GitHub Actions
 ---
 
 <div align="center">
+
+<img src="docs/images/logo-mark.svg" width="72" alt="MetalIndex logo"/>
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:19A7D6,50:4A862C,100:013847&height=140&section=footer&animation=twinkling" width="100%"/>
 

@@ -36,6 +36,26 @@ final class CommonRules
         return ['string', Password::defaults()];
     }
 
+    /**
+     * A person's or organization's name: printable text, no control characters.
+     *
+     * @return array<int, mixed>
+     */
+    public static function personName(): array
+    {
+        return ['string', 'min:2', 'max:255', 'regex:/^[^\p{C}<>]+$/u'];
+    }
+
+    /**
+     * ISO 3166-1 alpha-2 country code, e.g. "BD". Normalise to upper case first.
+     *
+     * @return array<int, mixed>
+     */
+    public static function countryCode(): array
+    {
+        return ['string', 'size:2', 'regex:/^[A-Z]{2}$/'];
+    }
+
     /** @return array<int, mixed> */
     public static function latitude(): array
     {

@@ -110,6 +110,17 @@ return [
     |
     */
 
+    /*
+    | Markdown mail theme: resources/views/vendor/mail/html/themes/metalindex.css
+    | (MetalIndex dark teal and olive green).
+    */
+    'markdown' => [
+        'theme' => env('MAIL_MARKDOWN_THEME', 'metalindex'),
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),

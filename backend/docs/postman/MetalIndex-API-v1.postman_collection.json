@@ -1,11 +1,11 @@
 {
   "info": {
     "name": "MetalIndex API v1",
-    "description": "Foundation endpoints of the MetalIndex REST API (STEP 03). Set the collection variable baseUrl if the API does not run on http://localhost:8000. Write requests need API_OPEN_WRITES=true in backend/.env until STEP 04 adds authentication. Run the folders in order: 'Metals' creates the Antimony record that later requests use and finally delete.",
+    "description": "MetalIndex REST API v1. Set the collection variable baseUrl if the API does not run on http://127.0.0.1:8000. Read requests are public. Write requests (metals, standards) need a signed-in, verified administrator session (Sanctum cookie authentication): 1) add the header Origin: http://localhost:5173 to the collection, 2) send GET http://127.0.0.1:8000/sanctum/csrf-cookie, 3) copy the XSRF-TOKEN cookie (URL-decoded) into an X-XSRF-TOKEN header, 4) POST {{baseUrl}}/auth/login with an account promoted via php artisan metalindex:make-admin. Run the folders in order: 'Metals' creates the Antimony record that later requests use and finally delete.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8000/api/v1" },
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" },
     { "key": "frontendOrigin", "value": "http://localhost:5173" },
     { "key": "metalId", "value": "" },
     { "key": "standardId", "value": "" }

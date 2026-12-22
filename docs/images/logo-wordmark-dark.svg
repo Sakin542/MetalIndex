@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 132" width="620" height="132" role="img" aria-label="MetalIndex, Environmental Intelligence Platform">
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a862c"/><stop offset="1" stop-color="#0b5f6b"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#38bdf0"/><stop offset="1" stop-color="#1a68c0"/></linearGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8fd05f"/><stop offset="0.55" stop-color="#5fd0c8"/><stop offset="1" stop-color="#9fe3ff"/></linearGradient>
+  </defs>
+  <g transform="translate(6 10) scale(1.75)">
+    <rect x="4" y="4" width="56" height="56" rx="16" fill="#eef6e6"/>
+    <path d="M13 47V20l19 18 19-18v27" fill="none" stroke="url(#t)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M32 9c0 0-5 6-5 9.5a5 5 0 0 0 10 0C37 15 32 9 32 9z" fill="url(#b)"/>
+    <path d="M11 54c4-3 8-3 12 0s8 3 12 0 8-3 12 0 4 2 6 1" stroke="#19a7d6" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  </g>
+  <text x="138" y="78" font-family="'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" font-size="62" font-weight="700" letter-spacing="-1"><tspan fill="#fefdf3">Metal</tspan><tspan fill="url(#w)">Index</tspan></text>
+  <text x="141" y="110" font-family="'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" font-size="15" font-weight="700" letter-spacing="4.2" fill="#9cc7a3">ENVIRONMENTAL INTELLIGENCE PLATFORM</text>
+</svg>

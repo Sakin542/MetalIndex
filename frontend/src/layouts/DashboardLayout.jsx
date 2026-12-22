@@ -19,10 +19,13 @@ import {
   Globe,
   Menu,
   X,
+  Loader2,
+  MailWarning,
 } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
 import LeafTilesBackground from '../components/LeafTilesBackground.jsx'
-import { useUser, signOut } from '../auth.js'
+import { logout, resendVerification, useAuth } from '../auth.js'
+import { apiError } from '../lib/api.js'
 import { NOTIFICATIONS } from '../data/demo.js'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
 
@@ -118,9 +121,13 @@ function UserMenu({ user }) {
           <button
             role="menuitem"
             type="button"
-            onClick={() => {
-              signOut()
-              navigate('/login')
+            onClick={async () => {
+              setOpen(false)
+              try {
+                await logout()
+              } finally {
+                navigate('/login', { replace: true, state: { notice: 'You have been logged out.' } })
+              }
             }}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-red-600 hover:bg-red-50"
           >
@@ -132,8 +139,40 @@ function UserMenu({ user }) {
   )
 }
 
+/** Shown until the email address is verified (the research API modules require it). */
+function VerifyEmailBanner({ email }) {
+  const [state, setState] = useState({ busy: false, message: '', error: false })
+
+  const resend = async () => {
+    setState({ busy: true, message: '', error: false })
+    try {
+      setState({ busy: false, message: (await resendVerification()).message, error: false })
+    } catch (err) {
+      setState({ busy: false, message: apiError(err).message, error: true })
+    }
+  }
+
+  return (
+    <div role="status" className="relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 sm:px-6 lg:ml-58">
+      <MailWarning className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1">
+        Please verify your email address. We sent a link to <strong>{email}</strong>.
+        {state.message && <span className={`ml-1 font-medium ${state.error ? 'text-red-700' : 'text-leaf-700'}`}>{state.message}</span>}
+      </span>
+      <button
+        type="button"
+        onClick={resend}
+        disabled={state.busy}
+        className="rounded-full bg-amber-900/90 px-3.5 py-1 text-[12px] font-semibold text-white transition hover:bg-amber-900 disabled:opacity-60"
+      >
+        {state.busy ? 'Sending...' : 'Resend email'}
+      </button>
+    </div>
+  )
+}
+
 export default function DashboardLayout() {
-  const user = useUser()
+  const { status, user } = useAuth()
   const [drawer, setDrawer] = useState(false)
   const { pathname } = useLocation()
 
@@ -142,7 +181,18 @@ export default function DashboardLayout() {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  if (!user) return <Navigate to="/login" replace />
+  if (status === 'loading') {
+    return (
+      <div className="grid min-h-screen place-items-center bg-[#f7f9f4]" role="status">
+        <p className="flex items-center gap-2 text-[14px] text-ink/70">
+          <Loader2 className="h-5 w-5 animate-spin text-leaf-600" aria-hidden="true" /> Loading your workspace...
+        </p>
+      </div>
+    )
+  }
+
+  // Protected route: guests are sent to login and brought back afterwards.
+  if (!user) return <Navigate to="/login" replace state={{ from: pathname }} />
 
   return (
     <div className="relative isolate min-h-screen bg-[#f7f9f4]">
@@ -182,6 +232,7 @@ export default function DashboardLayout() {
           <UserMenu user={user} />
         </div>
       </header>
+      {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
 
       {/* sidebar: fixed on desktop, drawer on smaller screens */}
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-58 overflow-y-auto lg:block print:hidden">

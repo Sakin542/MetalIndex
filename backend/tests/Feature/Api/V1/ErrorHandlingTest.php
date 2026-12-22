@@ -83,17 +83,7 @@ class ErrorHandlingTest extends TestCase
 
     // Database outages (503) are covered in DatabaseOutageTest.
 
-    public function test_write_endpoints_are_forbidden_when_writes_are_closed(): void
-    {
-        config(['metalindex.api.open_writes' => false]);
-
-        $this->postJson('/api/v1/metals', ['symbol' => 'Pb', 'name' => 'Lead', 'atomic_number' => 82])
-            ->assertForbidden()
-            ->assertJsonPath('success', false)
-            ->assertJsonPath('message', 'Write access is disabled until authentication is enabled for this API.');
-
-        $this->assertDatabaseCount('metals', 0);
-    }
+    // Authentication and authorization of write endpoints: tests/Feature/Auth/ProtectedRoutesTest.
 
     public function test_rate_limit_returns_429_with_retry_after(): void
     {
