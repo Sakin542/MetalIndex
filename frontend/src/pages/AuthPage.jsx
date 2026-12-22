@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Eye,
   EyeOff,
@@ -15,18 +15,14 @@ import {
   UserCog,
   Globe,
   ArrowRight,
+  Loader2,
+  MailCheck,
+  ShieldAlert,
 } from 'lucide-react'
 import { LeafSprig } from '../components/illustrations/Leaf.jsx'
-import { signIn } from '../auth.js'
-
-// Self-service roles from the README (Admin accounts are created by administrators, not via sign-up).
-const ROLES = [
-  ['researcher', 'Researcher'],
-  ['lab_analyst', 'Laboratory Analyst'],
-  ['project_manager', 'Project Manager'],
-  ['reviewer', 'Reviewer'],
-  ['viewer', 'Viewer'],
-]
+import { forgotPassword, login, register, resendVerification, resetPassword, useAuth, verifyEmail } from '../auth.js'
+import { apiError } from '../lib/api.js'
+import { useCountries } from '../data/countries.js'
 
 const DEPARTMENTS = [
   'Environmental Science',
@@ -40,17 +36,6 @@ const DEPARTMENTS = [
   'Public Health',
   'Toxicology',
 ]
-
-// ISO 3166-1 alpha-2 codes; names come from the browser so they stay localized and current.
-const REGION_CODES =
-  'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ')
-
-function useCountries() {
-  return useMemo(() => {
-    const names = new Intl.DisplayNames([navigator.language || 'en'], { type: 'region' })
-    return REGION_CODES.map((code) => [code, names.of(code)]).sort((a, b) => a[1].localeCompare(b[1]))
-  }, [])
-}
 
 const inputClass = (error) =>
   `peer w-full rounded-lg border bg-[#fbfdf8] py-2.5 pl-9.5 pr-3 text-[13.5px] text-ink sm:rounded-xl sm:py-2.5 sm:pl-10 sm:pr-4 sm:text-sm outline-none transition placeholder:text-ink/35 hover:border-ink/25 focus:bg-white focus:ring-4 ${
@@ -86,13 +71,13 @@ function Field({ id, label, hint, error, optional, icon: Icon, children }) {
   )
 }
 
-function PasswordInput({ id, value, onChange, onBlur, error, autoComplete, describedBy }) {
+function PasswordInput({ id, name, value, onChange, onBlur, error, autoComplete, describedBy }) {
   const [show, setShow] = useState(false)
   return (
     <div className="relative">
       <input
         id={id}
-        name={id}
+        name={name || id}
         type={show ? 'text' : 'password'}
         value={value}
         onChange={onChange}
@@ -137,21 +122,45 @@ function GroupTitle({ n, children }) {
   )
 }
 
-function SubmitButton({ children }) {
+function SubmitButton({ children, loading }) {
   return (
     <button
       type="submit"
-      className="shine group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-leaf-600 to-leaf-700 py-3 font-display text-[15px] sm:mt-6 sm:text-base font-semibold text-white shadow-lg shadow-leaf-700/30 transition hover:-translate-y-0.5 hover:shadow-xl"
+      disabled={loading}
+      aria-busy={loading}
+      className="shine group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-leaf-600 to-leaf-700 py-3 font-display text-[15px] sm:mt-6 sm:text-base font-semibold text-white shadow-lg shadow-leaf-700/30 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0"
     >
       {children}
-      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      {loading ? (
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+      ) : (
+        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+      )}
     </button>
+  )
+}
+
+/** Success / error message from the API, announced to screen readers. */
+function Alert({ kind = 'error', children }) {
+  if (!children) return null
+  const error = kind === 'error'
+  const Icon = error ? AlertCircle : CheckCircle2
+  return (
+    <div
+      role={error ? 'alert' : 'status'}
+      className={`mt-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[12.5px] leading-snug sm:text-[13px] ${
+        error ? 'bg-red-50 text-red-700 ring-1 ring-red-200' : 'bg-mint text-leaf-700 ring-1 ring-leaf-500/25'
+      }`}
+    >
+      <Icon className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{children}</span>
+    </div>
   )
 }
 
 function strength(pw) {
   let s = 0
-  if (pw.length >= 8) s++
+  if (pw.length >= 12) s++
   if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) s++
   if (/\d/.test(pw)) s++
   if (/[^A-Za-z0-9]/.test(pw)) s++
@@ -166,37 +175,58 @@ const STRENGTH = [
   ['Strong', 'bg-leaf-600'],
 ]
 
-const EMPTY = { name: '', email: '', password: '', confirm: '', organization: '', department: '', role: '', country: '' }
+const EMPTY = { name: '', email: '', password: '', confirm: '', organization: '', department: '', country: '' }
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Same policy as the API (Password::defaults in AppServiceProvider). */
+function passwordProblem(pw) {
+  if (!pw) return 'Create a password.'
+  if (pw.length < 12) return 'Use at least 12 characters.'
+  if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw)) return 'Use both upper- and lower-case letters.'
+  if (!/\d/.test(pw)) return 'Add at least one number.'
+  if (!/[^A-Za-z0-9]/.test(pw)) return 'Add at least one symbol.'
+  return null
+}
 
 function validate(v) {
   const e = {}
   if (!v.name.trim()) e.name = 'Enter your full name.'
   if (!v.email.trim()) e.email = 'Enter your email address.'
-  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email)) e.email = 'Enter a valid email address.'
-  if (!v.password) e.password = 'Create a password.'
-  else if (v.password.length < 8) e.password = 'Use at least 8 characters.'
+  else if (!EMAIL_RE.test(v.email)) e.email = 'Enter a valid email address.'
+  const pw = passwordProblem(v.password)
+  if (pw) e.password = pw
   if (!v.confirm) e.confirm = 'Confirm your password.'
   else if (v.confirm !== v.password) e.confirm = 'Passwords do not match.'
   if (!v.organization.trim()) e.organization = 'Enter your organization or institution.'
-  if (!v.role) e.role = 'Select your research role.'
   if (!v.country) e.country = 'Select your country.'
   return e
 }
+
+// API field names -> form field names.
+const SERVER_FIELD = { password_confirmation: 'confirm' }
+const fromServer = (errors) => Object.fromEntries(Object.entries(errors).map(([k, v]) => [SERVER_FIELD[k] || k, v]))
 
 function RegisterForm() {
   const countries = useCountries()
   const [values, setValues] = useState(EMPTY)
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
+  const [serverErrors, setServerErrors] = useState({})
+  const [failure, setFailure] = useState('')
+  const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
 
-  const errors = validate(values)
+  const errors = { ...serverErrors, ...validate(values) }
   const show = (k) => (touched[k] || submitted ? errors[k] : undefined)
   const bind = (k) => ({
     id: k,
     name: k,
     value: values[k],
-    onChange: (e) => setValues((v) => ({ ...v, [k]: e.target.value })),
+    onChange: (e) => {
+      setValues((v) => ({ ...v, [k]: e.target.value }))
+      setServerErrors(({ [k]: _drop, ...rest }) => rest)
+    },
     onBlur: () => setTouched((t) => ({ ...t, [k]: true })),
     'aria-invalid': !!show(k),
     'aria-describedby': show(k) ? `${k}-error` : `${k}-hint`,
@@ -207,16 +237,36 @@ function RegisterForm() {
     <form
       noValidate
       className="mt-4 sm:mt-5"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
         setSubmitted(true)
-        if (Object.keys(errors).length === 0) {
-          signIn(values)
-          navigate('/dashboard')
+        setFailure('')
+        const clientErrors = validate(values)
+        if (Object.keys(clientErrors).length) {
+          document.getElementById(Object.keys(clientErrors)[0])?.focus()
+          return
         }
-        else document.getElementById(Object.keys(errors)[0])?.focus()
+        setBusy(true)
+        try {
+          const { name, email, password, confirm, organization, department, country } = values
+          const result = await register({ name, email, password, password_confirmation: confirm, organization, department, country })
+          navigate(result.data.authenticated ? '/dashboard' : '/login', {
+            replace: true,
+            state: { notice: result.message },
+          })
+        } catch (err) {
+          const { message, errors: fieldErrors } = apiError(err)
+          const mapped = fromServer(fieldErrors)
+          setServerErrors(mapped)
+          setFailure(Object.keys(mapped).length ? 'Please correct the highlighted fields.' : message)
+          const first = Object.keys(mapped)[0]
+          if (first) document.getElementById(first)?.focus()
+        } finally {
+          setBusy(false)
+        }
       }}
     >
+      <Alert>{failure}</Alert>
       <GroupTitle n={1}>Account details</GroupTitle>
       <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 sm:gap-y-3.5">
         <Field id="name" label="Full Name" icon={User} error={show('name')}>
@@ -227,7 +277,7 @@ function RegisterForm() {
           <input type="email" autoComplete="email" required placeholder="name@institution.edu" className={inputClass(show('email'))} {...bind('email')} />
         </Field>
 
-        <Field id="password" label="Password" icon={Lock} error={show('password')} hint="At least 8 characters. Mix cases, numbers and symbols.">
+        <Field id="password" label="Password" icon={Lock} error={show('password')} hint="At least 12 characters with upper- and lower-case letters, a number and a symbol.">
           <PasswordInput {...bind('password')} error={show('password')} autoComplete="new-password" describedBy={show('password') ? 'password-error' : 'password-hint password-strength'} />
           <div id="password-strength" className="mt-2 flex items-center gap-2" aria-live="polite">
             <div className="grid flex-1 grid-cols-4 gap-1" aria-hidden="true">
@@ -255,17 +305,11 @@ function RegisterForm() {
           <input type="text" autoComplete="organization" required className={inputClass(show('organization'))} {...bind('organization')} />
         </Field>
 
-        <Field id="department" label="Department" icon={FlaskConical} optional hint="e.g. Environmental Science, Chemistry.">
-          <input type="text" list="department-options" className={inputClass(false)} {...bind('department')} />
+        <Field id="department" label="Department" icon={FlaskConical} optional error={show('department')} hint="e.g. Environmental Science, Chemistry.">
+          <input type="text" list="department-options" className={inputClass(show('department'))} {...bind('department')} />
           <datalist id="department-options">
             {DEPARTMENTS.map((d) => <option key={d} value={d} />)}
           </datalist>
-        </Field>
-
-        <Field id="role" label="Research Role" icon={UserCog} error={show('role')}>
-          <Select error={show('role')} placeholder="Select your role" filled={!!values.role} {...bind('role')}>
-            {ROLES.map(([v, l]) => <option key={v} value={v} className="text-ink">{l}</option>)}
-          </Select>
         </Field>
 
         <Field id="country" label="Country" icon={Globe} error={show('country')}>
@@ -275,7 +319,12 @@ function RegisterForm() {
         </Field>
       </div>
 
-      <SubmitButton>Create Account</SubmitButton>
+      <p className="mt-4 flex items-start gap-2 rounded-xl bg-mint/70 px-3.5 py-2.5 text-[11.5px] text-ink/70 sm:text-[12px]">
+        <UserCog className="mt-px h-4 w-4 shrink-0 text-leaf-700" aria-hidden="true" />
+        New accounts start with the Researcher role. An administrator can grant other roles later.
+      </p>
+
+      <SubmitButton loading={busy}>Create Account</SubmitButton>
 
     </form>
   )
@@ -283,32 +332,292 @@ function RegisterForm() {
 
 function LoginForm() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const [values, setValues] = useState({ email: '', password: '', remember: false })
+  const [failure, setFailure] = useState('')
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [busy, setBusy] = useState(false)
+  const notice = location.state?.notice
+
+  const change = (k) => (e) => {
+    const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value
+    setValues((v) => ({ ...v, [k]: value }))
+    setFieldErrors({})
+  }
+
   return (
     <form
+      noValidate
       className="mt-5 space-y-3 sm:mt-8 sm:space-y-4"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault()
-        const email = new FormData(e.currentTarget).get('email')
-        signIn({ email })
-        navigate('/dashboard')
+        setFailure('')
+        const errs = {}
+        if (!EMAIL_RE.test(values.email.trim())) errs.email = 'Enter a valid email address.'
+        if (!values.password) errs.password = 'Enter your password.'
+        if (Object.keys(errs).length) {
+          setFieldErrors(errs)
+          document.getElementById(Object.keys(errs)[0])?.focus()
+          return
+        }
+        setBusy(true)
+        try {
+          await login({ ...values, email: values.email.trim() })
+          navigate(location.state?.from || '/dashboard', { replace: true })
+        } catch (err) {
+          const { message, status } = apiError(err)
+          // Credentials errors stay generic: never hint which field was wrong.
+          setFailure(status === 422 ? 'These credentials do not match our records.' : message)
+        } finally {
+          setBusy(false)
+        }
       }}
     >
-      <Field id="email" label="Email Address" icon={Mail}>
-        <input id="email" name="email" type="email" autoComplete="email" required placeholder="name@institution.edu" className={inputClass(false)} />
+      {notice && !failure && <Alert kind="success">{notice}</Alert>}
+      <Alert>{failure}</Alert>
+      <Field id="email" label="Email Address" icon={Mail} error={fieldErrors.email}>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          placeholder="name@institution.edu"
+          value={values.email}
+          onChange={change('email')}
+          aria-invalid={!!fieldErrors.email}
+          className={inputClass(fieldErrors.email)}
+        />
       </Field>
-      <Field id="password" label="Password" icon={Lock}>
-        <PasswordInput id="password" autoComplete="current-password" required />
+      <Field id="password" label="Password" icon={Lock} error={fieldErrors.password}>
+        <PasswordInput id="password" value={values.password} onChange={change('password')} error={fieldErrors.password} autoComplete="current-password" />
       </Field>
-      <SubmitButton>Login</SubmitButton>
+      <div className="flex items-center justify-between text-[12px] sm:text-[13px]">
+        <label className="flex cursor-pointer items-center gap-2 text-ink-soft">
+          <input type="checkbox" checked={values.remember} onChange={change('remember')} className="h-4 w-4 rounded border-ink/25 accent-leaf-600" />
+          Remember me
+        </label>
+        <Link to="/forgot-password" className="font-semibold text-leaf-700 hover:underline">
+          Forgot password?
+        </Link>
+      </div>
+      <SubmitButton loading={busy}>Login</SubmitButton>
     </form>
   )
 }
 
-export default function AuthPage({ mode }) {
-  const isLogin = mode === 'login'
+function ForgotPasswordForm() {
+  const [email, setEmail] = useState('')
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState('')
+  const [busy, setBusy] = useState(false)
 
   return (
-    <section className={`relative flex flex-col justify-center overflow-hidden ${isLogin ? 'min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-4.5rem)]' : ''}`}>
+    <form
+      noValidate
+      className="mt-5 space-y-3 sm:mt-8 sm:space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setSent('')
+        if (!EMAIL_RE.test(email.trim())) {
+          setError('Enter a valid email address.')
+          return
+        }
+        setError('')
+        setBusy(true)
+        try {
+          setSent((await forgotPassword(email.trim())).message)
+        } catch (err) {
+          setError(apiError(err).message)
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <Alert kind="success">{sent}</Alert>
+      <Field id="email" label="Email Address" icon={Mail} error={error}>
+        <input
+          id="email"
+          type="email"
+          autoComplete="email"
+          required
+          placeholder="name@institution.edu"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={!!error}
+          className={inputClass(error)}
+        />
+      </Field>
+      <SubmitButton loading={busy}>Send Reset Link</SubmitButton>
+    </form>
+  )
+}
+
+function ResetPasswordForm() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const token = params.get('token') || ''
+  const email = params.get('email') || ''
+  const [values, setValues] = useState({ password: '', confirm: '' })
+  const [errors, setErrors] = useState({})
+  const [failure, setFailure] = useState('')
+  const [busy, setBusy] = useState(false)
+  const pw = strength(values.password)
+
+  if (!token || !email) {
+    return (
+      <>
+        <Alert>This password reset link is incomplete. Please request a new one.</Alert>
+        <Link to="/forgot-password" className="mt-5 block text-center font-semibold text-leaf-700 hover:underline">
+          Request a new reset link
+        </Link>
+      </>
+    )
+  }
+
+  const change = (k) => (e) => {
+    setValues((v) => ({ ...v, [k]: e.target.value }))
+    setErrors({})
+  }
+
+  return (
+    <form
+      noValidate
+      className="mt-5 space-y-3 sm:mt-8 sm:space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setFailure('')
+        const errs = {}
+        const problem = passwordProblem(values.password)
+        if (problem) errs.password = problem
+        if (values.confirm !== values.password) errs.confirm = 'Passwords do not match.'
+        if (Object.keys(errs).length) {
+          setErrors(errs)
+          return
+        }
+        setBusy(true)
+        try {
+          const result = await resetPassword({ token, email, password: values.password, password_confirmation: values.confirm })
+          navigate('/login', { replace: true, state: { notice: result.message } })
+        } catch (err) {
+          const { message, errors: fieldErrors } = apiError(err)
+          const mapped = fromServer(fieldErrors)
+          setErrors(mapped)
+          setFailure(mapped.token || mapped.email || (mapped.password ? '' : message))
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <Alert>{failure}</Alert>
+      <p className="rounded-xl bg-mint/70 px-3.5 py-2.5 text-[12px] text-ink/70">
+        Resetting the password for <strong className="text-ink">{email}</strong>
+      </p>
+      <Field id="password" label="New Password" icon={Lock} error={errors.password} hint="At least 12 characters with upper- and lower-case letters, a number and a symbol.">
+        <PasswordInput id="password" value={values.password} onChange={change('password')} error={errors.password} autoComplete="new-password" />
+        <div className="mt-2 grid grid-cols-4 gap-1" aria-hidden="true">
+          {[1, 2, 3, 4].map((n) => (
+            <span key={n} className={`h-1.5 rounded-full transition-colors ${pw >= n ? STRENGTH[pw][1] : 'bg-ink/10'}`} />
+          ))}
+        </div>
+      </Field>
+      <Field id="confirm" label="Confirm New Password" icon={LockKeyhole} error={errors.confirm}>
+        <PasswordInput id="confirm" value={values.confirm} onChange={change('confirm')} error={errors.confirm} autoComplete="new-password" />
+      </Field>
+      <SubmitButton loading={busy}>Reset Password</SubmitButton>
+      {failure && (
+        <Link to="/forgot-password" className="block text-center text-[13px] font-semibold text-leaf-700 hover:underline">
+          Request a new reset link
+        </Link>
+      )}
+    </form>
+  )
+}
+
+function VerifyEmailPanel() {
+  const [params] = useSearchParams()
+  const { user } = useAuth()
+  const [state, setState] = useState({ phase: 'verifying', message: '' })
+  const [resend, setResend] = useState({ busy: false, message: '', error: '' })
+  const started = useRef(false)
+
+  useEffect(() => {
+    // Strict Mode runs effects twice in development; verify only once.
+    if (started.current) return
+    started.current = true
+    const link = Object.fromEntries(['id', 'hash', 'expires', 'signature'].map((k) => [k, params.get(k)]))
+    if (Object.values(link).some((v) => !v)) {
+      setState({ phase: 'error', message: 'This verification link is incomplete. Request a new verification email.' })
+      return
+    }
+    verifyEmail(link)
+      .then((r) => setState({ phase: 'done', message: r.message }))
+      .catch((err) => setState({ phase: 'error', message: apiError(err).message }))
+  }, [params])
+
+  const sendAgain = async () => {
+    setResend({ busy: true, message: '', error: '' })
+    try {
+      setResend({ busy: false, message: (await resendVerification()).message, error: '' })
+    } catch (err) {
+      setResend({ busy: false, message: '', error: apiError(err).message })
+    }
+  }
+
+  if (state.phase === 'verifying') {
+    return (
+      <p className="mt-6 flex items-center justify-center gap-2 text-[14px] text-ink-soft" role="status">
+        <Loader2 className="h-5 w-5 animate-spin text-leaf-600" aria-hidden="true" /> Verifying your email address...
+      </p>
+    )
+  }
+
+  const ok = state.phase === 'done'
+  const Icon = ok ? MailCheck : ShieldAlert
+  return (
+    <div className="mt-5 text-center">
+      <span className={`mx-auto grid h-14 w-14 place-items-center rounded-full ${ok ? 'bg-mint text-leaf-700' : 'bg-red-50 text-red-600'}`}>
+        <Icon className="h-7 w-7" aria-hidden="true" />
+      </span>
+      <p className={`mt-4 text-[14px] ${ok ? 'text-ink' : 'text-red-700'}`} role={ok ? 'status' : 'alert'}>{state.message}</p>
+      <div className="mt-6 flex flex-col items-center gap-3">
+        <Link
+          to={user ? '/dashboard' : '/login'}
+          className="inline-flex items-center gap-2 rounded-full bg-linear-to-r from-leaf-600 to-leaf-700 px-6 py-2.5 font-semibold text-white shadow-lg shadow-leaf-700/30"
+        >
+          {user ? 'Go to dashboard' : 'Log in'} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+        {!ok && user && !user.emailVerified && (
+          <button type="button" onClick={sendAgain} disabled={resend.busy} className="text-[13px] font-semibold text-leaf-700 hover:underline disabled:opacity-60">
+            {resend.busy ? 'Sending...' : 'Send a new verification email'}
+          </button>
+        )}
+        <Alert kind="success">{resend.message}</Alert>
+        <Alert>{resend.error}</Alert>
+      </div>
+    </div>
+  )
+}
+
+const COPY = {
+  login: ['Welcome back', 'Log in to continue your environmental research.'],
+  register: ['Create your account', 'Join MetalIndex and start analyzing heavy-metal pollution data.'],
+  forgot: ['Forgot your password?', "Enter your account's email address and we'll send you a link to choose a new password."],
+  reset: ['Choose a new password', 'Your new password replaces the old one and signs out your other sessions.'],
+  verify: ['Email verification', 'Confirming the email address of your MetalIndex account.'],
+}
+
+export default function AuthPage({ mode }) {
+  const isLogin = mode === 'login'
+  const compact = mode !== 'register'
+  const { status, user } = useAuth()
+  const [title, subtitle] = COPY[mode]
+
+  // Signed-in users have no business on the login / register pages.
+  if (status === 'ready' && user && (mode === 'login' || mode === 'register')) return <Navigate to="/dashboard" replace />
+
+  return (
+    <section className={`relative flex flex-col justify-center overflow-hidden ${compact ? 'min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-4.5rem)]' : ''}`}>
       <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,#eef6ef,#f3e8cc)]" aria-hidden="true" />
       <div className="pointer-events-none absolute left-1/4 top-10 -z-10 h-80 w-80 rounded-full bg-[#cfe8b8] opacity-60 blur-3xl" aria-hidden="true" />
       {/* extra glows so the space around the card feels designed on small screens */}
@@ -317,25 +626,29 @@ export default function AuthPage({ mode }) {
       <LeafSprig className="pointer-events-none absolute -bottom-4 -left-6 hidden h-64 w-52 origin-bottom-left sm:block rotate-12 animate-sway opacity-80" />
       <LeafSprig className="pointer-events-none absolute -bottom-4 -right-6 hidden h-64 w-52 origin-bottom-right sm:block -rotate-12 animate-sway opacity-80 [animation-delay:-2s]" flip />
 
-      <div className={`mx-auto w-full px-4 pb-20 pt-8 sm:px-4 sm:py-16 sm:pb-24 ${isLogin ? 'max-w-md' : 'max-w-2xl'}`}>
+      <div className={`mx-auto w-full px-4 pb-20 pt-8 sm:px-4 sm:py-16 sm:pb-24 ${compact ? 'max-w-md' : 'max-w-2xl'}`}>
         {/* gradient border */}
         <div className="animate-fade-up rounded-[22px] bg-linear-to-br sm:rounded-[28px] from-leaf-400/60 via-white to-sky/50 p-px shadow-[0_30px_80px_-30px_rgba(15,52,69,0.5)]">
           <div className="overflow-hidden rounded-[21px] bg-white sm:rounded-[27px]">
 
             <div className="flex flex-col justify-center px-5 py-7 sm:p-8">
-              <h1 className="font-display text-[25px] font-bold text-ink sm:text-[26px]">{isLogin ? 'Welcome back' : 'Create your account'}</h1>
-              <p className="mt-1 text-[12px] text-ink-soft sm:text-[13px]">
-                {isLogin ? 'Log in to continue your environmental research.' : 'Join MetalIndex and start analyzing heavy-metal pollution data.'}
-              </p>
+              <h1 className="font-display text-[25px] font-bold text-ink sm:text-[26px]">{title}</h1>
+              <p className="mt-1 text-[12px] text-ink-soft sm:text-[13px]">{subtitle}</p>
 
-              {isLogin ? <LoginForm /> : <RegisterForm />}
+              {mode === 'login' && <LoginForm />}
+              {mode === 'register' && <RegisterForm />}
+              {mode === 'forgot' && <ForgotPasswordForm />}
+              {mode === 'reset' && <ResetPasswordForm />}
+              {mode === 'verify' && <VerifyEmailPanel />}
 
-              <p className="mt-4 text-center text-[12px] text-ink-soft sm:mt-5 sm:text-[13px]">
-                {isLogin ? "Don't have an account? " : 'Already registered? '}
-                <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-leaf-700 hover:underline">
-                  {isLogin ? 'Register' : 'Login'}
-                </Link>
-              </p>
+              {mode !== 'verify' && (
+                <p className="mt-4 text-center text-[12px] text-ink-soft sm:mt-5 sm:text-[13px]">
+                  {isLogin ? "Don't have an account? " : mode === 'register' ? 'Already registered? ' : 'Remembered it? '}
+                  <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-leaf-700 hover:underline">
+                    {isLogin ? 'Register' : 'Login'}
+                  </Link>
+                </p>
+              )}
             </div>
           </div>
         </div>

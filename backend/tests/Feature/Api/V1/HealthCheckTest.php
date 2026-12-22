@@ -6,19 +6,25 @@ use Tests\TestCase;
 
 class HealthCheckTest extends TestCase
 {
-    public function test_health_endpoint_reports_a_healthy_api(): void
+    public function test_metalindex_api_health_endpoint(): void
     {
         $this->getJson('/api/v1/health')
             ->assertOk()
-            ->assertJsonPath('success', true)
-            ->assertJsonPath('message', 'MetalIndex API is running')
-            ->assertJsonPath('data.application', 'MetalIndex')
-            ->assertJsonPath('data.status', 'healthy')
-            ->assertJsonPath('data.api_version', 'v1')
-            ->assertJsonPath('data.checks.database.status', 'up')
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertJson([
+                'success' => true,
+                'message' => 'MetalIndex API is running successfully',
+                'data' => [
+                    'application' => 'MetalIndex',
+                    'version' => config('metalindex.version'),
+                    'status' => 'healthy',
+                    'api_version' => 'v1',
+                    'checks' => ['database' => ['status' => 'up']],
+                ],
+            ])
             ->assertJsonStructure([
                 'success', 'message',
-                'data' => ['application', 'status', 'api_version', 'timestamp', 'checks' => ['database' => ['status', 'latency_ms']]],
+                'data' => ['application', 'version', 'status', 'api_version', 'timestamp', 'checks' => ['database' => ['status', 'latency_ms']]],
             ]);
     }
 

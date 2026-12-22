@@ -23,6 +23,9 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
+        <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
+        <Route path="reset-password" element={<AuthPage mode="reset" />} />
+        <Route path="verify-email" element={<AuthPage mode="verify" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="dashboard" element={<DashboardLayout />}>

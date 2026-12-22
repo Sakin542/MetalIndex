@@ -1,18 +1,25 @@
 # MetalIndex Backend (Laravel REST API)
 
-The REST API for **MetalIndex**. The React + Vite frontend in `../frontend` calls it at
-`http://localhost:8000/api/v1`.
+The REST API for **MetalIndex**. The React + Vite frontend in `../frontend` reaches it at
+`/api/v1` through the Vite dev-server proxy (`http://localhost:5173/api/v1`), which forwards to
+Laravel on `http://127.0.0.1:8000`.
 
-This is the STEP 03 foundation: project setup, versioned routing, MySQL connection,
-validation, centralized error handling, CORS and tests. **Metals** and **standards**
-(reference data used by the pollution index engine) are included as a worked example of the
-full stack. Authentication and roles arrive in STEP 04.
+Built so far:
+
+- **STEP 03:** project setup, versioned routing, validation, centralized JSON errors, CORS, and
+  the metals / standards reference data.
+- **STEP 04:** MySQL 8.4 and phpMyAdmin in Docker, and Laravel Sanctum authentication:
+  registration, login, logout, email verification, password reset, profile and password
+  changes, server-side sessions, and protected routes.
+
+Roles are stored now; their permissions arrive with STEP 05 (RBAC).
 
 | | |
 |---|---|
-| Framework | Laravel 12 (PHP 8.2+) |
-| Database | MySQL 8.0+ or MariaDB 10.4+ (`utf8mb4`) |
-| Tests | PHPUnit 11: SQLite in-memory by default, MySQL optional |
+| Framework | Laravel 12 (PHP 8.2+), Laravel Sanctum 4 (cookie-based SPA authentication) |
+| Database | MySQL 8.4 in Docker (`utf8mb4_unicode_ci`), managed with phpMyAdmin |
+| Mail (development) | Mailpit in Docker catches every email |
+| Tests | PHPUnit 11: SQLite in-memory by default; MySQL `metalindex_testing` optional |
 
 ---
 
@@ -20,75 +27,102 @@ full stack. Authentication and roles arrive in STEP 04.
 
 ### Prerequisites
 
-PHP 8.2+ with the `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `ctype`, `tokenizer`, `xml`,
-`bcmath` and `curl` extensions, Composer 2, and a MySQL or MariaDB server.
-On Windows, XAMPP provides all of these (start MySQL from the XAMPP control panel).
+- PHP 8.2+ with `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `ctype`, `tokenizer`, `xml`,
+  `bcmath` and `curl` (XAMPP's PHP works).
+- Composer 2.
+- Docker Desktop with Docker Compose v2.
 
-### Steps
+### Local services (Docker)
+
+`../docker-compose.yml` runs the database infrastructure. From the repository root:
+
+```bash
+cp .env.example .env              # PowerShell: Copy-Item .env.example .env
+docker compose up -d              # start MySQL, phpMyAdmin and Mailpit
+docker compose ps                 # all three should be "healthy" / "running"
+docker compose logs -f mysql      # follow the MySQL log (Ctrl+C to stop following)
+```
+
+| Service | Container | URL / connection | Login |
+|---|---|---|---|
+| MySQL 8.4 | `metalindex_mysql` | `127.0.0.1:3307` (container port 3306) | `root` / `root123` |
+| phpMyAdmin | `metalindex_phpmyadmin` | <http://127.0.0.1:8080/> | `root` / `root123` |
+| Mailpit | `metalindex_mailpit` | inbox <http://127.0.0.1:8025>, SMTP `127.0.0.1:1025` | none |
+
+- **Data persists.** Data lives in the named volume `metalindex_mysql_data` and survives
+  `docker compose down` and restarts. Only `docker compose down -v` deletes it.
+- **Test database.** On first start, `docker/mysql/init/` creates a second, empty database,
+  `metalindex_testing`, for automated tests.
+- **Restarts.** All containers use `restart: unless-stopped`. phpMyAdmin waits for the MySQL
+  health check before it starts.
+- **Local access only.** Ports are published on `127.0.0.1` only, so the development database
+  is not reachable from the network.
+- **Development credentials only.** `root123` is for local development. Never use it on a
+  server.
+
+Check MySQL from a terminal:
+
+```bash
+docker exec -it metalindex_mysql mysql -uroot -proot123
+```
+
+```sql
+SHOW DATABASES;
+USE metalindex;
+SHOW TABLES;
+```
+
+### Laravel
 
 ```bash
 cd backend
-
-# 1. Install PHP dependencies
 composer install
-
-# 2. Create your environment file and app key
-cp .env.example .env
+cp .env.example .env              # PowerShell: Copy-Item .env.example .env
 php artisan key:generate
+php artisan migrate --seed        # tables + reference data (12 metals, 19 standards)
+php artisan serve                 # http://127.0.0.1:8000
 ```
 
-**3. Create the database and a dedicated user.** Don't connect as root. Run this in the
-MySQL client (`mysql -u root -p`) with a password of your own:
-
-```sql
-CREATE DATABASE metalindex CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'metalindex'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
-CREATE USER 'metalindex'@'127.0.0.1' IDENTIFIED BY 'choose-a-strong-password';
-GRANT ALL PRIVILEGES ON metalindex.* TO 'metalindex'@'localhost', 'metalindex'@'127.0.0.1';
-FLUSH PRIVILEGES;
-```
-
-**4. Edit `.env`:**
+`.env.example` is already set up for the Docker services:
 
 ```env
+DB_HOST=127.0.0.1
+DB_PORT=3307
 DB_DATABASE=metalindex
-DB_USERNAME=metalindex
-DB_PASSWORD=choose-a-strong-password
-
-# Local development only: allow unauthenticated writes until STEP 04 adds login.
-API_OPEN_WRITES=true
+DB_USERNAME=root
+DB_PASSWORD=root123
 ```
 
-```bash
-# 5. Create the tables and load the reference data (12 metals, 19 standards)
-php artisan migrate --seed
+If Laravel later runs inside Docker as well, use `DB_HOST=mysql` and `DB_PORT=3306`.
 
-# 6. Start the API on http://localhost:8000
-php artisan serve
-```
-
-**7. Check that it works:**
-
-```bash
-curl http://localhost:8000/api/v1/health
-```
+Check that it works: <http://127.0.0.1:8000/api/v1/health>
 
 ```json
 {
   "success": true,
-  "message": "MetalIndex API is running",
+  "message": "MetalIndex API is running successfully",
   "data": {
     "application": "MetalIndex",
+    "version": "1.0.0",
     "status": "healthy",
     "api_version": "v1",
-    "timestamp": "2026-12-14T10:00:00+00:00",
+    "timestamp": "2026-12-23T16:00:00+06:00",
     "checks": { "database": { "status": "up", "latency_ms": 2.1 } }
   }
 }
 ```
 
-If the database is unreachable, the same endpoint answers **503** with `"status": "degraded"`
+If the database is unreachable, the same endpoint answers **503**, with `"status": "degraded"`
 and `"database": {"status": "down"}`.
+
+### Creating an administrator
+
+Public registration always creates a **Researcher**, and no request can choose its role.
+To make someone an administrator, register the account and then promote it on the server:
+
+```bash
+php artisan metalindex:make-admin someone@example.org
+```
 
 ### Useful commands
 
@@ -100,58 +134,162 @@ and `"database": {"status": "down"}`.
 | `php artisan db:seed` | Re-run seeders (idempotent) |
 | `php artisan route:list --path=api` | Show registered API routes |
 | `php artisan test` | Run the automated tests |
+| `php artisan metalindex:make-admin {email}` | Promote an existing account to administrator |
 | `php artisan config:clear` | Reload `.env` after editing it if config was cached |
 
 ---
 
 ## 2. Environment variables
 
-All configuration lives in `.env` (never committed). `.env.example` documents every key.
-The MetalIndex-specific keys are:
+All configuration lives in `.env`, which is never committed. `.env.example` documents every
+key, and `../.env.example` holds the Docker Compose settings.
 
-| Key | Default | Meaning |
+| Key | Default (`.env.example`) | Meaning |
 |---|---|---|
+| `APP_URL` | `http://127.0.0.1:8000` | Backend URL |
+| `APP_TIMEZONE` | `Asia/Dhaka` | Application timezone |
+| `APP_VERSION` | `1.0.0` | Release version reported by `/health` |
+| `DB_HOST` / `DB_PORT` | `127.0.0.1` / `3307` | Docker MySQL as seen from the host |
 | `DB_CONNECT_TIMEOUT` | `5` | Seconds before an unreachable database fails with a 503 |
-| `API_RATE_LIMIT` | `60` | Requests per minute per client |
-| `API_OPEN_WRITES` | `false` | Allow unauthenticated POST/PUT/PATCH/DELETE. **Local only**; replaced by auth in STEP 04 |
+| `FRONTEND_URL` | `http://localhost:5173` | React app; links in emails open pages here |
+| `SANCTUM_STATEFUL_DOMAINS` | `localhost:5173,127.0.0.1:5173` | Hosts that get cookie/session authentication |
+| `AUTH_REQUIRE_VERIFIED_EMAIL_FOR_LOGIN` | `false` | `true`: unverified accounts cannot log in. `false`: they can, but research modules still require verification |
+| `AUTH_LOGIN_MAX_ATTEMPTS` / `AUTH_LOGIN_DECAY_SECONDS` | `5` / `60` | Failed logins per email + IP before a temporary lockout |
+| `AUTH_VERIFICATION_EXPIRE` | `60` | Minutes a verification link is valid |
+| `AUTH_PASSWORD_RESET_EXPIRE` | `60` | Minutes a password-reset link is valid |
+| `SESSION_DRIVER` | `database` | Server-side sessions in the `sessions` table |
+| `SESSION_LIFETIME` | `120` | Minutes of inactivity before a session expires |
+| `SESSION_SECURE_COOKIE` | `false` | `true` on HTTPS; defaults to `true` when `APP_ENV=production` |
+| `SESSION_HTTP_ONLY` / `SESSION_SAME_SITE` | `true` / `lax` | Cookie flags |
+| `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` | `smtp` / `127.0.0.1` / `1025` | Mailpit. Use `MAIL_MAILER=log` to write mails to `storage/logs` instead |
+| `API_RATE_LIMIT` | `60` | Requests per minute per client (all API routes) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Exact frontend origins, when the API is called cross-origin |
 | `UPLOAD_MAX_KB` | `10240` | Maximum dataset upload size |
-| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Comma-separated list of exact frontend origins |
-| `CORS_SUPPORTS_CREDENTIALS` | `true` | Allow cookies/credentials (needed for Sanctum SPA auth) |
-
-For production, set `APP_ENV=production`, `APP_DEBUG=false`, `API_OPEN_WRITES=false`, use HTTPS
-origins in `CORS_ALLOWED_ORIGINS`, and set `expose_php=Off` in `php.ini`.
 
 ---
 
-## 3. API
+## 3. Authentication
 
-Base URL: `http://localhost:8000/api/v1`
+MetalIndex uses **Laravel Sanctum's first-party SPA authentication**:
+
+- **Sessions, not tokens.** The browser holds an `HttpOnly` session cookie. No token is ever
+  handed to JavaScript or stored in `localStorage`.
+- **CSRF protection.** `GET /sanctum/csrf-cookie` sets a readable `XSRF-TOKEN` cookie. The SPA
+  echoes it in the `X-XSRF-TOKEN` header (axios does this automatically). State-changing
+  requests without a valid token get **419**.
+- **Same site.** Cookies only work when the SPA and the API share a site. In development the
+  Vite dev server proxies `/api` and `/sanctum` to Laravel, so everything is first-party to
+  `localhost:5173`.
+- **Which requests get a session.** Only requests whose `Origin`/`Referer` is listed in
+  `SANCTUM_STATEFUL_DOMAINS`. Login and registration from any other origin get **400**.
+
+### Endpoints
+
+Base URL: `/api/v1`
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/auth/register` | public | Create an account (Researcher role). Sends the verification email and signs in, unless the login policy requires verification first |
+| POST | `/auth/login` | public | `email`, `password`, `remember`. Returns the user |
+| POST | `/auth/forgot-password` | public | `email`. Always the same 200 answer (no account enumeration). The email is sent after the response |
+| POST | `/auth/reset-password` | public | `token`, `email`, `password`, `password_confirmation` |
+| GET | `/auth/email/verify/{id}/{hash}?expires=..&signature=..` | public (signed link) | Verifies the email address |
+| POST | `/auth/logout` | signed in | Ends the session and issues a new CSRF token |
+| GET | `/auth/me` | signed in | Current user |
+| PUT | `/auth/profile` | signed in | `name`, `organization`, `department`, `country` |
+| PUT | `/auth/change-password` | signed in | `current_password`, `password`, `password_confirmation`. Signs out all other sessions |
+| POST | `/auth/email/verification-notification` | signed in | Resends the verification email |
+
+Registration example:
+
+```json
+{
+  "name": "Researcher Name",
+  "email": "researcher@example.com",
+  "password": "StrongPassword123!",
+  "password_confirmation": "StrongPassword123!",
+  "organization": "Environmental Research Institute",
+  "department": "Environmental Science",
+  "country": "BD"
+}
+```
+
+`country` is an ISO 3166-1 alpha-2 code (`BD`, `NP`, `IN`, ...). `department` is optional.
+
+The user object returned by `/auth/me`, `/auth/login` and `/auth/register` contains `id`,
+`name`, `email`, `organization`, `department`, `country`, `role`, `role_label`, `status`,
+`email_verified`, `email_verified_at`, `last_login_at` and `created_at`. It never contains the
+password hash, the remember token or any session data.
+
+### Email flows
+
+| Email | Link opens | The page then calls |
+|---|---|---|
+| Verify your email address | `FRONTEND_URL/verify-email?id&hash&expires&signature` | `GET /auth/email/verify/{id}/{hash}?expires&signature` |
+| Reset your password | `FRONTEND_URL/reset-password?token&email` | `POST /auth/reset-password` |
+| Your password was changed | (security notice after a change or reset) | |
+
+- **Verification links** are signed: the signature covers the path, user ID, email hash and
+  expiry. They expire after `AUTH_VERIFICATION_EXPIRE` minutes. Tampered, expired and
+  wrong-address links get **403** with a message saying which problem it is.
+- **Reset tokens** are stored hashed, work once and expire after `AUTH_PASSWORD_RESET_EXPIRE`
+  minutes. A successful reset also verifies the email address, because the link was
+  delivered there, and signs out every session.
+- **Branding:** dark teal header, olive-green buttons. The theme lives in
+  `resources/views/vendor/mail/html/themes/metalindex.css`. Open the Mailpit inbox
+  (<http://127.0.0.1:8025>) to see them.
+
+### Access to routes
+
+| Routes | Requirement | Otherwise |
+|---|---|---|
+| `GET /health`, `GET /metals`, `GET /standards` | none | |
+| `/auth/*` (signed-in endpoints above) | `auth:sanctum` | 401 |
+| `/projects`, `/sampling-sites`, `/samples`, `/laboratories`, `/measurements`, `/analysis`, `/reports` | `auth:sanctum` + `verified` | 401 / 403. Signed-in, verified users get 501 until each module is built |
+| `POST/PUT/PATCH/DELETE /metals`, `/standards` | `auth:sanctum` + `verified` + `can:manage-reference-data` (administrators) | 401 / 403 |
+
+Authentication (who you are) and authorization (what you may do) stay separate. The single
+`manage-reference-data` gate in `AppServiceProvider` is a placeholder that STEP 05 replaces with
+role-based permissions.
+
+### Security measures
+
+| Area | Implementation |
+|---|---|
+| Passwords | Bcrypt (12 rounds). Policy: 12+ characters, mixed case, number, symbol; production also rejects breached passwords (HaveIBeenPwned k-anonymity) |
+| Login | Generic error for wrong email *and* wrong password. Dummy hash check so response time does not reveal accounts. Lockout after 5 failures per email + IP (429 with `Retry-After`). Suspended accounts refused |
+| Rate limits | `auth` 10/min per IP; `password-reset` 5/min per IP and 10/hour per email; `verification` 6/min per user; all API routes 60/min |
+| Sessions | Database sessions; ID regenerated at login (prevents session fixation); invalidated at logout; other sessions ended on password change and reset; `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| CSRF | Sanctum + `ValidateCsrfToken` on every stateful state-changing request |
+| Mass assignment | `role`, `status` and `email_verified_at` are not fillable; unknown request fields are dropped by Form Requests |
+| Errors | Central JSON renderer, no SQL, paths or stack traces outside local debug mode |
+
+---
+
+## 4. Other API endpoints
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | API and database status (200 or 503) |
 | GET | `/metals` | List metals. `?search=`, `?page=`, `?per_page=` (max 100) |
 | GET | `/metals/{id}` | One metal with its standards |
-| POST | `/metals` | Create a metal, optionally with a `standards` array (atomic) |
-| PUT/PATCH | `/metals/{id}` | Update a metal (only the fields sent) |
-| DELETE | `/metals/{id}` | Delete a metal (409 while standards reference it) |
+| POST | `/metals` | Create a metal, optionally with a `standards` array (atomic). Admin |
+| PUT/PATCH | `/metals/{id}` | Update a metal (only the fields sent). Admin |
+| DELETE | `/metals/{id}` | Delete a metal (409 while standards reference it). Admin |
 | GET | `/standards` | List standards. `?metal_id=`, `?medium=water\|solid`, `?reference_type=guideline\|background`, `?authority=` |
 | GET | `/standards/{id}` | One standard |
-| POST | `/standards` | Create a standard |
-| PUT/PATCH | `/standards/{id}` | Update a standard |
-| DELETE | `/standards/{id}` | Delete a standard |
+| POST | `/standards` | Create a standard. Admin |
+| PUT/PATCH | `/standards/{id}` | Update a standard. Admin |
+| DELETE | `/standards/{id}` | Delete a standard. Admin |
 
-Write endpoints answer **403** unless `API_OPEN_WRITES=true`.
-
-Reserved for later steps: `auth/`, `users/`, `organizations/`, `projects/`, `sampling-sites/`,
-`samples/`, `laboratories/`, `measurements/`, `pollution-indices/`, `analysis/`, `reports/`.
+Reserved for later steps: `users/` (STEP 05), `organizations/`, `pollution-indices/`.
 
 ### Response format
 
 Success:
 
 ```json
-{ "success": true, "message": "Metal created successfully", "data": { "id": 13, "symbol": "Sb" } }
+{ "success": true, "message": "Login successful.", "data": { "user": { "id": 1, "name": "..." } } }
 ```
 
 Lists add `meta` (`current_page`, `per_page`, `total`, `last_page`, `from`, `to`) and `links`.
@@ -162,36 +300,40 @@ Error:
 {
   "success": false,
   "message": "Validation failed",
-  "errors": { "symbol": ["The symbol field is required."] }
+  "errors": { "email": ["An account with this email address already exists."] }
 }
 ```
 
 | Status | When |
 |---|---|
-| 400 | Malformed JSON body |
-| 401 | Not authenticated (from STEP 04) |
-| 403 | Not allowed (e.g. writes disabled) |
+| 400 | Malformed JSON body; login/registration from a non-SPA origin |
+| 401 | Not signed in (`"Unauthenticated. Please log in to continue."`) |
+| 403 | Signed in but not allowed: unverified email, not an administrator, suspended account, invalid or expired verification link |
 | 404 | Unknown endpoint, or the resource does not exist (`"Metal not found."`) |
 | 405 | HTTP method not supported by the endpoint |
 | 409 | Duplicate record, or the record is still referenced by others |
-| 422 | Validation failed, with per-field `errors` |
+| 419 | CSRF token missing or expired (refresh `/sanctum/csrf-cookie` and retry) |
+| 422 | Validation failed (per-field `errors`), wrong credentials, invalid reset token |
 | 429 | Rate limit exceeded (`Retry-After` header) |
 | 500 | Unexpected server error (generic message) |
-| 503 | Database unavailable |
+| 501 | Research module not implemented yet |
+| 503 | Database or mail service unavailable |
 
-Error responses never include SQL, credentials, file paths or stack traces. With
-`APP_DEBUG=true` **and** a non-production `APP_ENV`, server errors also carry a `debug`
+With `APP_DEBUG=true` **and** a non-production `APP_ENV`, server errors also carry a `debug`
 block for developers. Production never shows it, even if debug is switched on by mistake.
 
 ### Validation rules
 
-Form Requests in `app/Http/Requests` validate every input. Reusable rule sets in
-`app/Support/CommonRules.php` keep the same kind of value validated the same way everywhere:
+Form Requests in `app/Http/Requests` validate every input. The reusable rule sets in
+`app/Support/CommonRules.php` make sure the same kind of value is validated the same way
+everywhere:
 
 | Rule set | Checks |
 |---|---|
 | `email()` | RFC-compliant address, max 255 chars (no DNS lookup) |
 | `password()` | 12+ chars, mixed case, number, symbol; production also rejects breached passwords |
+| `personName()` | 2..255 printable characters, no `<` or `>` |
+| `countryCode()` | ISO 3166-1 alpha-2, upper case |
 | `latitude()` / `longitude()` | WGS 84 decimal degrees, -90..90 / -180..180 |
 | `concentration()` | Numeric, decimal notation, not negative, at most 1,000,000 and 6 decimals |
 | `concentrationUnit()` | `mg/L`, `ug/L`, `mg/kg`, `ug/g` |
@@ -199,106 +341,177 @@ Form Requests in `app/Http/Requests` validate every input. Reusable rule sets in
 | `datasetFile()` | CSV/TXT/XLSX/XLS up to `UPLOAD_MAX_KB` |
 | `perPage()` | 1..100 |
 
-Standards also check that the unit fits the medium (water: mg/L or ug/L; soil and sediment:
-mg/kg or ug/g), that the metal exists, and that each authority has one value per metal and
-medium.
-
 ---
 
-## 4. Project structure
+## 5. Project structure
 
 ```text
 backend/
 ├── app/
-│   ├── Enums/                      ConcentrationUnit, EnvironmentalMedium, ReferenceType
-│   ├── Exceptions/
-│   │   ├── ApiException.php        Expected business errors (e.g. 409 conflict)
-│   │   └── ApiExceptionRenderer.php  Every exception -> standard JSON error
+│   ├── Console/Commands/           MakeAdminCommand (metalindex:make-admin)
+│   ├── Enums/                      UserRole, UserStatus, ConcentrationUnit, EnvironmentalMedium, ReferenceType
+│   ├── Exceptions/                 ApiException, ApiExceptionRenderer (every exception -> JSON)
 │   ├── Http/
-│   │   ├── Controllers/Api/V1/     Thin controllers: Health, Metal, Standard
-│   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload,
-│   │   │                           SecurityHeaders, EnsureWritesAllowed
-│   │   ├── Requests/               Form Requests (+ ApiRequest / ApiListRequest bases)
-│   │   ├── Resources/              JSON shapes of models
+│   │   ├── Controllers/Api/V1/     Health, Metal, Standard, ModuleNotAvailable
+│   │   │   └── Auth/               AuthController, EmailVerificationController, PasswordResetController
+│   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload, SecurityHeaders
+│   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
+│   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     Metal, Standard (User: STEP 04)
-│   ├── Providers/AppServiceProvider.php  Rate limiter, password policy, strict models
+│   ├── Models/                     User (MustVerifyEmail), Metal, Standard
+│   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
+│   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, gate, strict models
 │   ├── Repositories/               Database queries
-│   ├── Rules/                      Latitude, Longitude, Concentration
-│   ├── Services/                   Business logic and transactions
-│   └── Support/CommonRules.php     Reusable validation rule sets
-├── bootstrap/app.php               Routing, middleware and exception wiring
-├── config/
-│   ├── cors.php                    CORS from environment variables
-│   └── metalindex.php              App-specific settings
+│   ├── Services/Auth/              AuthService, EmailVerificationService, PasswordResetService, SessionService
+│   └── Support/                    CommonRules, FrontendUrl
+├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php
 ├── database/
-│   ├── factories/                  Test data builders
-│   ├── migrations/                 metals, standards (+ Laravel defaults)
+│   ├── factories/                  UserFactory (admin/unverified/suspended states), Metal, Standard
+│   ├── migrations/                 users (+ profile/access fields), sessions, metals, standards
 │   └── seeders/                    MetalSeeder, StandardSeeder
-├── docs/postman/                   Postman collection
-├── routes/
-│   ├── api.php                     /api -> version files
-│   ├── api/v1.php                  /api/v1 routes
-│   └── web.php                     Root URL info
+├── resources/views/vendor/mail/html/themes/metalindex.css   Email theme
+├── routes/api/v1.php               /api/v1 routes
 └── tests/
+    ├── Feature/Auth/               Registration, Login, ProtectedRoutes, EmailVerification, PasswordReset, SessionSecurity
     ├── Feature/Api/V1/             Endpoints, errors, CORS, database outage
     ├── Feature/Database/           Transactions, constraints, seeders
+    ├── Feature/Infrastructure/     Docker services (opt-in)
     └── Unit/Validation/            Reusable validation rules
 ```
 
-**Request flow:** route → middleware → Form Request (validation) → Controller →
-Service (business rules, transactions) → Repository (queries) → Model, then back out through
-an API Resource and `ApiResponse`. Any exception on the way is turned into JSON by
-`ApiExceptionRenderer`.
+**Request flow:** route, then middleware (Sanctum session + CSRF, auth, throttle), then the
+Form Request (validation), the Controller, the Service (business rules, transactions), the
+Repository (queries) and the Model. The answer goes back out through an API Resource and
+`ApiResponse`. `ApiExceptionRenderer` turns any exception along the way into JSON.
 
 ### Database
 
-| Table | Key columns | Constraints |
+| Table | Key columns | Notes |
 |---|---|---|
+| `users` | `name`, `email` (unique), `password`, `organization`, `department`, `country`, `role`, `status`, `email_verified_at`, `last_login_at` | `role`/`status` indexed; defaults `researcher`/`active` |
+| `sessions` | `id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity` | Server-side sessions |
+| `password_reset_tokens` | `email`, `token` (hashed), `created_at` | Single-use reset tokens |
 | `metals` | `symbol`, `name`, `atomic_number`, `atomic_weight` | `symbol`, `name`, `atomic_number` unique |
-| `standards` | `metal_id`, `medium`, `reference_type`, `authority`, `value DECIMAL(16,6)`, `unit`, `source`, `effective_date` | FK to `metals` (RESTRICT on delete); unique (`metal_id`, `medium`, `authority`); index (`medium`, `reference_type`) |
-
-The seeders load the same defaults as the frontend's `src/data/reference.js`: WHO
-drinking-water guideline values and average-shale background values (Turekian & Wedepohl, 1961).
+| `standards` | `metal_id`, `medium`, `reference_type`, `authority`, `value DECIMAL(16,6)`, `unit`, `source`, `effective_date` | FK to `metals` (RESTRICT); unique (`metal_id`, `medium`, `authority`) |
 
 ---
 
-## 5. Testing
+## 6. Testing
 
 ```bash
 php artisan test
 ```
 
-This runs against an in-memory SQLite database, so no MySQL is needed. To run the same suite
-against MySQL/MariaDB, create an empty `metalindex_testing` database that your `.env` user
-can access, then:
+By default the suite runs against an in-memory SQLite database. It never touches the
+development database. To run the same suite against the Docker MySQL **test** database:
 
 ```bash
 # bash
-DB_CONNECTION=mysql DB_DATABASE=metalindex_testing php artisan test
+DB_CONNECTION=mysql DB_PORT=3307 DB_DATABASE=metalindex_testing DB_USERNAME=root DB_PASSWORD=root123 php artisan test
 # PowerShell
-$env:DB_CONNECTION="mysql"; $env:DB_DATABASE="metalindex_testing"; php artisan test
+$env:DB_CONNECTION="mysql"; $env:DB_PORT="3307"; $env:DB_DATABASE="metalindex_testing"; $env:DB_USERNAME="root"; $env:DB_PASSWORD="root123"; php artisan test
 ```
 
-The tests cover the health check, JSON 404/405/400/403/409/422/429/500/503 responses, hiding
-details in production, the database-outage path, CORS (allowed/foreign origins, env-driven
-origins, no wildcard with credentials), all metal and standard endpoints with their validation
-rules, transaction rollback, constraint handling, seeders and every reusable rule set.
+Checks for the Docker services (MySQL on 3307, both databases, migrated tables, phpMyAdmin on
+8080) are opt-in and read-only:
+
+```bash
+RUN_DOCKER_TESTS=true php artisan test --group=docker
+# PowerShell: $env:RUN_DOCKER_TESTS="true"; php artisan test --group=docker
+```
+
+What the authentication tests cover:
+
+- **Registration:** success, duplicate/invalid email, weak or mismatched password, role
+  injection ignored, verification email sent.
+- **Login:** success, generic error for bad credentials, lockout, suspended accounts, both
+  verification policies.
+- **Logout and sessions:** cookie round trips, session ID regenerated at login, old session
+  invalid after logout, other sessions ended on password change, `HttpOnly`/`SameSite`
+  cookies, readable XSRF cookie, 419 without a CSRF token.
+- **Protected routes:** 401 for guests on every protected endpoint, 403 for unverified users
+  and non-administrators.
+- **Email verification:** valid, already verified, tampered, wrong address, expired, unsigned,
+  resend and its rate limit, branding.
+- **Password recovery:** link sent, identical answer for unknown emails, rate limit, valid,
+  invalid, expired, reused and cross-account tokens, login with the new password.
 
 ### Postman
 
-Import `docs/postman/MetalIndex-API-v1.postman_collection.json`, start the server with
-`API_OPEN_WRITES=true`, and run the collection in order. Every request has test assertions,
-and the requests pass the created IDs to each other through collection variables.
+Import `docs/postman/MetalIndex-API-v1.postman_collection.json`. Read requests work as they
+are. Write requests need a signed-in, verified administrator session; see the collection
+description for the cookie and CSRF steps.
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
-| Health check returns 503 | Start MySQL/MariaDB and check the `DB_*` values in `.env` |
-| `Access denied for user` in `storage/logs/laravel.log` | Wrong `DB_USERNAME`/`DB_PASSWORD`, or missing grant |
-| Browser reports a CORS error | Add the exact frontend origin (scheme + host + port) to `CORS_ALLOWED_ORIGINS`, then `php artisan config:clear` |
-| Writes return 403 | Set `API_OPEN_WRITES=true` (local only) |
-| `.env` changes are ignored | `php artisan config:clear` |
+| Health check returns 503 | `docker compose ps`: is `metalindex_mysql` healthy? Check the `DB_*` values (port **3307**) |
+| `docker compose up` says port 3307 or 8080 is already allocated | Another container or service uses the port. Stop it, or change `MYSQL_HOST_PORT` / `PMA_HOST_PORT` in the root `.env` (and `DB_PORT` in `backend/.env`) |
+| Login answers 400 "must come from the MetalIndex web application" | The request's `Origin`/`Referer` is not in `SANCTUM_STATEFUL_DOMAINS`. Use the SPA through `http://localhost:5173` |
+| 419 "session has expired" | Missing or stale `X-XSRF-TOKEN`: call `GET /sanctum/csrf-cookie` first (the frontend client retries automatically) |
+| Logged in, but the next request gets 401 | The SPA and API are on different sites (e.g. page on `localhost`, API on `127.0.0.1`). Call the API through the Vite proxy (`VITE_API_URL=/api/v1`) |
+| No verification or reset emails | Is Mailpit running (<http://127.0.0.1:8025>)? With `MAIL_MAILER=log`, mails are in `storage/logs/laravel.log` |
+| `php artisan db:show` fails with `SELECT command denied ... performance_schema` | Only with a least-privilege DB user. The connection works; use `php artisan migrate:status` or `/api/v1/health` |
+| Writes to `/metals` return 403 | The account must be a verified administrator: `php artisan metalindex:make-admin {email}` |
+
+---
+
+## 8. Connecting the React frontend
+
+| | Development URL |
+|---|---|
+| Frontend (Vite) | `http://localhost:5173` |
+| Backend (Laravel) | `http://127.0.0.1:8000` |
+| API base URL used by the browser | `/api/v1` (proxied by Vite to the backend) |
+| phpMyAdmin | `http://127.0.0.1:8080` |
+
+Frontend settings (`frontend/.env`, see `frontend/.env.example`):
+
+```env
+VITE_API_URL=/api/v1
+VITE_BACKEND_URL=http://127.0.0.1:8000
+```
+
+The frontend API client (`frontend/src/lib/api.js`) uses axios with `withCredentials` and
+`withXSRFToken`:
+
+1. It fetches `/sanctum/csrf-cookie` before the first state-changing request.
+2. It retries once after a 419.
+3. It reports 401 responses to the auth store (`frontend/src/auth.js`).
+
+The store restores the signed-in user on page load with `GET /api/v1/auth/me`. Dashboard routes
+redirect guests to `/login` and return them to the page they asked for after login.
+
+---
+
+## 9. Before deploying
+
+Change these values in the production `.env`. Never copy the development file.
+
+| Key | Production value |
+|---|---|
+| `APP_ENV` / `APP_DEBUG` | `production` / `false` |
+| `APP_KEY` | New key from `php artisan key:generate` on the server, kept secret |
+| `APP_URL` / `FRONTEND_URL` | Public HTTPS URLs of the API and the SPA (same site, e.g. `api.example.org` and `app.example.org`) |
+| `DB_*` | Production database host, a dedicated least-privilege user and a strong password, never `root` / `root123` |
+| `SANCTUM_STATEFUL_DOMAINS` | The production SPA host(s), e.g. `app.example.org` |
+| `SESSION_DOMAIN` | Shared parent domain, e.g. `.example.org` |
+| `SESSION_SECURE_COOKIE` | `true` (default when `APP_ENV=production`) |
+| `CORS_ALLOWED_ORIGINS` | The HTTPS origin(s) of the deployed frontend only |
+| `MAIL_*` | A real SMTP / mail service and a verified sender address |
+| `LOG_LEVEL` | `warning` or `error` |
+| `TrustProxies` | Configure trusted proxies if behind a load balancer, so rate limits use the client IP |
+
+Then on each deploy:
+
+```bash
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan config:cache
+php artisan route:cache
+```
+
+Run `php artisan config:clear` whenever you edit `.env` on a server that uses cached config.

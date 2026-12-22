@@ -45,7 +45,7 @@ final class ApiExceptionRenderer
         }
 
         $response = match (true) {
-            $e instanceof ApiException => ApiResponse::error($e->getMessage(), $e->status(), $e->errors()),
+            $e instanceof ApiException => ApiResponse::error($e->getMessage(), $e->status(), $e->errors(), $e->headers()),
 
             $e instanceof ValidationException => ApiResponse::error('Validation failed', $e->status, $e->errors()),
 
@@ -105,6 +105,8 @@ final class ApiExceptionRenderer
         $message = match (true) {
             $status === 404 => 'The requested endpoint was not found.',
             $status === 405 => 'This HTTP method is not supported for the requested endpoint.',
+            // CSRF token missing or mismatched (Sanctum SPA requests), usually an expired session.
+            $status === 419 => 'Your session has expired or the security token is invalid. Refresh the page and try again.',
             $status === 429 => 'Too many requests. Please slow down and try again shortly.',
             $status === 503 => 'The service is temporarily unavailable. Please try again later.',
             $status >= 500 => 'An unexpected server error occurred. Please try again later.',

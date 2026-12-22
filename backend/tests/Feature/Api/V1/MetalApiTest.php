@@ -11,6 +11,14 @@ class MetalApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Writes need a verified administrator; reads are public either way.
+        $this->actingAsAdmin();
+    }
+
     private function lead(): array
     {
         return ['symbol' => 'Pb', 'name' => 'Lead', 'atomic_number' => 82, 'atomic_weight' => 207.2];

@@ -1,0 +1,68 @@
+# MetalIndex local database infrastructure.
+#
+#   docker compose up -d        start MySQL, phpMyAdmin and Mailpit
+#   docker compose ps           show status and health
+#   docker compose down         stop (data is kept in the named volume)
+#
+# Never run `docker compose down -v` unless you mean to delete the database.
+#
+# Values come from ./.env (copy .env.example). The defaults below are for local
+# development only; the root password must never be used outside your machine.
+
+name: metalindex
+
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: metalindex_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-metalindex}
+      TZ: ${TZ:-UTC}
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      # Bound to localhost only so the development database is not reachable from the network.
+      - "127.0.0.1:${MYSQL_HOST_PORT:-3307}:3306"
+    volumes:
+      - metalindex_mysql_data:/var/lib/mysql
+      # Runs once, on an empty volume: creates the separate test database.
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      # TCP (127.0.0.1) instead of the socket, so the check only passes once the real
+      # server is accepting connections, not the temporary one used during initialisation.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: metalindex_phpmyadmin
+    restart: unless-stopped
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      UPLOAD_LIMIT: 64M
+    ports:
+      - "127.0.0.1:${PMA_HOST_PORT:-8080}:80"
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  # Development mail catcher: Laravel sends verification and password-reset
+  # emails here instead of to real inboxes. Web UI: http://127.0.0.1:8025
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: metalindex_mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"
+
+volumes:
+  metalindex_mysql_data:
+    name: metalindex_mysql_data

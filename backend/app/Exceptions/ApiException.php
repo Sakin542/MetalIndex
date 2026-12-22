@@ -15,11 +15,13 @@ class ApiException extends RuntimeException
 {
     /**
      * @param  array<string, array<int, string>>|null  $errors
+     * @param  array<string, string|int>  $headers  Extra response headers, e.g. Retry-After.
      */
     public function __construct(
         string $message,
         private readonly int $status = 400,
         private readonly ?array $errors = null,
+        private readonly array $headers = [],
     ) {
         parent::__construct($message);
     }
@@ -34,6 +36,16 @@ class ApiException extends RuntimeException
         return new self($message, 422, $errors);
     }
 
+    public static function forbidden(string $message): self
+    {
+        return new self($message, 403);
+    }
+
+    public static function tooManyRequests(string $message, int $retryAfterSeconds): self
+    {
+        return new self($message, 429, null, ['Retry-After' => $retryAfterSeconds]);
+    }
+
     public function status(): int
     {
         return $this->status;
@@ -45,5 +57,13 @@ class ApiException extends RuntimeException
     public function errors(): ?array
     {
         return $this->errors;
+    }
+
+    /**
+     * @return array<string, string|int>
+     */
+    public function headers(): array
+    {
+        return $this->headers;
     }
 }

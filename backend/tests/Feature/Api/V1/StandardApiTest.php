@@ -11,6 +11,14 @@ class StandardApiTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Writes need a verified administrator; reads are public either way.
+        $this->actingAsAdmin();
+    }
+
     private function payload(Metal $metal, array $overrides = []): array
     {
         return [

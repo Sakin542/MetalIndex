@@ -96,7 +96,8 @@ return [
         'users' => [
             'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
-            'expire' => 60,
+            // Minutes a reset token stays valid; seconds before another reset email can be requested.
+            'expire' => (int) env('AUTH_PASSWORD_RESET_EXPIRE', 60),
             'throttle' => 60,
         ],
     ],

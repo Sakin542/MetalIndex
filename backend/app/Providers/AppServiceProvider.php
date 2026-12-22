@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -20,6 +22,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureRateLimiting();
         $this->configurePasswordRules();
+        $this->configureGates();
 
         // Outside production, fail loudly on lazy loading (N+1 queries),
         // silently discarded attributes and missing attributes.
@@ -36,6 +39,31 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(config('metalindex.api.rate_limit'))
                 ->by($request->user()?->getAuthIdentifier() ?: $request->ip());
         });
+
+        // Register / login, per IP. Login additionally locks an email + IP pair
+        // after AUTH_LOGIN_MAX_ATTEMPTS failures (AuthService).
+        RateLimiter::for('auth', fn (Request $request) => Limit::perMinute(10)->by('auth|'.$request->ip()));
+
+        // Forgot / reset / change password: per IP, and per email address when given.
+        RateLimiter::for('password-reset', fn (Request $request) => [
+            Limit::perMinute(5)->by('password|ip|'.$request->ip()),
+            Limit::perHour(10)->by('password|email|'.(is_string($request->input('email'))
+                ? mb_strtolower($request->input('email'))
+                : $request->ip())),
+        ]);
+
+        // Verification links and resend requests.
+        RateLimiter::for('verification', fn (Request $request) => Limit::perMinute(6)
+            ->by('verify|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+    }
+
+    /**
+     * Interim authorization until STEP 05 introduces full role-based permissions.
+     * Kept separate from authentication: routes combine auth:sanctum with can:...
+     */
+    private function configureGates(): void
+    {
+        Gate::define('manage-reference-data', fn (User $user) => $user->isAdmin() && $user->isActive());
     }
 
     /**

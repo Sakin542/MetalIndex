@@ -21,6 +21,7 @@ class HealthController extends Controller
 
         $data = [
             'application' => config('app.name'),
+            'version' => config('metalindex.version'),
             'status' => $healthy ? 'healthy' : 'degraded',
             'api_version' => config('metalindex.api.version'),
             'timestamp' => now()->toIso8601String(),
@@ -28,7 +29,7 @@ class HealthController extends Controller
         ];
 
         return $healthy
-            ? ApiResponse::success($data, 'MetalIndex API is running')
+            ? ApiResponse::success($data, 'MetalIndex API is running successfully')
             : ApiResponse::error('MetalIndex API is running with degraded services', 503, data: $data);
     }
 }

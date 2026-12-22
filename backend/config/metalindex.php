@@ -12,6 +12,9 @@
 
 return [
 
+    // Application release version (semantic versioning), shown by /api/v1/health.
+    'version' => env('APP_VERSION', '1.0.0'),
+
     'api' => [
         // Current public API version; routes live under /api/{version}.
         'version' => 'v1',
@@ -22,11 +25,22 @@ return [
         // Pagination defaults for list endpoints.
         'per_page' => 15,
         'max_per_page' => 100,
+    ],
 
-        // Write endpoints (POST/PUT/PATCH/DELETE) are open only when this is true.
-        // Keep it false outside local development: STEP 04 replaces this switch
-        // with Sanctum authentication and role-based authorization.
-        'open_writes' => (bool) env('API_OPEN_WRITES', false),
+    // The React SPA. Email links (verification, password reset) open pages here.
+    'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
+
+    'auth' => [
+        // When true, accounts with an unverified email address cannot log in.
+        // When false they can, but routes behind the `verified` middleware still refuse them.
+        'require_verified_email_for_login' => (bool) env('AUTH_REQUIRE_VERIFIED_EMAIL_FOR_LOGIN', false),
+
+        // Failed logins allowed per email address + IP before a temporary lockout.
+        'login_max_attempts' => (int) env('AUTH_LOGIN_MAX_ATTEMPTS', 5),
+        'login_decay_seconds' => (int) env('AUTH_LOGIN_DECAY_SECONDS', 60),
+
+        // Minutes a signed email-verification link stays valid.
+        'verification_expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 60),
     ],
 
     'validation' => [

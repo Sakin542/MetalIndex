@@ -3,7 +3,6 @@
 use App\Exceptions\ApiException;
 use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\EnsureValidJsonPayload;
-use App\Http\Middleware\EnsureWritesAllowed;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
@@ -22,6 +21,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // CORS (HandleCors) is already part of the global middleware stack
         // and reads config/cors.php.
 
+        // Sanctum SPA authentication: requests from SANCTUM_STATEFUL_DOMAINS get
+        // cookies, a session and CSRF protection (XSRF-TOKEN cookie / X-XSRF-TOKEN header).
+        $middleware->statefulApi();
+
         $middleware->api(
             prepend: [
                 ForceJsonResponse::class,
@@ -34,10 +37,6 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Rate limit every API route with the "api" limiter (AppServiceProvider).
         $middleware->throttleApi();
-
-        $middleware->alias([
-            'api.writes' => EnsureWritesAllowed::class,
-        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Expected business errors are not worth a log entry.
