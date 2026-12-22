@@ -2,9 +2,11 @@
 
 namespace App\Providers;
 
+use App\Models;
 use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
@@ -23,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureRateLimiting();
         $this->configurePasswordRules();
         $this->configureGates();
+        $this->configureMorphMap();
 
         // Outside production, fail loudly on lazy loading (N+1 queries),
         // silently discarded attributes and missing attributes.
@@ -55,6 +58,32 @@ class AppServiceProvider extends ServiceProvider
         // Verification links and resend requests.
         RateLimiter::for('verification', fn (Request $request) => Limit::perMinute(6)
             ->by('verify|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+    }
+
+    /**
+     * Short, stable aliases stored in polymorphic columns (attachments.attachable_type,
+     * activity_logs.subject_type, notifications.notifiable_type) instead of PHP class
+     * names, so renaming a class never orphans those rows.
+     */
+    private function configureMorphMap(): void
+    {
+        Relation::morphMap([
+            'user' => Models\User::class,
+            'organization' => Models\Organization::class,
+            'project' => Models\Project::class,
+            'sampling_site' => Models\SamplingSite::class,
+            'sample' => Models\Sample::class,
+            'measurement' => Models\Measurement::class,
+            'laboratory' => Models\Laboratory::class,
+            'standard' => Models\Standard::class,
+            'pollution_index' => Models\PollutionIndex::class,
+            'index_result' => Models\IndexResult::class,
+            'qaqc_record' => Models\QAQCRecord::class,
+            'report' => Models\Report::class,
+            'dataset' => Models\Dataset::class,
+            'analysis' => Models\Analysis::class,
+            'research_note' => Models\ResearchNote::class,
+        ]);
     }
 
     /**

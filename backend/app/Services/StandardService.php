@@ -7,7 +7,7 @@ use App\Repositories\StandardRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * Business logic for guideline and background standards.
+ * Read access to standards and their limits.
  */
 class StandardService
 {
@@ -18,18 +18,8 @@ class StandardService
         return $this->standards->paginate($filters, $perPage);
     }
 
-    public function create(array $data): Standard
+    public function withLimits(Standard $standard): Standard
     {
-        return $this->standards->create($data)->load('metal');
-    }
-
-    public function update(Standard $standard, array $data): Standard
-    {
-        return $this->standards->update($standard, $data)->load('metal');
-    }
-
-    public function delete(Standard $standard): void
-    {
-        $this->standards->delete($standard);
+        return $standard->load(['limits' => fn ($q) => $q->with('heavyMetal')->orderBy('heavy_metal_id')]);
     }
 }

@@ -6,47 +6,30 @@ use App\Models\Standard;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * Data access for guideline and background standards.
+ * Data access for standards and their limits.
  */
 class StandardRepository
 {
     /**
-     * @param  array{metal_id?: int|null, medium?: string|null, reference_type?: string|null, authority?: string|null}  $filters
+     * @param  array{standard_type?: string, status?: string, authority?: string, metal_id?: int, medium?: string}  $filters
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator
     {
+        $limitFilter = function ($q) use ($filters) {
+            $q->when($filters['metal_id'] ?? null, fn ($q, $id) => $q->where('heavy_metal_id', $id))
+                ->when($filters['medium'] ?? null, fn ($q, $medium) => $q->where('environmental_medium', $medium));
+        };
+
         return Standard::query()
-            ->with('metal')
-            ->when($filters['metal_id'] ?? null, fn ($q, $metalId) => $q->where('metal_id', $metalId))
-            ->when($filters['medium'] ?? null, fn ($q, $medium) => $q->where('medium', $medium))
-            ->when($filters['reference_type'] ?? null, fn ($q, $type) => $q->where('reference_type', $type))
-            ->when($filters['authority'] ?? null, fn ($q, $authority) => $q->where('authority', $authority))
-            ->orderBy('metal_id')
-            ->orderBy('medium')
-            ->orderBy('authority')
+            ->withCount('limits')
+            ->with(['limits' => fn ($q) => $q->with('heavyMetal')->tap($limitFilter)->orderBy('heavy_metal_id')])
+            ->when($filters['standard_type'] ?? null, fn ($q, $type) => $q->where('standard_type', $type))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['authority'] ?? null, fn ($q, $authority) => $q->where('issuing_authority', $authority))
+            ->when(isset($filters['metal_id']) || isset($filters['medium']), fn ($q) => $q->whereHas('limits', $limitFilter))
+            ->orderBy('issuing_authority')
+            ->orderBy('name')
             ->paginate($perPage)
             ->withQueryString();
-    }
-
-    public function existsForMetal(int $metalId): bool
-    {
-        return Standard::where('metal_id', $metalId)->exists();
-    }
-
-    public function create(array $attributes): Standard
-    {
-        return Standard::create($attributes);
-    }
-
-    public function update(Standard $standard, array $attributes): Standard
-    {
-        $standard->update($attributes);
-
-        return $standard;
-    }
-
-    public function delete(Standard $standard): void
-    {
-        $standard->delete();
     }
 }

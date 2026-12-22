@@ -47,6 +47,9 @@ final class ApiExceptionRenderer
         $response = match (true) {
             $e instanceof ApiException => ApiResponse::error($e->getMessage(), $e->status(), $e->errors(), $e->headers()),
 
+            // Messages are written for clients (no internals).
+            $e instanceof ImmutableRecordException => ApiResponse::error($e->getMessage(), 409),
+
             $e instanceof ValidationException => ApiResponse::error('Validation failed', $e->status, $e->errors()),
 
             $e instanceof AuthenticationException => ApiResponse::error('Unauthenticated. Please log in to continue.', 401),
@@ -130,6 +133,7 @@ final class ApiExceptionRenderer
         }
 
         $expected = $e instanceof ApiException
+            || $e instanceof ImmutableRecordException
             || $e instanceof ValidationException
             || $e instanceof AuthenticationException
             || $e instanceof AuthorizationException

@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\Enums\UserRole;
 use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Notifications\Auth\PasswordChangedNotification;
@@ -37,9 +38,15 @@ class AuthService
     {
         $this->ensureSession($request);
 
-        // role and status are not in $data (RegisterRequest drops them) and are not
-        // mass assignable, so the database defaults apply: researcher / active.
-        $user = DB::transaction(fn () => User::create($data));
+        // Roles, status and organization membership are not in $data (RegisterRequest
+        // drops them) and are not mass assignable. Every self-registered account
+        // gets the default role only; administrators grant anything else.
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create($data);
+            $user->assignRole(UserRole::default());
+
+            return $user;
+        });
 
         $this->dispatchSafely(fn () => event(new Registered($user)));
 

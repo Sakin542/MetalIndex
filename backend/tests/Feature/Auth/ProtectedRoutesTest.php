@@ -32,7 +32,7 @@ class ProtectedRoutesTest extends TestCase
             'analysis' => ['GET', '/api/v1/analysis'],
             'reports' => ['GET', '/api/v1/reports'],
             'create metal' => ['POST', '/api/v1/metals'],
-            'delete standard' => ['DELETE', '/api/v1/standards/1'],
+            'delete metal' => ['DELETE', '/api/v1/metals/1'],
         ];
     }
 
@@ -46,7 +46,7 @@ class ProtectedRoutesTest extends TestCase
 
     public function test_the_current_user_is_returned_without_secrets(): void
     {
-        $user = User::factory()->create(['organization' => 'River Lab', 'department' => null, 'country' => 'NP']);
+        $user = User::factory()->create(['affiliation' => 'River Lab', 'department' => null, 'country' => 'NP']);
 
         $this->actingAs($user)->getJson('/api/v1/auth/me')
             ->assertOk()
@@ -89,7 +89,7 @@ class ProtectedRoutesTest extends TestCase
             ->postJson('/api/v1/metals', $payload)
             ->assertForbidden();
 
-        $this->assertDatabaseCount('metals', 0);
+        $this->assertDatabaseCount('heavy_metals', 0);
 
         $this->actingAsAdmin();
         $this->postJson('/api/v1/metals', $payload)->assertCreated();

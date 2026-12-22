@@ -58,14 +58,14 @@ Route::prefix('auth')->name('auth.')->group(function () {
     });
 });
 
-// Reference data: metals and their guideline / background standards --------
-// Reading is public; changing reference data needs a verified administrator.
+// Reference data: heavy-metal catalogue and published standards -----------
+// Reading is public; changing the metal catalogue needs a verified administrator.
+// Standards are read-only until the Standards Database phase.
 Route::apiResource('metals', MetalController::class)->only(['index', 'show']);
 Route::apiResource('standards', StandardController::class)->only(['index', 'show']);
 
 Route::middleware(['auth:sanctum', 'verified', 'can:manage-reference-data'])->group(function () {
     Route::apiResource('metals', MetalController::class)->only(['store', 'update', 'destroy']);
-    Route::apiResource('standards', StandardController::class)->only(['store', 'update', 'destroy']);
 });
 
 // Research modules -----------------------------------------------------------

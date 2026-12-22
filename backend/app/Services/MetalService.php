@@ -3,64 +3,48 @@
 namespace App\Services;
 
 use App\Exceptions\ApiException;
-use App\Models\Metal;
+use App\Models\HeavyMetal;
 use App\Repositories\MetalRepository;
-use App\Repositories\StandardRepository;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Business logic for metals. Controllers stay thin and only translate
- * between HTTP and these methods.
+ * Business logic for the heavy-metal catalogue. Controllers stay thin and
+ * only translate between HTTP and these methods.
  */
 class MetalService
 {
-    public function __construct(
-        private readonly MetalRepository $metals,
-        private readonly StandardRepository $standards,
-    ) {}
+    public function __construct(private readonly MetalRepository $metals) {}
 
     public function list(array $filters, int $perPage): LengthAwarePaginator
     {
         return $this->metals->paginate($filters, $perPage);
     }
 
-    /**
-     * Creates a metal together with any standards supplied for it.
-     *
-     * Runs in one transaction: if any standard fails to save (for example a
-     * duplicate), the metal is rolled back too and nothing is stored.
-     */
-    public function create(array $data): Metal
+    public function create(array $data): HeavyMetal
     {
-        return DB::transaction(function () use ($data) {
-            $standards = Arr::pull($data, 'standards', []);
-
-            $metal = $this->metals->create($data);
-
-            foreach ($standards as $standard) {
-                $this->standards->create([...$standard, 'metal_id' => $metal->id]);
-            }
-
-            return $metal->load('standards');
-        });
+        return $this->metals->create($data);
     }
 
-    public function update(Metal $metal, array $data): Metal
+    public function update(HeavyMetal $metal, array $data): HeavyMetal
     {
-        return $this->metals->update($metal, $data)->load('standards');
+        return $this->metals->update($metal, $data);
     }
 
     /**
-     * @throws ApiException when standards still reference the metal
+     * @throws ApiException when standards or measurements still reference the metal
      */
-    public function delete(Metal $metal): void
+    public function delete(HeavyMetal $metal): void
     {
-        // Friendly check; the RESTRICT foreign key is the safety net for races.
-        if ($this->standards->existsForMetal($metal->id)) {
+        // Friendly checks; the RESTRICT foreign keys are the safety net for races.
+        if ($this->metals->hasStandardLimits($metal)) {
             throw ApiException::conflict(
-                "{$metal->name} cannot be deleted because standards still reference it. Delete those standards first."
+                "{$metal->name} cannot be deleted because standard limits still reference it. Deactivate it instead."
+            );
+        }
+
+        if ($this->metals->hasMeasurements($metal)) {
+            throw ApiException::conflict(
+                "{$metal->name} cannot be deleted because measurements reference it. Deactivate it instead."
             );
         }
 

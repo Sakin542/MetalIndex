@@ -26,7 +26,7 @@ class ErrorHandlingTest extends TestCase
     {
         $this->getJson('/api/v1/metals/999999')
             ->assertNotFound()
-            ->assertExactJson(['success' => false, 'message' => 'Metal not found.']);
+            ->assertExactJson(['success' => false, 'message' => 'Heavy Metal not found.']);
     }
 
     public function test_unsupported_method_returns_405(): void

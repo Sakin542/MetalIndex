@@ -2,44 +2,56 @@
 
 namespace App\Repositories;
 
-use App\Models\Metal;
+use App\Models\HeavyMetal;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
- * Data access for metals. Services call this instead of building Eloquent
- * queries themselves, so query logic lives in one place.
+ * Data access for the heavy-metal catalogue.
  */
 class MetalRepository
 {
     /**
-     * @param  array{search?: string|null}  $filters
+     * @param  array{search?: string|null, is_active?: bool|null}  $filters
      */
     public function paginate(array $filters, int $perPage): LengthAwarePaginator
     {
-        return Metal::query()
-            ->withCount('standards')
+        return HeavyMetal::query()
+            ->withCount('standardLimits')
             ->when($filters['search'] ?? null, function ($query, string $search) {
                 $term = '%'.addcslashes($search, '%_\\').'%';
                 $query->where(fn ($q) => $q->where('symbol', 'like', $term)->orWhere('name', 'like', $term));
             })
+            ->when(array_key_exists('is_active', $filters), fn ($q) => $q->where('is_active', (bool) $filters['is_active']))
+            ->orderByRaw('atomic_number IS NULL')
             ->orderBy('atomic_number')
+            ->orderBy('symbol')
             ->paginate($perPage)
             ->withQueryString();
     }
 
-    public function create(array $attributes): Metal
+    public function create(array $attributes): HeavyMetal
     {
-        return Metal::create($attributes);
+        return HeavyMetal::create($attributes);
     }
 
-    public function update(Metal $metal, array $attributes): Metal
+    public function update(HeavyMetal $metal, array $attributes): HeavyMetal
     {
         $metal->update($attributes);
 
         return $metal;
     }
 
-    public function delete(Metal $metal): void
+    public function hasStandardLimits(HeavyMetal $metal): bool
+    {
+        return $metal->standardLimits()->exists();
+    }
+
+    public function hasMeasurements(HeavyMetal $metal): bool
+    {
+        return $metal->measurements()->exists();
+    }
+
+    public function delete(HeavyMetal $metal): void
     {
         $metal->delete();
     }

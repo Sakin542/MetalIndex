@@ -2,8 +2,13 @@
 
 namespace Tests\Feature\Api\V1;
 
-use App\Models\Metal;
+use App\Enums\EnvironmentalMedium;
+use App\Enums\StandardType;
+use App\Models\HeavyMetal;
 use App\Models\Standard;
+use App\Models\StandardLimit;
+use Database\Seeders\HeavyMetalSeeder;
+use Database\Seeders\ReferenceStandardSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -11,122 +16,67 @@ class StandardApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
+    public function test_standards_are_listed_with_their_limits(): void
     {
-        parent::setUp();
+        $this->seed([HeavyMetalSeeder::class, ReferenceStandardSeeder::class]);
 
-        // Writes need a verified administrator; reads are public either way.
-        $this->actingAsAdmin();
-    }
-
-    private function payload(Metal $metal, array $overrides = []): array
-    {
-        return [
-            'metal_id' => $metal->id,
-            'medium' => 'water',
-            'reference_type' => 'guideline',
-            'authority' => 'WHO',
-            'value' => 0.01,
-            'unit' => 'mg/L',
-            'source' => 'WHO Guidelines for Drinking-water Quality',
-            'effective_date' => '2022-03-21',
-            ...$overrides,
-        ];
-    }
-
-    public function test_standards_can_be_filtered_by_metal_and_medium(): void
-    {
-        $metal = Metal::factory()->create();
-        Standard::factory()->for($metal)->create();
-        Standard::factory()->for($metal)->background()->create();
-        Standard::factory()->create();
-
-        $this->getJson("/api/v1/standards?metal_id={$metal->id}&medium=solid")
+        $this->getJson('/api/v1/standards')
             ->assertOk()
-            ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.medium', 'solid')
-            ->assertJsonPath('data.0.medium_label', 'Soil & sediment')
-            ->assertJsonPath('data.0.metal.symbol', $metal->symbol);
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonStructure(['data' => [['id', 'name', 'issuing_authority', 'standard_type', 'reference_document', 'limits_count', 'limits']]])
+            ->assertJsonPath('data.1.name', 'WHO Guidelines for Drinking-water Quality')
+            ->assertJsonPath('data.1.limits_count', 7);
+    }
+
+    public function test_limits_keep_the_published_value_and_unit(): void
+    {
+        $this->seed([HeavyMetalSeeder::class, ReferenceStandardSeeder::class]);
+        $lead = HeavyMetal::where('symbol', 'Pb')->firstOrFail();
+
+        $response = $this->getJson("/api/v1/standards?metal_id={$lead->id}&medium=water")
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonCount(1, 'data.0.limits');
+
+        $limit = $response->json('data.0.limits.0');
+        $this->assertSame('0.0100000000', $limit['limit_value'], 'Decimal string, no float rounding');
+        $this->assertSame('mg/L', $limit['unit']);
+        $this->assertSame('Pb', $limit['metal']['symbol']);
+    }
+
+    public function test_standards_can_be_filtered_by_type(): void
+    {
+        $this->seed([HeavyMetalSeeder::class, ReferenceStandardSeeder::class]);
+
+        $this->getJson('/api/v1/standards?standard_type=geochemical_background')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.limits_count', 12);
     }
 
     public function test_filters_are_validated(): void
     {
-        $this->getJson('/api/v1/standards?metal_id=999&medium=air&reference_type=x')
+        $this->getJson('/api/v1/standards?standard_type=bogus&medium=lava&metal_id=999')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['metal_id', 'medium', 'reference_type']);
+            ->assertJsonValidationErrors(['standard_type', 'medium', 'metal_id']);
     }
 
-    public function test_a_standard_is_created(): void
+    public function test_a_standard_is_shown(): void
     {
-        $metal = Metal::factory()->create();
+        $standard = Standard::factory()->create(['standard_type' => StandardType::SoilQuality]);
+        StandardLimit::factory()->count(2)->create(['standard_id' => $standard->id, 'environmental_medium' => EnvironmentalMedium::Soil, 'unit' => 'mg/kg']);
 
-        $this->postJson('/api/v1/standards', $this->payload($metal))
-            ->assertCreated()
-            ->assertJsonPath('data.metal_id', $metal->id)
-            ->assertJsonPath('data.value', 0.01)
-            ->assertJsonPath('data.effective_date', '2022-03-21');
-
-        $this->assertDatabaseHas('standards', ['metal_id' => $metal->id, 'authority' => 'WHO', 'medium' => 'water']);
-    }
-
-    public function test_the_metal_must_exist(): void
-    {
-        $this->postJson('/api/v1/standards', [...$this->payload(Metal::factory()->make()), 'metal_id' => 999])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.metal_id.0', 'The selected metal does not exist.');
-    }
-
-    public function test_one_value_per_authority_metal_and_medium(): void
-    {
-        $metal = Metal::factory()->create();
-        Standard::factory()->for($metal)->create(['authority' => 'WHO', 'medium' => 'water']);
-
-        $this->postJson('/api/v1/standards', $this->payload($metal))
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.authority.0', 'This authority already has a standard for this metal and medium.');
-
-        // The same authority for another medium is fine.
-        $this->postJson('/api/v1/standards', $this->payload($metal, ['medium' => 'solid', 'reference_type' => 'background', 'unit' => 'mg/kg', 'value' => 20]))
-            ->assertCreated();
-    }
-
-    public function test_concentration_and_unit_rules_are_enforced(): void
-    {
-        $metal = Metal::factory()->create();
-
-        $this->postJson('/api/v1/standards', $this->payload($metal, ['value' => 0, 'unit' => 'mg/kg']))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['value', 'unit']);
-
-        $this->postJson('/api/v1/standards', $this->payload($metal, ['value' => 'abc', 'unit' => 'ppm', 'effective_date' => 'yesterday']))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['value', 'unit', 'effective_date']);
-    }
-
-    public function test_update_checks_the_unit_against_the_stored_medium(): void
-    {
-        $standard = Standard::factory()->create(); // water, mg/L
-
-        $this->patchJson("/api/v1/standards/{$standard->id}", ['unit' => 'mg/kg'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors(['unit']);
-
-        $this->patchJson("/api/v1/standards/{$standard->id}", ['unit' => 'ug/L', 'value' => 10])
-            ->assertOk()
-            ->assertJsonPath('data.unit', 'ug/L')
-            ->assertJsonPath('data.unit_label', 'µg/L')
-            ->assertJsonPath('data.value', 10);
-    }
-
-    public function test_a_standard_is_deleted(): void
-    {
-        $standard = Standard::factory()->create();
-
-        $this->deleteJson("/api/v1/standards/{$standard->id}")->assertOk();
-
-        $this->assertModelMissing($standard);
         $this->getJson("/api/v1/standards/{$standard->id}")
-            ->assertNotFound()
-            ->assertJsonPath('message', 'Standard not found.');
+            ->assertOk()
+            ->assertJsonPath('data.standard_type', 'soil_quality')
+            ->assertJsonCount(2, 'data.limits')
+            ->assertJsonPath('data.limits.0.environmental_medium', 'soil');
+    }
+
+    public function test_standards_are_read_only_for_now(): void
+    {
+        $this->actingAsAdmin();
+
+        $this->postJson('/api/v1/standards', [])->assertStatus(405);
     }
 }

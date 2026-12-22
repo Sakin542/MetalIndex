@@ -4,8 +4,6 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Standard\ListStandardsRequest;
-use App\Http\Requests\Standard\StoreStandardRequest;
-use App\Http\Requests\Standard\UpdateStandardRequest;
 use App\Http\Resources\StandardResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Standard;
@@ -13,7 +11,9 @@ use App\Services\StandardService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * /api/v1/standards: guideline limits and background values per metal.
+ * /api/v1/standards: published standards and reference-value sets, each with
+ * its limits per metal. Read-only until the Standards Database phase adds
+ * management endpoints.
  */
 class StandardController extends Controller
 {
@@ -28,32 +28,11 @@ class StandardController extends Controller
         );
     }
 
-    public function store(StoreStandardRequest $request): JsonResponse
-    {
-        $standard = $this->standards->create($request->validated());
-
-        return ApiResponse::created(new StandardResource($standard), 'Standard created successfully');
-    }
-
     public function show(Standard $standard): JsonResponse
     {
         return ApiResponse::success(
-            new StandardResource($standard->load('metal')),
+            new StandardResource($this->standards->withLimits($standard)),
             'Standard retrieved successfully',
         );
-    }
-
-    public function update(UpdateStandardRequest $request, Standard $standard): JsonResponse
-    {
-        $standard = $this->standards->update($standard, $request->validated());
-
-        return ApiResponse::success(new StandardResource($standard), 'Standard updated successfully');
-    }
-
-    public function destroy(Standard $standard): JsonResponse
-    {
-        $this->standards->delete($standard);
-
-        return ApiResponse::success(null, 'Standard deleted successfully');
     }
 }
