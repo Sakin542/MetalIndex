@@ -3,20 +3,26 @@
 namespace App\Http\Requests\Standard;
 
 use App\Enums\EnvironmentalMedium;
-use App\Enums\ReferenceType;
+use App\Enums\StandardStatus;
+use App\Enums\StandardType;
 use App\Http\Requests\ApiListRequest;
 use Illuminate\Validation\Rule;
 
-/** GET /api/v1/standards?metal_id=&medium=&reference_type=&authority=&page=&per_page= */
+/**
+ * GET /api/v1/standards?standard_type=&status=&authority=&metal_id=&medium=&page=&per_page=
+ *
+ * metal_id and medium narrow both the standards listed and the limits shown.
+ */
 class ListStandardsRequest extends ApiListRequest
 {
     protected function filterRules(): array
     {
         return [
-            'metal_id' => ['sometimes', 'integer', Rule::exists('metals', 'id')],
+            'standard_type' => ['sometimes', Rule::enum(StandardType::class)],
+            'status' => ['sometimes', Rule::enum(StandardStatus::class)],
+            'authority' => ['sometimes', 'string', 'max:150'],
+            'metal_id' => ['sometimes', 'integer', Rule::exists('heavy_metals', 'id')],
             'medium' => ['sometimes', Rule::enum(EnvironmentalMedium::class)],
-            'reference_type' => ['sometimes', Rule::enum(ReferenceType::class)],
-            'authority' => ['sometimes', 'string', 'max:100'],
         ];
     }
 }

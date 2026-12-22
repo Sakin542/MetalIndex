@@ -35,7 +35,7 @@ class MakeAdminCommand extends Command
             return self::SUCCESS;
         }
 
-        $user->forceFill(['role' => UserRole::Admin])->save();
+        $user->assignRole(UserRole::Admin);
         $this->info("{$email} is now an administrator.");
 
         if (! $user->hasVerifiedEmail()) {

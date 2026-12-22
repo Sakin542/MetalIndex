@@ -2,7 +2,6 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Enums\UserRole;
 use App\Models\User;
 use App\Notifications\Auth\VerifyEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -74,7 +73,9 @@ class RegistrationTest extends TestCase
         ]))->assertCreated()->assertJsonPath('data.user.role', 'researcher');
 
         $user = User::query()->sole();
-        $this->assertSame(UserRole::Researcher, $user->role);
+        // Only the default role, assigned through role_user.
+        $this->assertSame(['researcher'], $user->roleSlugs()->all());
+        $this->assertFalse($user->isAdmin());
         $this->assertNull($user->email_verified_at);
     }
 

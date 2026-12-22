@@ -31,7 +31,7 @@ from the first field sample to a publication-ready report.
 ![Leaflet](https://img.shields.io/badge/Leaflet_GIS-4A862C?style=for-the-badge&logo=leaflet&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_Analytics-4A862C?style=for-the-badge&logo=python&logoColor=white)
 <br>
-![Tests](https://img.shields.io/badge/backend_tests-139_passing-8FD05F?style=flat-square&labelColor=0F3445)
+![Tests](https://img.shields.io/badge/backend_tests-204_passing-8FD05F?style=flat-square&labelColor=0F3445)
 ![API](https://img.shields.io/badge/API-v1-19A7D6?style=flat-square&labelColor=0F3445)
 ![Status](https://img.shields.io/badge/status-active_development-8FD05F?style=flat-square&labelColor=0F3445)
 ![License](https://img.shields.io/badge/license-MIT-19A7D6?style=flat-square&labelColor=0F3445)
@@ -106,8 +106,9 @@ flowchart TB
 | 02 | React + Vite + Tailwind frontend: home page, dashboard, GIS map, indices, reports (demo data) | **Done** |
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
-| 05 | Role-based access control (RBAC) and user permissions | Next |
-| 06+ | Projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
+| 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](backend/docs/database/README.md)) | **Done** |
+| 06 | Role-based access control (RBAC) enforcement | Next |
+| 07+ | Projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
 
 </div>
 
@@ -116,7 +117,8 @@ What works today:
 - Register, verify your email, log in, log out, reset a forgotten password and edit your profile, all against the real API.
 - Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
 - Protected dashboard routes; reference data (12 metals, 19 standards) served by the API and editable by administrators.
-- 139 automated backend tests on SQLite and on the Docker MySQL test database.
+- A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
+- 204 automated backend tests on the Docker MySQL test database (202 on SQLite).
 
 ---
 
@@ -1600,7 +1602,7 @@ These routes already require a signed-in, verified user (guests get `401`, unver
 /api/v1/reports
 ```
 
-Planned next: `/users` and role management (STEP 05), `/organizations`, `/pollution-indices`.
+Planned next: `/users` and role management (STEP 06), `/organizations`, `/pollution-indices`.
 
 The full endpoint reference, status codes and validation rules are in **[backend/README.md](backend/README.md)**.
 
@@ -2154,7 +2156,7 @@ Project Approved
 ### Planned
 
 ```text
-Role-Based Access Control (STEP 05)
+Role-Based Access Control enforcement (STEP 06)
 Permission Checks per Module
 Audit Logging
 Secure File Uploads
@@ -2807,8 +2809,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 04 (see [Current Progress](#current-progress)) |
-| Next | STEP 05: Role-Based Access Control |
+| Completed | STEP 01 to STEP 05 (see [Current Progress](#current-progress)) |
+| Next | STEP 06: Role-Based Access Control enforcement |
 | Development | Active |
 
 </div>

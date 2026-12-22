@@ -27,7 +27,7 @@ class AuthController extends Controller
     /** POST /auth/register */
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = $this->auth->register($request, $request->validated());
+        $user = $this->auth->register($request, $request->userAttributes());
 
         return ApiResponse::success(
             [
@@ -69,7 +69,7 @@ class AuthController extends Controller
     /** PUT /auth/profile */
     public function updateProfile(UpdateProfileRequest $request): JsonResponse
     {
-        $user = $this->auth->updateProfile($request->user(), $request->validated());
+        $user = $this->auth->updateProfile($request->user(), $request->userAttributes());
 
         return ApiResponse::success(['user' => new UserResource($user)], 'Profile updated successfully.');
     }

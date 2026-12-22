@@ -8,11 +8,14 @@ Built so far:
 
 - **STEP 03:** project setup, versioned routing, validation, centralized JSON errors, CORS, and
   the metals / standards reference data.
+- **STEP 05:** the full database foundation: 28 models and 31 migrations for organizations,
+  projects, sampling, laboratory measurements, QA/QC, standards, pollution indices, datasets,
+  analyses, research notes, reports and audit logs. See **[docs/database/README.md](docs/database/README.md)**.
 - **STEP 04:** MySQL 8.4 and phpMyAdmin in Docker, and Laravel Sanctum authentication:
   registration, login, logout, email verification, password reset, profile and password
   changes, server-side sessions, and protected routes.
 
-Roles are stored now; their permissions arrive with STEP 05 (RBAC).
+Roles and permissions are stored in `roles`, `permissions` and their pivots; enforcing them per route arrives with the RBAC step.
 
 | | |
 |---|---|
@@ -79,7 +82,7 @@ cd backend
 composer install
 cp .env.example .env              # PowerShell: Copy-Item .env.example .env
 php artisan key:generate
-php artisan migrate --seed        # tables + reference data (12 metals, 19 standards)
+php artisan migrate --seed        # tables + reference data: roles, permissions, 12 metals, 8 indices, 2 standards (19 values)
 php artisan serve                 # http://127.0.0.1:8000
 ```
 
@@ -246,10 +249,10 @@ password hash, the remember token or any session data.
 | `GET /health`, `GET /metals`, `GET /standards` | none | |
 | `/auth/*` (signed-in endpoints above) | `auth:sanctum` | 401 |
 | `/projects`, `/sampling-sites`, `/samples`, `/laboratories`, `/measurements`, `/analysis`, `/reports` | `auth:sanctum` + `verified` | 401 / 403. Signed-in, verified users get 501 until each module is built |
-| `POST/PUT/PATCH/DELETE /metals`, `/standards` | `auth:sanctum` + `verified` + `can:manage-reference-data` (administrators) | 401 / 403 |
+| `POST/PUT/PATCH/DELETE /metals` | `auth:sanctum` + `verified` + `can:manage-reference-data` (administrators) | 401 / 403 |
 
 Authentication (who you are) and authorization (what you may do) stay separate. The single
-`manage-reference-data` gate in `AppServiceProvider` is a placeholder that STEP 05 replaces with
+`manage-reference-data` gate in `AppServiceProvider` is a placeholder that the RBAC step replaces with
 role-based permissions.
 
 ### Security measures
@@ -271,18 +274,19 @@ role-based permissions.
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | API and database status (200 or 503) |
-| GET | `/metals` | List metals. `?search=`, `?page=`, `?per_page=` (max 100) |
-| GET | `/metals/{id}` | One metal with its standards |
-| POST | `/metals` | Create a metal, optionally with a `standards` array (atomic). Admin |
+| GET | `/metals` | Heavy-metal catalogue. `?search=`, `?is_active=`, `?page=`, `?per_page=` (max 100) |
+| GET | `/metals/{id}` | One metal with its standard limits |
+| POST | `/metals` | Create a metal (`symbol`, `name`, `atomic_number`, `atomic_mass`, `chemical_group`, `description`, `is_active`). Admin |
 | PUT/PATCH | `/metals/{id}` | Update a metal (only the fields sent). Admin |
-| DELETE | `/metals/{id}` | Delete a metal (409 while standards reference it). Admin |
-| GET | `/standards` | List standards. `?metal_id=`, `?medium=water\|solid`, `?reference_type=guideline\|background`, `?authority=` |
-| GET | `/standards/{id}` | One standard |
-| POST | `/standards` | Create a standard. Admin |
-| PUT/PATCH | `/standards/{id}` | Update a standard. Admin |
-| DELETE | `/standards/{id}` | Delete a standard. Admin |
+| DELETE | `/metals/{id}` | Delete a metal (409 while limits or measurements reference it; deactivate instead). Admin |
+| GET | `/standards` | Standards (source documents) with their limits. `?standard_type=`, `?status=`, `?authority=`, `?metal_id=`, `?medium=` |
+| GET | `/standards/{id}` | One standard with all its limits |
 
-Reserved for later steps: `users/` (STEP 05), `organizations/`, `pollution-indices/`.
+Since STEP 05 a standard is a source document (WHO guidelines, a background-value set) and its
+values are `limits`; limit values are decimal strings exactly as stored. Standards are read-only
+until the Standards Database phase adds management endpoints.
+
+Reserved for later steps: `users/` and role management (RBAC step), `organizations/`, `pollution-indices/`.
 
 ### Response format
 
@@ -358,7 +362,7 @@ backend/
 │   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
 │   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     User (MustVerifyEmail), Metal, Standard
+│   ├── Models/                     28 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (docs/database)
 │   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
 │   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, gate, strict models
 │   ├── Repositories/               Database queries
@@ -366,8 +370,8 @@ backend/
 │   └── Support/                    CommonRules, FrontendUrl
 ├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php
 ├── database/
-│   ├── factories/                  UserFactory (admin/unverified/suspended states), Metal, Standard
-│   ├── migrations/                 users (+ profile/access fields), sessions, metals, standards
+│   ├── factories/                  One factory per model (test data only)
+│   ├── migrations/                 Laravel tables, STEP 03/04 tables, 31 STEP 05 migrations
 │   └── seeders/                    MetalSeeder, StandardSeeder
 ├── resources/views/vendor/mail/html/themes/metalindex.css   Email theme
 ├── routes/api/v1.php               /api/v1 routes
@@ -388,11 +392,12 @@ Repository (queries) and the Model. The answer goes back out through an API Reso
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `users` | `name`, `email` (unique), `password`, `organization`, `department`, `country`, `role`, `status`, `email_verified_at`, `last_login_at` | `role`/`status` indexed; defaults `researcher`/`active` |
+| `users` | `name`, `email` (unique), `password`, `affiliation`, `organization_id`, `department`, `country`, `status`, `email_verified_at`, `last_login_at`, `deleted_at` | roles via `role_user` |
 | `sessions` | `id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity` | Server-side sessions |
 | `password_reset_tokens` | `email`, `token` (hashed), `created_at` | Single-use reset tokens |
-| `metals` | `symbol`, `name`, `atomic_number`, `atomic_weight` | `symbol`, `name`, `atomic_number` unique |
-| `standards` | `metal_id`, `medium`, `reference_type`, `authority`, `value DECIMAL(16,6)`, `unit`, `source`, `effective_date` | FK to `metals` (RESTRICT); unique (`metal_id`, `medium`, `authority`) |
+
+The complete schema (31 tables, ER diagrams, indexes and integrity rules) is documented in
+**[docs/database/README.md](docs/database/README.md)**.
 
 ---
 

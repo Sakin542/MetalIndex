@@ -19,6 +19,9 @@ class UserFactory extends Factory
 
     protected static ?string $password;
 
+    /** Roles attached after creation (role_user). */
+    protected array $roles = [UserRole::Researcher];
+
     /**
      * @return array<string, mixed>
      */
@@ -30,12 +33,48 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make(self::PASSWORD),
             'remember_token' => Str::random(10),
-            'organization' => fake()->company(),
+            'affiliation' => fake()->company(),
             'department' => 'Environmental Science',
             'country' => 'BD',
-            'role' => UserRole::Researcher,
             'status' => UserStatus::Active,
         ];
+    }
+
+    /**
+     * Creates the users, then attaches the chosen roles (role_user).
+     *
+     * Done here rather than in afterCreating(), whose callback would keep the
+     * roles of the factory instance that registered it instead of withRoles().
+     */
+    public function create($attributes = [], ?\Illuminate\Database\Eloquent\Model $parent = null)
+    {
+        $result = parent::create($attributes, $parent);
+
+        foreach ($result instanceof User ? [$result] : $result as $user) {
+            foreach ($this->roles as $role) {
+                $user->assignRole($role);
+            }
+        }
+
+        return $result;
+    }
+
+    /** Replaces the default Researcher role with the given roles. */
+    public function withRoles(UserRole ...$roles): static
+    {
+        $clone = $this->newInstance();
+        $clone->roles = $roles;
+
+        return $clone;
+    }
+
+    /** Keeps the chosen roles when Laravel clones the factory (state(), count(), ...). */
+    protected function newInstance(array $arguments = []): static
+    {
+        $factory = parent::newInstance($arguments);
+        $factory->roles = $this->roles;
+
+        return $factory;
     }
 
     public function unverified(): static
@@ -45,7 +84,7 @@ class UserFactory extends Factory
 
     public function admin(): static
     {
-        return $this->state(fn () => ['role' => UserRole::Admin]);
+        return $this->withRoles(UserRole::Admin);
     }
 
     public function suspended(): static

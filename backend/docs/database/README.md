@@ -1,0 +1,537 @@
+# MetalIndex Database
+
+The relational foundation of MetalIndex (STEP 05): 31 tables on **MySQL 8.4** (InnoDB,
+`utf8mb4_unicode_ci`), managed with Laravel migrations and Eloquent models.
+
+| | |
+|---|---|
+| Engine | MySQL 8.4 in Docker (`metalindex_mysql`, host port 3307) |
+| Development database | `metalindex` |
+| Test database | `metalindex_testing` (automated tests only) |
+| Tests also run on | SQLite in memory (default `php artisan test`) |
+| Browse | phpMyAdmin at <http://127.0.0.1:8080> |
+
+Contents:
+
+1. [Architecture](#1-architecture)
+2. [Entity-relationship diagrams](#2-entity-relationship-diagrams)
+3. [Model catalogue](#3-model-catalogue)
+4. [Table catalogue](#4-table-catalogue)
+5. [Relationships](#5-relationships)
+6. [Foreign-key strategy](#6-foreign-key-strategy)
+7. [Indexing strategy](#7-indexing-strategy)
+8. [Scientific data integrity](#8-scientific-data-integrity)
+9. [Migrations](#9-migrations)
+10. [Seeders](#10-seeders)
+11. [Testing](#11-testing)
+
+---
+
+## 1. Architecture
+
+The schema is normalised to third normal form and grouped into eight areas:
+
+| Area | Tables |
+|---|---|
+| Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role` |
+| Organizations and projects | `organizations`, `projects`, `project_user` |
+| Sampling | `sampling_sites`, `samples`, `sample_transfers` |
+| Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
+| Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
+| Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
+| Research and reporting | `research_notes`, `citations`, `reports`, `attachments` |
+| Audit and messaging | `activity_logs`, `notifications` |
+
+Laravel's own tables (`sessions`, `password_reset_tokens`, `cache`, `jobs`, ...) are unchanged.
+
+Design principles:
+
+- **Measurements are separate from reference data.** A measurement says what the laboratory
+  reported. Standards say what a value is compared against. Neither is copied into the other.
+- **History is preserved.** Measurements, index results, QA/QC evidence, custody transfers,
+  dataset/analysis versions and audit logs are protected against silent change (see section 8).
+- **Controlled values are `VARCHAR` + PHP enums** (`app/Enums`), not MySQL `ENUM`. New
+  values need no schema change; validation uses `Rule::enum()`.
+- **Decimals, never floats**, for every scientific number; Eloquent returns them as strings.
+- **JSON only for genuinely flexible data**: calculation metadata, analysis parameters and
+  snapshots, dataset metadata, applicable sample types, audit old/new values, notification data.
+
+---
+
+## 2. Entity-relationship diagrams
+
+Split into four views for readability. `||--o{` = one to many, `}o--o{` = many to many.
+
+### 2.1 Identity, organizations and projects
+
+```mermaid
+erDiagram
+    ORGANIZATIONS ||--o{ USERS : "employs (organization_id)"
+    ORGANIZATIONS ||--o{ PROJECTS : owns
+    ORGANIZATIONS ||--o{ LABORATORIES : operates
+    USERS }o--o{ ROLES : role_user
+    ROLES }o--o{ PERMISSIONS : permission_role
+    USERS ||--o{ PROJECTS : "manages (project_manager_id)"
+    USERS }o--o{ PROJECTS : "project_user (member_role)"
+
+    USERS {
+        bigint id PK
+        string email UK
+        bigint organization_id FK "nullable"
+        string affiliation "self-reported"
+        char country "ISO 3166-1, nullable"
+        string status
+        datetime deleted_at "soft delete"
+    }
+    ROLES {
+        bigint id PK
+        string slug UK
+    }
+    PERMISSIONS {
+        bigint id PK
+        string slug UK "module.action"
+        string module
+    }
+    ORGANIZATIONS {
+        bigint id PK
+        string slug UK
+        string organization_type
+        char country
+    }
+    PROJECTS {
+        bigint id PK
+        bigint organization_id FK
+        bigint project_manager_id FK
+        string project_code "unique per organization"
+        string status
+    }
+```
+
+### 2.2 Sampling and laboratory
+
+```mermaid
+erDiagram
+    PROJECTS ||--o{ SAMPLING_SITES : contains
+    PROJECTS ||--o{ SAMPLES : contains
+    SAMPLING_SITES ||--o{ SAMPLES : "collected at (same project)"
+    SAMPLES ||--o{ SAMPLE_TRANSFERS : "chain of custody"
+    SAMPLES ||--o{ MEASUREMENTS : analysed
+    HEAVY_METALS ||--o{ MEASUREMENTS : "measured metal"
+    LABORATORIES ||--o{ MEASUREMENTS : performed
+    LABORATORIES ||--o{ INSTRUMENTS : owns
+    INSTRUMENTS |o--o{ MEASUREMENTS : "used (optional)"
+    ANALYTICAL_METHODS ||--o{ MEASUREMENTS : method
+    USERS ||--o{ MEASUREMENTS : "analyst / validator"
+    MEASUREMENTS |o--o{ QAQC_RECORDS : evidence
+    SAMPLES |o--o{ QAQC_RECORDS : evidence
+    LABORATORIES ||--o{ QAQC_RECORDS : records
+
+    SAMPLING_SITES {
+        bigint id PK
+        bigint project_id FK
+        string site_code "unique per project"
+        decimal latitude "10,7"
+        decimal longitude "10,7"
+        point location "MySQL, generated, SRID 4326"
+        string sampling_environment
+    }
+    SAMPLES {
+        bigint id PK
+        bigint project_id FK
+        bigint sampling_site_id FK "composite with project_id"
+        string sample_code "unique per project"
+        string sample_type
+        date collection_date
+    }
+    MEASUREMENTS {
+        bigint id PK
+        bigint sample_id FK
+        bigint heavy_metal_id FK
+        decimal measured_value "20,10, NULL if not quantified"
+        string value_qualifier "e.g. LOD"
+        string unit "as reported"
+        decimal detection_limit
+        decimal quantification_limit
+        string validation_status
+    }
+```
+
+### 2.3 Reference data and pollution indices
+
+```mermaid
+erDiagram
+    STANDARDS ||--o{ STANDARD_LIMITS : "publishes"
+    HEAVY_METALS ||--o{ STANDARD_LIMITS : "limit for"
+    POLLUTION_INDICES ||--o{ INDEX_RESULTS : "definition used"
+    ANALYSES ||--o{ INDEX_RESULTS : produced
+    SAMPLING_SITES |o--o{ INDEX_RESULTS : "site-level"
+    SAMPLES |o--o{ INDEX_RESULTS : "sample-level"
+
+    HEAVY_METALS {
+        bigint id PK
+        string symbol UK
+        string name UK
+        decimal atomic_mass
+        boolean is_active
+    }
+    STANDARDS {
+        bigint id PK
+        string name
+        string issuing_authority
+        string standard_type
+        text reference_document
+        string version
+    }
+    STANDARD_LIMITS {
+        bigint id PK
+        bigint standard_id FK
+        bigint heavy_metal_id FK
+        string environmental_medium
+        string sample_type "nullable"
+        decimal limit_value "20,10"
+        string unit
+        text source_reference
+    }
+    POLLUTION_INDICES {
+        bigint id PK
+        string code "unique with version"
+        string version
+        text formula_description
+        text methodology_reference
+    }
+    INDEX_RESULTS {
+        bigint id PK
+        bigint analysis_id FK
+        bigint pollution_index_id FK
+        decimal result_value "24,10"
+        string methodology_version
+        json calculation_metadata
+        string calculation_status
+    }
+```
+
+### 2.4 Datasets, analyses, research and audit
+
+```mermaid
+erDiagram
+    PROJECTS ||--o{ DATASETS : has
+    DATASETS ||--o{ DATASET_VERSIONS : "immutable versions"
+    PROJECTS ||--o{ ANALYSES : has
+    DATASETS |o--o{ ANALYSES : input
+    ANALYSES ||--o{ ANALYSIS_VERSIONS : "immutable versions"
+    PROJECTS ||--o{ REPORTS : has
+    ANALYSES |o--o{ REPORTS : "reported in"
+    PROJECTS ||--o{ RESEARCH_NOTES : has
+    RESEARCH_NOTES |o--o{ CITATIONS : cites
+    PROJECTS |o--o{ CITATIONS : cites
+    USERS ||--o{ ATTACHMENTS : uploads
+    USERS |o--o{ ACTIVITY_LOGS : performed
+    USERS ||--o{ NOTIFICATIONS : receives
+
+    DATASET_VERSIONS {
+        bigint id PK
+        bigint dataset_id FK
+        int version_number "unique per dataset"
+        string file_path UK
+        string checksum "SHA-256"
+    }
+    ANALYSIS_VERSIONS {
+        bigint id PK
+        bigint analysis_id FK
+        int version_number "unique per analysis"
+        json parameters
+        json input_snapshot
+        json output_snapshot
+    }
+    ATTACHMENTS {
+        bigint id PK
+        string attachable_type "polymorphic"
+        bigint attachable_id
+        string file_path UK
+        bigint file_size
+    }
+    ACTIVITY_LOGS {
+        bigint id PK
+        string subject_type "polymorphic"
+        bigint subject_id
+        json old_values
+        json new_values
+        datetime created_at
+    }
+```
+
+---
+
+## 3. Model catalogue
+
+All models are in `app/Models`. SoftDeletes = archived instead of deleted. Protected = see
+section 8.
+
+| Model | Table | SoftDeletes | Protected | Key relationships |
+|---|---|:---:|:---:|---|
+| User | users | yes | | organization, roles, projects, managedProjects, measurements (as analyst), researchNotes, activityLogs, attachments, notifications |
+| Role | roles | | | users, permissions |
+| Permission | permissions | | | roles |
+| Organization | organizations | yes | | users, projects, laboratories, activityLogs |
+| Project | projects | yes | | organization, manager, members, samplingSites, samples, reports, datasets, analyses, researchNotes, citations, attachments |
+| SamplingSite | sampling_sites | yes | | project, creator, samples, indexResults |
+| Sample | samples | yes | | project, samplingSite, collector, measurements, qaqcRecords, transfers, indexResults |
+| Measurement | measurements | | after approval | sample, heavyMetal, laboratory, instrument, analyticalMethod, analyst, validator, qaqcRecords |
+| HeavyMetal | heavy_metals | | | standardLimits, measurements |
+| Standard | standards | | | limits |
+| StandardLimit | standard_limits | | | standard, heavyMetal |
+| PollutionIndex | pollution_indices | | | indexResults |
+| IndexResult | index_results | | yes (status only) | analysis, pollutionIndex, samplingSite, sample, calculator |
+| Laboratory | laboratories | yes | | organization, instruments, measurements, qaqcRecords |
+| Instrument | instruments | | | laboratory, measurements |
+| AnalyticalMethod | analytical_methods | | | measurements |
+| QAQCRecord | qaqc_records | | after review | sample, measurement, laboratory, analyst, reviewer |
+| SampleTransfer | sample_transfers | | yes (receipt only) | sample, sender, receiver |
+| Report | reports | yes | | project, analysis, generator, reviewer, approver, attachments |
+| Notification | notifications | | | Laravel database notification (notifiable) |
+| ActivityLog | activity_logs | | append-only | user, organization, project, subject (polymorphic) |
+| Dataset | datasets | yes | | project, uploader, versions, analyses |
+| DatasetVersion | dataset_versions | | append-only | dataset, creator |
+| Analysis | analyses | | | project, dataset, creator, versions, indexResults, reports |
+| AnalysisVersion | analysis_versions | | append-only | analysis, creator |
+| ResearchNote | research_notes | yes | | project, author, citations, attachments |
+| Citation | citations | | | project, researchNote |
+| Attachment | attachments | | | user, project, attachable (polymorphic) |
+
+Useful scopes: `Project::active()`, `HeavyMetal::active()`, `PollutionIndex::active()`,
+`Measurement::approved()`, `SamplingSite::withinBounds(s, w, n, e)`,
+`ResearchNote::visibleTo($user)`, `User::withRole('reviewer')`.
+
+User helpers: `roleSlugs()`, `hasRole(...)`, `primaryRole()`, `assignRole()`,
+`hasPermission('samples.review')`, `isAdmin()`.
+
+---
+
+## 4. Table catalogue
+
+Columns are summarised; the migrations in `database/migrations/2026_12_24_*` are the source of
+truth and carry column comments.
+
+| Table | Purpose | Notable columns and constraints |
+|---|---|---|
+| users | Accounts | `email` unique; `organization_id` → organizations (verified membership); `affiliation` (self-reported, from registration); `country` CHAR(2) nullable; `profile_photo_path`; soft deletes |
+| roles | Roles | `slug` unique; the 7 system roles are inserted by the migration |
+| permissions | Abilities | `slug` unique (`module.action`); `module` indexed |
+| role_user, permission_role | Pivots | unique (role, user) / (permission, role); cascade with their parents |
+| organizations | Organizations | `slug` unique; `organization_type`; `status`; soft deletes |
+| projects | Projects | unique (`organization_id`, `project_code`); `project_manager_id` → users; soft deletes |
+| project_user | Team | unique (`project_id`, `user_id`); `member_role`, `joined_at` |
+| laboratories | Laboratories | unique (`organization_id`, `laboratory_code`); accreditation fields; soft deletes |
+| sampling_sites | Sites | unique (`project_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges |
+| samples | Samples | unique (`project_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`) |
+| heavy_metals | Metal catalogue | `symbol`, `name`, `atomic_number` unique; `is_active` |
+| analytical_methods | Methods | unique (`method_code`, `version`); `applicable_sample_types` JSON |
+| instruments | Instruments | unique (`laboratory_id`, `instrument_code`); calibration dates |
+| measurements | Results | DECIMAL(20,10) value, LOD, LOQ, uncertainty; `value_qualifier`; explicit `unit`; validation trail |
+| standards | Standard documents | unique (`issuing_authority`, `name`, `version`); `reference_document` |
+| standard_limits | Values per metal | unique (`standard_id`, `heavy_metal_id`, `environmental_medium`, `sample_type`); DECIMAL(20,10) |
+| pollution_indices | Index catalogue | unique (`code`, `version`); formula text and reference |
+| datasets | Datasets | unique (`project_id`, `dataset_code`); `metadata` JSON; soft deletes |
+| dataset_versions | Dataset history | unique (`dataset_id`, `version_number`); `file_path` unique; SHA-256 `checksum` |
+| analyses | Analyses | unique (`project_id`, `analysis_code`); `analysis_parameters` JSON |
+| analysis_versions | Analysis history | unique (`analysis_id`, `version_number`); parameter, input and output snapshots |
+| index_results | Index values | DECIMAL(24,10) `result_value`; `methodology_version`; `calculation_metadata` JSON |
+| qaqc_records | QA/QC | record type, expected/observed values, acceptance criteria, review trail |
+| sample_transfers | Custody | from/to, transfer date, conditions, sender/receiver |
+| reports | Reports | unique (`project_id`, `report_code`); review and approval trail; soft deletes |
+| research_notes | Notebook | `is_private`; `note_type`; soft deletes |
+| citations | References | unique (`project_id`, `doi`); DOI normalised to lower case without resolver prefix |
+| attachments | File metadata | `file_path` unique; polymorphic `attachable`; contents stay on Laravel Storage |
+| activity_logs | Audit trail | polymorphic `subject`; old/new values JSON; `created_at` only |
+| notifications | In-app messages | Laravel schema: UUID id, `notifiable` morph, `data` JSON, `read_at` |
+
+### Spec mapping notes
+
+- **Notification**: the requested `user_id`, `title` and `message` map onto Laravel's
+  notification schema: `notifiable_type`/`notifiable_id` (the user) and `data.title` /
+  `data.message`. This keeps `$user->notify()` working.
+- **users.affiliation**: STEP 04 already collects an organization name at registration. It is
+  kept as the self-reported `affiliation`, separate from the verified `organization_id`.
+- **measurements.value_qualifier** (added): records `<LOD`, `<LOQ` and similar flags, so a value
+  that was not quantified is stored as NULL plus a qualifier, never as zero.
+- **datasets.metadata** (added): JSON for column mappings and import options.
+
+---
+
+## 5. Relationships
+
+| Parent | Child | Cardinality | FK | Notes |
+|---|---|---|---|---|
+| Organization | User | 1 to many | users.organization_id | optional |
+| Organization | Project, Laboratory | 1 to many | organization_id | |
+| User | Role | many to many | role_user | a user can hold several roles |
+| Role | Permission | many to many | permission_role | |
+| User | Project | many to many | project_user | with `member_role` |
+| User | Project (as manager) | 1 to many | projects.project_manager_id | |
+| Project | SamplingSite, Sample, Dataset, Analysis, Report, ResearchNote | 1 to many | project_id | |
+| SamplingSite | Sample | 1 to many | (project_id, sampling_site_id) | composite: same project enforced |
+| Sample | Measurement, QAQCRecord, SampleTransfer, IndexResult | 1 to many | sample_id | |
+| HeavyMetal | Measurement, StandardLimit | 1 to many | heavy_metal_id | |
+| Laboratory | Instrument, Measurement, QAQCRecord | 1 to many | laboratory_id | |
+| Instrument, AnalyticalMethod | Measurement | 1 to many | instrument_id (optional), analytical_method_id | |
+| Measurement | QAQCRecord | 1 to many | measurement_id | optional |
+| Standard | StandardLimit | 1 to many | standard_id | |
+| PollutionIndex, Analysis | IndexResult | 1 to many | pollution_index_id, analysis_id | |
+| Dataset | DatasetVersion, Analysis | 1 to many | dataset_id | |
+| Analysis | AnalysisVersion, Report | 1 to many | analysis_id | |
+| ResearchNote | Citation | 1 to many | research_note_id | optional |
+| any | Attachment | polymorphic | attachable_type/id | |
+| any | ActivityLog | polymorphic | subject_type/id | |
+| User | Notification | polymorphic | notifiable_type/id | |
+
+Polymorphic columns store short aliases (`project`, `sample`, `report`, ...) registered in
+`AppServiceProvider::configureMorphMap()`, so renaming a PHP class never orphans rows.
+
+---
+
+## 6. Foreign-key strategy
+
+| Rule | Where | Why |
+|---|---|---|
+| `RESTRICT` on delete | every domain foreign key | A parent cannot disappear while scientific records reference it |
+| `CASCADE` on delete | `role_user`, `permission_role`, `project_user` only | Pivot rows mean nothing without both ends |
+| Soft deletes | users, organizations, projects, laboratories, sampling sites, samples, datasets, reports, research notes | Archive instead of delete; RESTRICT keys stay satisfied |
+| Composite FK | samples → sampling_sites (`project_id`, `id`) | A sample cannot point at a site of another project |
+| No cascades | measurements, index results, QA/QC, transfers, versions, audit logs | Never removed as a side effect |
+
+The API turns a blocked delete into a `409 Conflict` with a readable message.
+
+---
+
+## 7. Indexing strategy
+
+Composite indexes follow the leftmost-prefix rule: equality columns first, then range or sort
+columns. A unique key doubles as the index for its leading columns, so no separate index
+repeats it. MySQL adds an index for every foreign key that no other index starts with.
+
+| Query | Index |
+|---|---|
+| Projects of an organization, by code | unique (`organization_id`, `project_code`) |
+| Projects by status and start date | (`status`, `start_date`) |
+| Sites of a project, by code | unique (`project_id`, `site_code`) |
+| Sites in a map bounding box | (`latitude`, `longitude`); MySQL also SPATIAL (`location`) |
+| Samples of a site over time | (`sampling_site_id`, `collection_date`) |
+| Samples by date or status | (`collection_date`), (`status`) |
+| Measurements of a sample per metal | (`sample_id`, `heavy_metal_id`) |
+| Measurements of a metal over time | (`heavy_metal_id`, `measurement_date`) |
+| Measurements per laboratory over time | (`laboratory_id`, `measurement_date`) |
+| Validation queue | (`validation_status`, `measurement_date`) |
+| Limits of a metal per medium | (`heavy_metal_id`, `environmental_medium`) |
+| Results of an analysis per index | (`analysis_id`, `pollution_index_id`) |
+| Results per methodology version | (`pollution_index_id`, `methodology_version`) |
+| Site or sample result history | (`sampling_site_id`, `calculated_at`), (`sample_id`, `calculated_at`) |
+| A user's activity | (`user_id`, `created_at`); recent activity (`created_at`); (`module`, `action`) |
+| A user's unread notifications | (`notifiable_type`, `notifiable_id`, `read_at`) |
+| Custody history of a sample | (`sample_id`, `transfer_date`) |
+
+Check a query plan in phpMyAdmin (SQL tab) with `EXPLAIN SELECT ...`. Warning signs are
+`type: ALL`, `Using filesort` and `Using temporary` on large tables.
+
+---
+
+## 8. Scientific data integrity
+
+| Rule | Implementation |
+|---|---|
+| Values are stored exactly as reported | `measured_value` DECIMAL(20,10); `unit` required; no conversion on write; decimals returned as strings |
+| Missing is not zero | `measured_value` is NULL when not quantified, with `value_qualifier` (`<LOD`, `<LOQ`) and the limits stored alongside |
+| Units are explicit | every value column has a unit next to it (measurements, standard limits, index results) |
+| Reference data is versioned and sourced | standards carry authority, document, year and version; every seeded limit has a `source_reference` |
+| Methodologies are versioned | pollution indices unique on (`code`, `version`); results store `methodology_version` and `calculation_metadata` |
+| Results are not overwritten | a new calculation adds an `index_results` row; the old one can only become `superseded` |
+| Approved measurements are frozen | after `validation_status = approved`, only `remarks` can change; deletion is refused |
+| Reviewed QA/QC evidence is frozen | after `reviewed_at` is set, only the review fields can change |
+| Custody is append-only | a transfer can only be completed (receiver, condition) once, never rewritten |
+| Versions and audit logs are append-only | no update or delete through the application |
+| Coordinates are valid | MySQL CHECK: latitude -90..90, longitude -180..180 |
+
+Protection is enforced by the `ProtectsScientificHistory` model trait and surfaces as
+`ImmutableRecordException`, which the API renders as `409 Conflict`.
+
+**Limitation:** model events do not fire for mass query-builder updates such as
+`Measurement::where(...)->update([...])`. Application code must change these tables through
+model instances. Database triggers can add a second line of defence in a later hardening step.
+
+---
+
+## 9. Migrations
+
+STEP 05 adds 31 migrations (`2026_12_24_000001` to `000031`). The STEP 03 and STEP 04 tables
+held data, so they are **altered, not recreated**:
+
+| Migration | Data handling |
+|---|---|
+| 000002 | `users.organization` renamed to `affiliation`; `organization_id`, `profile_photo_path`, soft deletes added; empty `country` becomes NULL |
+| 000003 | creates `roles` and inserts the 7 system roles |
+| 000007 | copies each `users.role` into `role_user`, then drops the column |
+| 000012 | renames `metals` to `heavy_metals` (same IDs), `atomic_weight` to `atomic_mass`, adds `chemical_group`, `description`, `is_active` |
+| 000017 | splits the old `standards` rows into `standards` (one per source document) and `standard_limits` (one per value), keeping every value, unit and source |
+| 000031 | creates `notifications` only if it does not exist |
+
+Every migration has a working `down()`. The full rollback restores the STEP 04 shape and data.
+
+```bash
+cd backend
+php artisan migrate:status     # what has run
+php artisan migrate            # apply new migrations
+php artisan migrate:status
+```
+
+Never run `migrate:fresh` or `db:wipe` against `metalindex`: they delete all data. Back up
+first when in doubt:
+
+```bash
+docker exec metalindex_mysql sh -c 'mysqldump -uroot -proot123 --single-transaction metalindex' > metalindex-backup.sql
+```
+
+---
+
+## 10. Seeders
+
+```bash
+php artisan db:seed
+```
+
+| Seeder | Inserts | Key |
+|---|---|---|
+| RoleSeeder | 7 system roles | `slug` |
+| PermissionSeeder | 56 permissions in 13 modules, plus each system role's permissions | `slug`; role permissions synced |
+| HeavyMetalSeeder | Pb, Cd, Cr, As, Hg, Ni, Cu, Zn, Fe, Mn (+ Co, Mo already present) with IUPAC atomic data | `symbol` |
+| PollutionIndexSeeder | HPI, HEI, CF, PLI, EF, Igeo, Nemerow, Custom: formula text and original reference, version 1.0 | `code` + `version` |
+| ReferenceStandardSeeder | WHO drinking-water guideline values (7) and Turekian & Wedepohl (1961) average shale background (12) | authority + document; limit scope |
+
+All seeders are idempotent. They create no users, projects, samples or measurements, and no
+classification thresholds. The index references are the commonly cited original sources; the
+research team should verify them against the editions they follow.
+
+Re-running PermissionSeeder restores the documented permissions of the **system** roles. Edit
+`PermissionSeeder::rolePermissions()` to change the defaults.
+
+---
+
+## 11. Testing
+
+```bash
+php artisan test                         # SQLite in memory
+```
+
+Against the Docker MySQL **test** database (covers spatial columns and CHECK constraints):
+
+```bash
+DB_CONNECTION=mysql DB_PORT=3307 DB_DATABASE=metalindex_testing DB_USERNAME=root DB_PASSWORD=root123 php artisan test
+```
+
+| Suite | Covers |
+|---|---|
+| `Feature/Database/SchemaTest` | all tables exist, renamed STEP 03 tables, users columns, system roles, unique pivots and versions, DOI uniqueness, soft deletes, spatial point and coordinate checks (MySQL) |
+| `Feature/Database/RelationshipsTest` | every relationship group from the spec, both directions, including pivots and polymorphic relations |
+| `Feature/Database/DatabaseIntegrityTest` | invalid foreign keys rejected, RESTRICT deletes, composite sample/site key, per-parent unique codes, 409 mapping |
+| `Feature/Database/ScientificHistoryTest` | exact decimals and units, NULL not zero, approval freezing, append-only versions/logs/transfers, superseded results |
+| `Feature/Database/SeederTest` | idempotency, catalogues, no fabricated data, role mapping |
+| `Feature/Api/V1/MetalApiTest`, `StandardApiTest` | the reference-data API on the new tables |
+| `Feature/Auth/*` | STEP 04 authentication, now with role_user |

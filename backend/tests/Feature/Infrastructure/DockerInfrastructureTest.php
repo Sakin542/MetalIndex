@@ -61,7 +61,7 @@ class DockerInfrastructureTest extends TestCase
     {
         $tables = $this->mysql()->query('SHOW TABLES FROM `metalindex`')->fetchAll(PDO::FETCH_COLUMN);
 
-        foreach (['users', 'sessions', 'password_reset_tokens', 'metals', 'standards', 'migrations'] as $table) {
+        foreach (['users', 'sessions', 'password_reset_tokens', 'roles', 'role_user', 'heavy_metals', 'standards', 'standard_limits', 'projects', 'samples', 'measurements', 'migrations'] as $table) {
             $this->assertContains($table, $tables, "Missing table {$table}; run php artisan migrate.");
         }
     }

@@ -29,4 +29,22 @@ trait NormalizesProfileInput
 
         $this->merge($normalized);
     }
+
+    /**
+     * Validated data with API field names mapped to User columns: the API's
+     * `organization` (free text) is stored as `affiliation`.
+     *
+     * @return array<string, mixed>
+     */
+    public function userAttributes(): array
+    {
+        $data = $this->validated();
+
+        if (array_key_exists('organization', $data)) {
+            $data['affiliation'] = $data['organization'];
+            unset($data['organization']);
+        }
+
+        return $data;
+    }
 }

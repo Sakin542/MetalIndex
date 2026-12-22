@@ -8,12 +8,12 @@ use App\Http\Requests\Metal\StoreMetalRequest;
 use App\Http\Requests\Metal\UpdateMetalRequest;
 use App\Http\Resources\MetalResource;
 use App\Http\Responses\ApiResponse;
-use App\Models\Metal;
+use App\Models\HeavyMetal;
 use App\Services\MetalService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * /api/v1/metals: reference list of analysed metals.
+ * /api/v1/metals: catalogue of heavy metals and metalloids (heavy_metals table).
  */
 class MetalController extends Controller
 {
@@ -35,22 +35,22 @@ class MetalController extends Controller
         return ApiResponse::created(new MetalResource($metal), 'Metal created successfully');
     }
 
-    public function show(Metal $metal): JsonResponse
+    public function show(HeavyMetal $metal): JsonResponse
     {
         return ApiResponse::success(
-            new MetalResource($metal->load('standards')),
+            new MetalResource($metal->load('standardLimits.standard')),
             'Metal retrieved successfully',
         );
     }
 
-    public function update(UpdateMetalRequest $request, Metal $metal): JsonResponse
+    public function update(UpdateMetalRequest $request, HeavyMetal $metal): JsonResponse
     {
         $metal = $this->metals->update($metal, $request->validated());
 
         return ApiResponse::success(new MetalResource($metal), 'Metal updated successfully');
     }
 
-    public function destroy(Metal $metal): JsonResponse
+    public function destroy(HeavyMetal $metal): JsonResponse
     {
         $this->metals->delete($metal);
 
