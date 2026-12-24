@@ -12,8 +12,7 @@ import {
   FileText,
   Users,
   Settings,
-  Search,
-  Bell,
+  History,
   ChevronDown,
   LogOut,
   Globe,
@@ -26,7 +25,11 @@ import Logo from '../components/Logo.jsx'
 import LeafTilesBackground from '../components/LeafTilesBackground.jsx'
 import { logout, resendVerification, useAuth } from '../auth.js'
 import { apiError } from '../lib/api.js'
-import { NOTIFICATIONS } from '../data/demo.js'
+import { setActor } from '../data/store.js'
+import GlobalSearch from '../components/dashboard/GlobalSearch.jsx'
+import NotificationBell from '../components/dashboard/NotificationBell.jsx'
+import ServerStatus from '../components/dashboard/ServerStatus.jsx'
+import Toasts from '../components/dashboard/Toasts.jsx'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
 
 const NAV = [
@@ -39,6 +42,7 @@ const NAV = [
   ['GIS & Maps', MapIcon, 'gis'],
   ['Pollution Indices', BarChart3, 'indices'],
   ['Reports', FileText, 'reports'],
+  ['Activity', History, 'activity'],
   ['Users', Users, 'users'],
   ['Settings', Settings, 'settings'],
 ]
@@ -181,6 +185,8 @@ export default function DashboardLayout() {
     window.scrollTo(0, 0)
   }, [pathname])
 
+  useEffect(() => setActor(user?.name), [user?.name])
+
   if (status === 'loading') {
     return (
       <div className="grid min-h-screen place-items-center bg-[#f7f9f4]" role="status">
@@ -208,27 +214,14 @@ export default function DashboardLayout() {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <Logo />
+          <Logo compact tight />
         </div>
 
-        <form role="search" onSubmit={(e) => e.preventDefault()} className="relative mx-auto hidden w-full max-w-xl md:block">
-          <label htmlFor="dash-search" className="sr-only">Search</label>
-          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-ink/45" aria-hidden="true" />
-          <input
-            id="dash-search"
-            type="search"
-            placeholder="Search projects, samples, sites..."
-            className="w-full rounded-full border border-ink/12 bg-white py-2.5 pl-10 pr-4 text-[13px] text-ink outline-none transition placeholder:text-ink/40 focus:border-leaf-500 focus:ring-4 focus:ring-leaf-500/15"
-          />
-        </form>
+        <GlobalSearch pages={NAV} />
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-4 md:ml-0">
-          <button type="button" aria-label={`${NOTIFICATIONS} notifications`} className="relative grid h-10 w-10 place-items-center rounded-xl text-ink hover:bg-mint">
-            <Bell className="h-5 w-5" aria-hidden="true" />
-            <span className="absolute right-1.5 top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
-              {NOTIFICATIONS}
-            </span>
-          </button>
+        <div className="flex items-center gap-1 sm:gap-3">
+          <ServerStatus />
+          <NotificationBell />
           <UserMenu user={user} />
         </div>
       </header>
@@ -258,6 +251,7 @@ export default function DashboardLayout() {
       <main className="lg:pl-58 print:pl-0">
         <Outlet context={{ user }} />
       </main>
+      <Toasts />
     </div>
   )
 }

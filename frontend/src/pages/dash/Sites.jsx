@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { MapPin, Plus, Pencil, Trash2 } from 'lucide-react'
 import { useDB, db, indexBy } from '../../data/store.js'
 import { SAMPLE_TYPES } from '../../data/reference.js'
+import { useSearchQuery } from '../../hooks/useSearchQuery.js'
 import SiteMap from '../../components/dashboard/SiteMap.jsx'
 import { PANEL, INPUT, BTN, BTN_GHOST, ICON_BTN, TH, TD, PageHeader, Modal, Field, SearchBox, Empty, SampleDataNote, confirmDelete } from '../../components/dashboard/ui.jsx'
 
@@ -9,7 +10,7 @@ const PROJECT_COLORS = ['#1a68c0', '#4a862c', '#f2702f', '#6a3fb0', '#0b7a86', '
 
 export default function Sites() {
   const d = useDB()
-  const [q, setQ] = useState('')
+  const [q, setQ] = useSearchQuery()
   const [editing, setEditing] = useState(null)
   const projects = indexBy(d.projects)
   const color = Object.fromEntries(d.projects.map((p, i) => [p.id, PROJECT_COLORS[i % PROJECT_COLORS.length]]))

@@ -1,7 +1,7 @@
 // Browser-side data store (localStorage) until the Laravel API is connected.
 // Every page reads from useDB() and writes through `db`, so swapping in the API later touches only this file.
 import { useSyncExternalStore } from 'react'
-import { DEFAULT_REFERENCES, mediumOf } from './reference.js'
+import { DEFAULT_REFERENCES, MEDIUM_LABEL, mediumOf } from './reference.js'
 
 const KEY = 'metalindex.db'
 const VERSION = 1
@@ -82,31 +82,41 @@ function seed() {
     }
   }
 
-  return { version: VERSION, sample: true, projects, sites, samples, measurements, users: [], references: structuredClone(DEFAULT_REFERENCES) }
+  return { version: VERSION, sample: true, projects, sites, samples, measurements, users: [], references: structuredClone(DEFAULT_REFERENCES), activity: [], readAlerts: [] }
 }
 
-const empty = () => ({ version: VERSION, sample: false, projects: [], sites: [], samples: [], measurements: [], users: [], references: structuredClone(DEFAULT_REFERENCES) })
+const empty = () => ({ version: VERSION, sample: false, projects: [], sites: [], samples: [], measurements: [], users: [], references: structuredClone(DEFAULT_REFERENCES), activity: [], readAlerts: [] })
 
 // ---------- store ----------
 
-function load() {
+/** Reads a stored database; null when missing or unusable. Fields added after a browser saved its data get defaults. */
+function parse(json) {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY))
-    if (s?.version === VERSION) return s
+    const s = JSON.parse(json)
+    if (s?.version === VERSION) return { ...s, activity: s.activity ?? [], readAlerts: s.readAlerts ?? [] }
   } catch {
-    /* fall through to seed */
+    /* unusable data: the caller falls back to the sample dataset */
   }
-  return seed()
+  return null
 }
 
-let state = load()
+let state = parse(localStorage.getItem(KEY)) ?? seed()
 const listeners = new Set()
+
+const emit = () => listeners.forEach((l) => l())
 
 function commit(next) {
   state = next
   localStorage.setItem(KEY, JSON.stringify(state))
-  listeners.forEach((l) => l())
+  emit()
 }
+
+// Live updates: a change saved in another tab or window of this browser shows up here at once.
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY && e.key !== null) return // key is null when the whole storage was cleared
+  state = parse(localStorage.getItem(KEY)) ?? seed()
+  emit()
+})
 
 export function useDB() {
   return useSyncExternalStore(
@@ -122,20 +132,58 @@ export const uid = (prefix) => `${prefix}-${Date.now().toString(36)}${Math.rando
 
 const PREFIX = { projects: 'prj', sites: 'site', samples: 'smp', measurements: 'msr', users: 'usr' }
 
+// ---------- activity log ----------
+
+const ACTIVITY_LIMIT = 200
+
+/** Identifies this tab, so it can tell its own changes from those made in another one. */
+export const TAB_ID = uid('tab')
+
+let actor = ''
+/** Name recorded with each activity entry (the signed-in user). */
+export const setActor = (name) => {
+  actor = name || ''
+}
+
+const NOUN = { projects: 'project', sites: 'sampling site', samples: 'sample', measurements: 'result', users: 'team member' }
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+function nameOf(coll, row, s) {
+  if (coll === 'samples') return row.code
+  if (coll === 'measurements') return `${row.metal} for ${s.samples.find((x) => x.id === row.sampleId)?.code ?? 'unknown sample'}`
+  return row.name
+}
+
+/** Saves `next` together with an activity entry describing the change. */
+function record(next, action, kind, text) {
+  const entry = { id: uid('act'), at: new Date().toISOString(), action, kind, text, by: actor, tab: TAB_ID }
+  commit({ ...next, activity: [entry, ...next.activity].slice(0, ACTIVITY_LIMIT) })
+}
+
 export const db = {
   add(coll, item) {
     const row = { ...item, id: uid(PREFIX[coll]) }
-    commit({ ...state, [coll]: [...state[coll], row] })
+    record({ ...state, [coll]: [...state[coll], row] }, 'added', coll, `Added ${NOUN[coll]} ${nameOf(coll, row, state)}`)
     return row
   },
   addMany(coll, items) {
-    commit({ ...state, [coll]: [...state[coll], ...items.map((it) => ({ ...it, id: uid(PREFIX[coll]) }))] })
+    if (!items.length) return
+    const rows = items.map((it) => ({ ...it, id: uid(PREFIX[coll]) }))
+    record({ ...state, [coll]: [...state[coll], ...rows] }, 'imported', coll, `Imported ${plural(rows.length, NOUN[coll])}`)
   },
   update(coll, id, patch) {
-    commit({ ...state, [coll]: state[coll].map((r) => (r.id === id ? { ...r, ...patch } : r)) })
+    const before = state[coll].find((r) => r.id === id)
+    if (!before || Object.keys(patch).every((k) => patch[k] === before[k])) return
+    const after = { ...before, ...patch }
+    const name = nameOf(coll, after, state)
+    const field = ['status', 'role'].find((k) => before[k] !== after[k])
+    const text = field ? `${name}: ${field} changed from ${before[field]} to ${after[field]}` : `Updated ${NOUN[coll]} ${name}`
+    record({ ...state, [coll]: state[coll].map((r) => (r.id === id ? after : r)) }, 'updated', coll, text)
   },
   /** Removes a record and everything that depends on it (project → sites → samples → measurements). */
   remove(coll, id) {
+    const row = state[coll].find((r) => r.id === id)
+    if (!row) return
     let { projects, sites, samples, measurements, users } = state
     const dropSamples = (ids) => {
       samples = samples.filter((s) => !ids.has(s.id))
@@ -152,16 +200,43 @@ export const db = {
     else if (coll === 'samples') dropSamples(new Set([id]))
     else if (coll === 'measurements') measurements = measurements.filter((m) => m.id !== id)
     else if (coll === 'users') users = users.filter((u) => u.id !== id)
-    commit({ ...state, projects, sites, samples, measurements, users })
+    const lost = [
+      [state.sites.length - sites.length, 'site', 'sites'],
+      [state.samples.length - samples.length, 'sample', 'samples'],
+      [state.measurements.length - measurements.length, 'result', 'measurements'],
+    ]
+      .filter(([n, , c]) => n > 0 && c !== coll)
+      .map(([n, word]) => plural(n, word))
+    record(
+      { ...state, projects, sites, samples, measurements, users },
+      'deleted',
+      coll,
+      `Deleted ${NOUN[coll]} ${nameOf(coll, row, state)}${lost.length ? ` with ${lost.join(', ')}` : ''}`,
+    )
   },
   setReferences(medium, values) {
-    commit({ ...state, references: { ...state.references, [medium]: { ...state.references[medium], values } } })
+    record(
+      { ...state, references: { ...state.references, [medium]: { ...state.references[medium], values } } },
+      'updated',
+      'references',
+      `Updated ${MEDIUM_LABEL[medium].toLowerCase()} reference values`,
+    )
   },
   resetReferences(medium) {
-    commit({ ...state, references: { ...state.references, [medium]: structuredClone(DEFAULT_REFERENCES[medium]) } })
+    record(
+      { ...state, references: { ...state.references, [medium]: structuredClone(DEFAULT_REFERENCES[medium]) } },
+      'updated',
+      'references',
+      `Reset ${MEDIUM_LABEL[medium].toLowerCase()} reference values to the defaults`,
+    )
   },
-  restoreSample: () => commit(seed()),
-  clear: () => commit(empty()),
+  markAlertsRead(ids) {
+    const read = new Set(state.readAlerts)
+    if (ids.every((id) => read.has(id))) return
+    commit({ ...state, readAlerts: [...new Set([...state.readAlerts, ...ids])] })
+  },
+  restoreSample: () => record(seed(), 'restored', 'data', 'Restored the sample dataset'),
+  clear: () => record(empty(), 'deleted', 'data', 'Cleared all data'),
 }
 
 // ---------- selectors ----------

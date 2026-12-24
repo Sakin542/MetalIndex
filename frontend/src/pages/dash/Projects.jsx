@@ -3,13 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { FolderKanban, Plus, Pencil, Trash2 } from 'lucide-react'
 import { useDB, db } from '../../data/store.js'
 import { PROJECT_STATUS } from '../../data/reference.js'
+import { useSearchQuery } from '../../hooks/useSearchQuery.js'
 import { PANEL, INPUT, BTN, BTN_GHOST, ICON_BTN, TH, TD, STATUS_TONE, Badge, PageHeader, Modal, Field, SearchBox, Empty, SampleDataNote, today, confirmDelete } from '../../components/dashboard/ui.jsx'
 
 export default function Projects() {
   const d = useDB()
   const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState('')
   const [status, setStatus] = useState('All')
+  const [q, setQ] = useSearchQuery(() => setStatus('All'))
   const [editing, setEditing] = useState(params.get('new') ? {} : null)
 
   const counts = useMemo(() => {

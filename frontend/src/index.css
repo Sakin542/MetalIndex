@@ -219,10 +219,6 @@
   to { transform: translateX(110%); }
 }
 
-@keyframes draw {
-  from { stroke-dashoffset: 400; }
-  to { stroke-dashoffset: 0; }
-}
 
 html { scroll-behavior: smooth; }
 
@@ -242,11 +238,6 @@ body {
 .reveal.is-visible {
   opacity: 1;
   transform: none;
-}
-
-.draw-line {
-  stroke-dasharray: 400;
-  animation: draw 2.4s ease-out forwards;
 }
 
 .flame-origin { transform-origin: 50% 90%; transform-box: fill-box; }

@@ -19,14 +19,21 @@ import {
   FileText,
   Leaf,
   Info,
+  History,
+  BellRing,
+  CheckCircle2,
 } from 'lucide-react'
 import { GroupedBars, LineTrend, Legend } from '../components/dashboard/Charts.jsx'
 import SiteMap, { MapLegend } from '../components/dashboard/SiteMap.jsx'
-import { Badge, STATUS_TONE } from '../components/dashboard/ui.jsx'
+import { Badge, Empty, STATUS_TONE } from '../components/dashboard/ui.jsx'
 import { useDB, enrich, concBySample } from '../data/store.js'
 import { waterIndices, solidIndices, classifyHPI, classifyHEI, classifyNPI, classifyPLI, classifyDC, classifyIgeo, ratioColor, fmt } from '../data/reference.js'
 import { siteLevels, levelPoints } from './dash/Gis.jsx'
-import { CONCENTRATIONS, TREND, INSIGHTS } from '../data/demo.js'
+import { withRatios, ratioByMetal, monthlyRatios, buildInsights } from '../data/insights.js'
+import { useAlerts } from '../hooks/useAlerts.js'
+import ActivityList from '../components/dashboard/ActivityList.jsx'
+import AlertList from '../components/dashboard/AlertList.jsx'
+import CountUp from '../components/dashboard/CountUp.jsx'
 import heroArt from '../assets/dashboard/d-hero.jpg'
 import robot from '../assets/dashboard/d-robot.png'
 import quickArt from '../assets/dashboard/d-quick.png'
@@ -40,11 +47,12 @@ const STAT_TONE = {
   orange: 'bg-linear-to-br from-[#ffb547] to-[#f2702f]',
 }
 
+// Colours checked for colour-blind separation and 3:1 contrast on white.
 const MEDIA = [
   { key: 'water', label: 'Water', color: '#2f8fc9' },
-  { key: 'soil', label: 'Soil', color: '#f5a623' },
-  { key: 'sediment', label: 'Sediment', color: '#2e8b57' },
+  { key: 'solid', label: 'Soil & sediment', color: '#c46a14' },
 ]
+const TREND_COLOR = { Pb: '#1a68c0', Cd: '#c46a14', As: '#0b9a8a' }
 
 const INSIGHT_ICON = { trend: TrendingUp, link: Link2, pin: MapPin }
 
@@ -65,14 +73,13 @@ const MAP_LEGEND = [
 
 const mean = (v) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null)
 
-function PanelHead({ icon: Icon, title, sub, action, to, tag }) {
+function PanelHead({ icon: Icon, title, sub, action, to }) {
   return (
     <div className="flex items-center justify-between gap-3 px-5 pt-4">
       <h2 className="flex flex-wrap items-center gap-2 font-display text-[16px] font-semibold text-ink">
         <Icon className="h-5 w-5 text-ink/80" aria-hidden="true" />
         {title}
         {sub && <span className="font-sans text-[12px] font-normal text-ink/55">{sub}</span>}
-        {tag && <span className="rounded-full bg-[#fdf1de] px-2 py-0.5 font-sans text-[10px] font-bold text-[#9a5b22]">{tag}</span>}
       </h2>
       {action && (
         <Link to={to} className="group inline-flex shrink-0 items-center gap-1 text-[12px] font-semibold text-[#0b7a86] hover:text-leaf-700">
@@ -83,14 +90,25 @@ function PanelHead({ icon: Icon, title, sub, action, to, tag }) {
   )
 }
 
+const NoResults = () => (
+  <Empty icon={FlaskConical} title="No results yet">
+    <Link to="/dashboard/lab-data" className="font-semibold text-leaf-700 hover:underline">
+      Add laboratory results
+    </Link>{' '}
+    to see this chart.
+  </Empty>
+)
+
 export default function Dashboard() {
   const d = useDB()
   const { user } = useOutletContext()
   const navigate = useNavigate()
+  const alerts = useAlerts()
   const firstName = user.name.split(/\s+/)[0]
 
   const live = useMemo(() => {
     const rows = enrich(d)
+    const ratios = withRatios(rows, d.references)
     const per = concBySample(rows)
     const water = per.filter((s) => s.medium === 'water').map((s) => waterIndices(s.conc, d.references.water.values)).filter(Boolean)
     const solid = per.filter((s) => s.medium === 'solid').map((s) => solidIndices(s.conc, d.references.solid.values)).filter(Boolean)
@@ -107,6 +125,9 @@ export default function Dashboard() {
     for (const s of d.samples) samplesPerProject[siteProject[s.siteId]] = (samplesPerProject[siteProject[s.siteId]] || 0) + 1
     const active = d.projects.filter((p) => p.status === 'In Progress' || p.status === 'Under Review').length
     return {
+      byMetal: ratioByMetal(ratios),
+      trend: monthlyRatios(ratios, Object.keys(TREND_COLOR)),
+      insights: buildInsights(rows, ratios),
       indices,
       samplesPerProject,
       stats: [
@@ -154,7 +175,9 @@ export default function Dashboard() {
                     </span>
                     <div className="min-w-0">
                       <p className="text-[12.5px] leading-tight text-ink/70">{label}</p>
-                      <p className="font-display text-[22px] font-bold leading-tight text-ink">{value}</p>
+                      <p className="font-display text-[22px] font-bold leading-tight text-ink">
+                        <CountUp value={value} />
+                      </p>
                     </div>
                   </div>
                   <p className="mt-2 text-center text-[11px] text-[#0b7a86]">{note}</p>
@@ -168,12 +191,16 @@ export default function Dashboard() {
       {/* row 2 */}
       <div className="grid gap-5 xl:grid-cols-12">
         <section className={`${PANEL} xl:col-span-5`}>
-          <PanelHead icon={BarChart3} title="Heavy Metal Concentration" sub="(Latest Data)" tag="Preview" action="View Details" to="/dashboard/analysis" />
+          <PanelHead icon={BarChart3} title="Heavy Metal Levels" sub="Mean ÷ reference value" action="View Details" to="/dashboard/analysis" />
           <div className="flex justify-end px-5 pt-2">
-            <Legend items={MEDIA} />
+            {live.byMetal.length > 0 && <Legend items={MEDIA} reference />}
           </div>
           <div className="h-56 px-3 pb-3">
-            <GroupedBars data={CONCENTRATIONS} series={MEDIA} />
+            {live.byMetal.length ? (
+              <GroupedBars data={live.byMetal} series={MEDIA} label="Mean concentration divided by the reference value, by metal" />
+            ) : (
+              <NoResults />
+            )}
           </div>
         </section>
 
@@ -250,47 +277,79 @@ export default function Dashboard() {
         </section>
 
         <section className={`${PANEL} xl:col-span-4`}>
-          <PanelHead icon={LineChart} title="Trends & Insights" tag="Preview" action="View Report" to="/dashboard/reports" />
-          <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-3">
-            <p className="text-[12px] text-ink/70">Average Heavy Metal Concentration Trend (mg/L)</p>
-            <Legend items={TREND.series.map((s) => ({ label: s.key, color: s.color }))} />
+          <PanelHead icon={LineChart} title="Trends" sub="Mean ÷ reference value" action="View Analysis" to="/dashboard/analysis" />
+          <div className="px-5 pt-3">
+            <Legend items={live.trend.series.map((s) => ({ label: s.key, color: TREND_COLOR[s.key] }))} reference={live.trend.months.length > 0} />
           </div>
-          <div className="h-52 px-3 pb-3">
-            <LineTrend months={TREND.months} series={TREND.series} />
+          <div className="h-52 px-3 pb-1">
+            {live.trend.months.length ? (
+              <LineTrend
+                months={live.trend.months}
+                series={live.trend.series.map((s) => ({ ...s, color: TREND_COLOR[s.key] }))}
+                label="Monthly mean concentration divided by the reference value"
+              />
+            ) : (
+              <NoResults />
+            )}
           </div>
+          <p className="px-5 pb-4 text-[11.5px] text-ink/55">By collection month. Different sites may be sampled each month.</p>
         </section>
 
         <section className={`${PANEL} lg:col-span-2 xl:col-span-4`}>
-          <div className="flex items-center gap-2 px-5 pt-4">
-            <BrainCircuit className="h-5 w-5 text-ink/80" aria-hidden="true" />
-            <h2 className="font-display text-[16px] font-semibold text-ink">AI Insights</h2>
-            <span className="rounded-full bg-[#e3f0fb] px-2 py-0.5 text-[10px] font-bold text-[#1d6fa8]">BETA</span>
-            <span className="rounded-full bg-[#fdf1de] px-2 py-0.5 text-[10px] font-bold text-[#9a5b22]">Preview</span>
+          <PanelHead icon={BrainCircuit} title="Data Insights" />
+          {live.insights ? (
+            <>
+              <div className="m-4 flex items-center gap-4 rounded-xl bg-[#eef6f6] p-4">
+                <img src={robot} alt="" aria-hidden="true" className="h-16 w-16 shrink-0 animate-float" />
+                <div>
+                  <p className="text-[13px] leading-snug text-ink">{live.insights.headline}</p>
+                  <Link
+                    to="/dashboard/analysis"
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#0b6a75] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#0b7a86]"
+                  >
+                    View Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
+              </div>
+              <ul className="px-4 pb-2">
+                {live.insights.items.map(({ icon, text }) => {
+                  const Icon = INSIGHT_ICON[icon]
+                  return (
+                    <li key={icon} className="flex items-center gap-3 border-t border-ink/6 px-1 py-2.5 text-[12.5px] text-ink/80">
+                      <Icon className="h-4 w-4 shrink-0 text-ink/60" aria-hidden="true" />
+                      {text}
+                    </li>
+                  )
+                })}
+              </ul>
+              <p className="px-5 pb-4 text-[11.5px] text-ink/55">Calculated from your results. A researcher should review them.</p>
+            </>
+          ) : (
+            <NoResults />
+          )}
+        </section>
+      </div>
+
+      {/* row 4: live alerts and activity */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <section className={PANEL}>
+          <PanelHead icon={BellRing} title="Needs Attention" sub={alerts.length > 5 ? `Top 5 of ${alerts.length}` : ''} />
+          <div className="px-1 pb-2 pt-2">
+            {alerts.length ? <AlertList alerts={alerts.slice(0, 5)} /> : <Empty icon={CheckCircle2} title="Nothing needs attention" />}
           </div>
-          <div className="m-4 flex items-center gap-4 rounded-xl bg-[#eef6f6] p-4">
-            <img src={robot} alt="" aria-hidden="true" className="h-16 w-16 shrink-0 animate-float" />
-            <div>
-              <p className="text-[13px] leading-snug text-ink">{INSIGHTS.headline}</p>
-              <Link
-                to="/dashboard/analysis"
-                className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#0b6a75] px-3.5 py-1.5 text-[12px] font-semibold text-white transition hover:bg-[#0b7a86]"
-              >
-                View Details <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
+        </section>
+
+        <section className={PANEL}>
+          <PanelHead icon={History} title="Recent Activity" action="View All" to="/dashboard/activity" />
+          <div className="pb-2 pt-2">
+            {d.activity.length ? (
+              <ActivityList entries={d.activity.slice(0, 5)} />
+            ) : (
+              <Empty icon={History} title="No activity yet">
+                Changes to projects, sites, samples and results appear here as they happen.
+              </Empty>
+            )}
           </div>
-          <ul className="px-4 pb-2">
-            {INSIGHTS.items.map(({ icon, text }) => {
-              const Icon = INSIGHT_ICON[icon]
-              return (
-                <li key={text} className="flex items-center gap-3 border-t border-ink/6 px-1 py-2.5 text-[12.5px] text-ink/80">
-                  <Icon className="h-4 w-4 shrink-0 text-ink/60" aria-hidden="true" />
-                  {text}
-                </li>
-              )
-            })}
-          </ul>
-          <p className="px-5 pb-4 text-[10.5px] text-ink/45">AI insights connect to the analytics service later; findings should be reviewed by a researcher.</p>
         </section>
       </div>
 

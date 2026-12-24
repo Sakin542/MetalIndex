@@ -14,6 +14,7 @@ import Gis from './pages/dash/Gis.jsx'
 import Indices from './pages/dash/Indices.jsx'
 import Reports from './pages/dash/Reports.jsx'
 import UsersPage from './pages/dash/UsersPage.jsx'
+import ActivityPage from './pages/dash/ActivityPage.jsx'
 import Settings from './pages/dash/Settings.jsx'
 
 export default function App() {
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="gis" element={<Gis />} />
         <Route path="indices" element={<Indices />} />
         <Route path="reports" element={<Reports />} />
+        <Route path="activity" element={<ActivityPage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="settings" element={<Settings />} />
         <Route path="*" element={<Navigate to="/dashboard" replace />} />

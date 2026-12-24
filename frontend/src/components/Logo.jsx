@@ -26,7 +26,8 @@ export function LogoMark({ className = 'h-12 w-12' }) {
   )
 }
 
-export default function Logo({ light = false, compact = false }) {
+/** tight: only the mark below 480px, for top bars that also hold controls. */
+export default function Logo({ light = false, compact = false, tight = false }) {
   // "Index" gradient echoes the mark: leaf green → teal → water blue (brighter on dark backgrounds).
   const gradient = light
     ? 'bg-[linear-gradient(90deg,#9fe3ff,#8fd05f,#9fe3ff,#8fd05f)]'
@@ -42,7 +43,7 @@ export default function Logo({ light = false, compact = false }) {
         <LogoMark className={`relative transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-105 ${compact ? 'h-10 w-10' : 'h-9 w-9 sm:h-12 sm:w-12'}`} />
       </span>
 
-      <span className="leading-none">
+      <span className={`leading-none ${tight ? 'max-[480px]:hidden' : ''}`}>
         <span className={`relative block font-display font-bold tracking-[-0.02em] ${compact ? 'text-[23px]' : 'text-[22px] sm:text-[30px]'}`}>
           <span className={light ? 'text-white' : 'text-ink'}>Metal</span>
           <span

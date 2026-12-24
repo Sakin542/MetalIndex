@@ -103,7 +103,7 @@ flowchart TB
 | Step | Scope | Status |
 | :---: | --- | :---: |
 | 01 | Project foundation, repository, documentation | **Done** |
-| 02 | React + Vite + Tailwind frontend: home page, dashboard, GIS map, indices, reports (demo data) | **Done** |
+| 02 | React + Vite + Tailwind frontend: home page, dashboard, GIS map, indices, reports (sample dataset, saved in the browser) | **Done** |
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](backend/docs/database/README.md)) | **Done** |
@@ -116,6 +116,7 @@ What works today:
 
 - Register, verify your email, log in, log out, reset a forgotten password and edit your profile, all against the real API.
 - Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
+- A live dashboard: charts and insights calculated from the stored results, alerts for samples above a reference value, an activity log, search across projects, sites and samples (`Ctrl` + `K`), server status, and instant updates between open tabs. Research data is still saved in the browser until the API modules are built, so other people do not see it yet.
 - Protected dashboard routes; reference data (12 metals, 19 standards) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
 - 204 automated backend tests on the Docker MySQL test database (202 on SQLite).
@@ -2008,7 +2009,7 @@ MetalIndex/
 │   │   ├── pages/                Home, AuthPage (login, register, reset, verify), dashboard pages
 │   │   ├── lib/api.js            Axios client: cookies, XSRF, 419 retry, 401 handling
 │   │   ├── auth.js               Authentication state backed by /api/v1/auth
-│   │   └── data/                 Demo data, reference values, countries
+│   │   └── data/                 Browser store, alerts and insights, reference values, countries
 │   ├── vite.config.js            Dev proxy for /api and /sanctum
 │   └── package.json
 │

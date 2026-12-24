@@ -3,13 +3,14 @@ import { useSearchParams } from 'react-router-dom'
 import { TestTube, Plus, Pencil, Trash2 } from 'lucide-react'
 import { useDB, db, indexBy } from '../../data/store.js'
 import { SAMPLE_TYPES, SAMPLE_STATUS } from '../../data/reference.js'
+import { useSearchQuery } from '../../hooks/useSearchQuery.js'
 import { PANEL, INPUT, BTN, BTN_GHOST, ICON_BTN, TH, TD, STATUS_TONE, Badge, PageHeader, Modal, Field, SearchBox, Empty, SampleDataNote, today, confirmDelete } from '../../components/dashboard/ui.jsx'
 
 export default function Samples() {
   const d = useDB()
   const [params, setParams] = useSearchParams()
-  const [q, setQ] = useState('')
   const [status, setStatus] = useState('All')
+  const [q, setQ] = useSearchQuery(() => setStatus('All'))
   const [editing, setEditing] = useState(params.get('new') && d.sites.length ? {} : null)
   const sites = indexBy(d.sites)
   const projects = indexBy(d.projects)
