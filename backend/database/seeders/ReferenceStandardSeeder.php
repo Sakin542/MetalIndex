@@ -150,11 +150,11 @@ class ReferenceStandardSeeder extends Seeder
                 'issuing_authority' => 'Canadian Council of Ministers of the Environment',
                 'country' => 'CA',
                 'standard_type' => StandardType::SoilQuality,
-                'description' => 'Amounts in farm soil that protect people, crops and animals.',
+                'description' => 'Amounts in farm soil that protect people, crops and animals. The lead value is provisional, and lower where people also take in lead from other sources.',
                 'reference_document' => 'Canadian Soil Quality Guidelines for the Protection of Environmental and Human Health, agricultural land use (1997 to 2025, one sheet for each metal). https://ccme.ca/en/summary-table',
                 'publication_year' => null,
                 'medium' => EnvironmentalMedium::Soil, 'unit' => 'mg/kg', 'basis' => 'Agricultural land use, dry weight',
-                'values' => ['As' => 12, 'Cd' => 1.4, 'Cr' => [64, 'Total chromium'], 'Cu' => 63, 'Pb' => [70, 'Provisional; 61 where lead also comes from other sources'], 'Hg' => [6.6, 'Inorganic mercury'], 'Ni' => 45, 'Zn' => 250],
+                'values' => ['As' => 12, 'Cd' => 1.4, 'Cr' => [64, 'Total chromium'], 'Cu' => 63, 'Pb' => [70, '61 with other lead sources'], 'Hg' => [6.6, 'Inorganic mercury'], 'Ni' => 45, 'Zn' => 250],
             ],
         ];
     }

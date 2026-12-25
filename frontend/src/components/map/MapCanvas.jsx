@@ -42,14 +42,8 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
   const el = useRef(null)
   const map = useRef(null)
   const latest = useRef({})
-  // The data licences require these credits. OpenStreetMap's rules allow folding them away after
-  // five seconds or once the map is used, as long as they can be opened again.
-  const [credits, setCredits] = useState(true)
-  useEffect(() => {
-    setCredits(true)
-    const timer = setTimeout(() => setCredits(false), 5000)
-    return () => clearTimeout(timer)
-  }, [base])
+  // The data licences require these credits, so the button that opens them must stay.
+  const [credits, setCredits] = useState(false)
   latest.current = { tool, pin, panelOpen, onPoint, onTiles, onLocated }
 
   useEffect(() => {

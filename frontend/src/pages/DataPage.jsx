@@ -59,28 +59,28 @@ function Cell({ limits, unit }) {
 function LimitsTable({ metals, standards, unit }) {
   return (
     <div className={`overflow-x-auto ${BOX}`} role="region" aria-labelledby="data-title" tabIndex={0}>
-      <table className="w-full text-left text-[13px] text-ink/85">
+      <table className="w-full table-fixed text-left text-[13px] text-ink/85">
         <thead className="border-b border-ink/10 bg-mint text-[12.5px] text-ink">
-          <tr>
-            <th scope="col" className="sticky left-0 bg-mint px-3 py-3 align-top font-semibold sm:px-5">Metal</th>
+          <tr className="h-24 sm:h-20">
+            <th scope="col" className="sticky left-0 w-[8.5rem] bg-mint px-3 py-3 align-top font-semibold sm:w-40 sm:px-4">Metal</th>
             {standards.map((s) => (
-              <th key={s.id} scope="col" className={`min-w-[8.5rem] px-3 py-3 align-top font-semibold sm:px-4 ${s.country === 'BD' ? 'bg-leaf-600 text-white' : ''}`}>
+              <th key={s.id} scope="col" className={`w-[8.5rem] px-3 py-3 align-top font-semibold sm:w-40 sm:px-4 ${s.country === 'BD' ? 'bg-leaf-600 text-white' : ''}`}>
                 {place(s)}
-                <span className={`block text-[11px] font-normal leading-snug ${s.country === 'BD' ? 'text-white' : 'text-ink/70'}`}>{s.name.split(': ').at(-1)}</span>
+                <span className={`block text-[11px] font-normal leading-snug ${s.country === 'BD' ? 'text-white' : 'text-ink/70'}`}>{s.name.split(': ').at(-1).replace(/ \(.*\)$/, '')}</span>
               </th>
             ))}
           </tr>
         </thead>
         <tbody className="divide-y divide-ink/8">
           {metals.map((m) => (
-            <tr key={m.id}>
-              <th scope="row" className="sticky left-0 bg-[#fdfef5] px-3 py-2.5 font-semibold text-ink sm:px-5">
+            <tr key={m.id} className="h-24 sm:h-20">
+              <th scope="row" className="sticky left-0 bg-[#fdfef5] px-3 py-1.5 font-semibold text-ink sm:px-4">
                 <span className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-leaf-600 font-display text-[15px] text-white">{m.symbol}</span> {m.name}
                 </span>
               </th>
               {standards.map((s) => (
-                <td key={s.id} className={`px-3 py-2.5 sm:px-4 ${s.country === 'BD' ? 'bg-mint/60' : ''}`}><Cell limits={s.limits.filter((l) => l.heavy_metal_id === m.id)} unit={unit} /></td>
+                <td key={s.id} className={`px-3 py-1.5 sm:px-4 ${s.country === 'BD' ? 'bg-mint/60' : ''}`}><Cell limits={s.limits.filter((l) => l.heavy_metal_id === m.id)} unit={unit} /></td>
               ))}
             </tr>
           ))}
@@ -133,7 +133,7 @@ function Surveys() {
       <h2 id="surveys-title" className={HEADING}>What surveys found in Bangladesh</h2>
       <ul className="mt-4 grid gap-4 md:grid-cols-3">
         {SURVEYS.map((s) => (
-          <li key={s.title} className={`flex flex-col p-5 ${BOX}`}>
+          <li key={s.title} className={`flex min-h-[21.5rem] lg:min-h-[19rem] flex-col p-5 ${BOX}`}>
             <h3 className="text-[13.5px] font-semibold text-ink">{s.title}</h3>
             <p className="mt-2 font-display text-[34px] font-bold leading-none text-leaf-700">{s.figure}</p>
             <p className="mt-2 flex-1 text-[13px] leading-relaxed text-ink/80">{s.text}</p>
@@ -151,7 +151,7 @@ function StandardCard({ standard: s }) {
   const url = s.reference_document?.match(/https?:\/\/\S+/)?.[0]
   const source = url ? s.reference_document.replace(url, '').trim() : s.reference_document
   return (
-    <li className={`flex flex-col p-5 ${BOX}`}>
+    <li className={`flex min-h-[21.5rem] lg:min-h-[19rem] flex-col p-5 ${BOX}`}>
       <h4 className="font-display text-[17px] font-semibold leading-tight text-ink">{s.name}</h4>
       <p className="mt-1.5 text-[12px] font-semibold text-leaf-700">{facts.join(' · ')}</p>
       {s.description && <p className="mt-2 flex-1 text-[13px] leading-relaxed text-ink/80">{s.description}</p>}

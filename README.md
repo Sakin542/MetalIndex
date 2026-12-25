@@ -2883,8 +2883,8 @@ flowchart TB
 
 # Map Data
 
-The map page uses open data and free online services. Their credits show when the map
-opens and then fold into the ⓘ button; the licences require them, so keep that button.
+The map page uses open data and free online services. Their credits open with the
+ⓘ button on the map; the licences require them, so keep that button.
 
 | Data | Source | Licence |
 |---|---|---|
