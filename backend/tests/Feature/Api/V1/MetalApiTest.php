@@ -68,6 +68,7 @@ class MetalApiTest extends TestCase
             ->assertJsonPath('data.id', $limit->heavy_metal_id)
             ->assertJsonCount(1, 'data.standard_limits')
             ->assertJsonPath('data.standard_limits.0.standard.id', $limit->standard_id)
+            ->assertJsonPath('data.standard_limits.0.standard.standard_type', $limit->standard->standard_type->value)
             ->assertJsonPath('data.standard_limits.0.unit', 'mg/L');
     }
 

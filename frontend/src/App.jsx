@@ -1,6 +1,8 @@
+import { lazy, Suspense } from 'react'
 import { Routes, Route, Navigate } from 'react-router-dom'
 import MainLayout from './layouts/MainLayout.jsx'
 import Home from './pages/Home.jsx'
+import DataPage from './pages/DataPage.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import DashboardLayout from './layouts/DashboardLayout.jsx'
@@ -16,11 +18,16 @@ import ProfilePage from './pages/dash/ProfilePage.jsx'
 import SecurityPage from './pages/dash/SecurityPage.jsx'
 import AccessDenied from './pages/dash/AccessDenied.jsx'
 
+// Loaded on demand: the map library and its borders are large.
+const MapPage = lazy(() => import('./pages/MapPage.jsx'))
+
 export default function App() {
   return (
     <Routes>
       <Route element={<MainLayout />}>
         <Route index element={<Home />} />
+        <Route path="map" element={<Suspense fallback={<p className="grid min-h-[70vh] place-items-center text-sm text-ink/70" role="status">Loading the map…</p>}><MapPage /></Suspense>} />
+        <Route path="data" element={<DataPage />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="forgot-password" element={<AuthPage mode="forgot" />} />

@@ -153,7 +153,7 @@ export default function Hero() {
               Get Started
             </Link>
             <a
-              href="#projects"
+              href="#how-it-works"
               className="group inline-flex w-full items-center justify-center gap-3 whitespace-nowrap rounded-full border-2 border-leaf-600 bg-white/80 px-8 py-3 font-display text-lg font-semibold text-ink backdrop-blur transition hover:-translate-y-0.5 hover:bg-white sm:w-auto"
             >
               <span className="relative grid h-5 w-5 place-items-center">

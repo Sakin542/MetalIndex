@@ -7,9 +7,9 @@ import leafRight from '../assets/mockup/footer-leaf-r.png'
 
 // Every link points at a real homepage section or page.
 const EXPLORE = [
-  ['Projects', '/#projects'],
-  ['Map', '/#map'],
-  ['Data', '/#data'],
+  ['How it works', '/#how-it-works'],
+  ['Map', '/map'],
+  ['Data', '/data'],
   ['Analysis', '/#analysis'],
   ['Reports', '/#reports'],
   ['About', '/#about'],
@@ -18,7 +18,7 @@ const EXPLORE = [
 const CAPABILITIES = [
   ['Heavy metal monitoring', '/#analysis'],
   ['Pollution indices', '/#data'],
-  ['GIS & spatial analysis', '/#map'],
+  ['GIS & spatial analysis', '/map'],
   ['Statistics & AI/ML', '/#analysis'],
   ['QA/QC & validation', '/#analysis'],
   ['Scientific reporting', '/#reports'],
