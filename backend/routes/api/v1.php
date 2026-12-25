@@ -12,6 +12,13 @@ use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MetalController;
 use App\Http\Controllers\Api\V1\ModuleNotAvailableController;
+use App\Http\Controllers\Api\V1\Organization\DepartmentController;
+use App\Http\Controllers\Api\V1\Organization\MemberController;
+use App\Http\Controllers\Api\V1\Organization\MyOrganizationController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationInvitationController;
+use App\Http\Controllers\Api\V1\Organization\OrganizationSettingController;
+use App\Http\Controllers\Api\V1\Organization\TeamController;
 use App\Http\Controllers\Api\V1\StandardController;
 use Illuminate\Support\Facades\Route;
 
@@ -26,6 +33,7 @@ use Illuminate\Support\Facades\Route;
 |   verified       email verified       (otherwise 403)
 |   can:x.y        permission           (otherwise 403), see App\Support\Access\PermissionCatalogue
 |   can:x,user     policy on that user  (otherwise 403), see App\Policies\UserPolicy
+|   {organization}  must be one the user belongs to (otherwise 404), see OrganizationAccess::bind()
 |   throttle:...   rate limiters defined in AppServiceProvider (429)
 |
 */
@@ -87,6 +95,14 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::delete('devices', [AccountController::class, 'endOtherDevices'])->name('devices.destroy-others');
         Route::delete('devices/{device}', [AccountController::class, 'endDevice'])
             ->where('device', '[a-f0-9]{64}')->name('devices.destroy');
+
+        // Organizations the user belongs to; {organization} routes are further below.
+        Route::middleware('verified')->group(function () {
+            Route::get('organizations', [MyOrganizationController::class, 'index'])->name('organizations.index');
+            Route::put('organizations/current', [MyOrganizationController::class, 'switch'])->name('organizations.switch');
+            Route::post('invitations/join', [InvitationController::class, 'join'])
+                ->middleware('throttle:invitations')->name('invitations.join');
+        });
 
         Route::get('role-requests', [RoleRequestController::class, 'mine'])->name('role-requests.index');
         Route::post('role-requests', [RoleRequestController::class, 'store'])
@@ -157,6 +173,88 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
     });
 });
 
+// Organizations -------------------------------------------------------------
+// {organization} answers 404 to everybody without access; records below it are looked
+// up inside it. can:x,organization asks App\Policies\OrganizationPolicy.
+Route::get('organizations/{organization}/logo', [OrganizationController::class, 'logo'])
+    ->withoutMiddleware('throttle:api')
+    ->middleware(['auth:sanctum', 'throttle:photos', 'active', 'verified', 'can:view,organization'])
+    ->whereNumber('organization')->name('organizations.logo');
+
+Route::middleware(['auth:sanctum', 'active', 'verified'])->prefix('organizations')->name('organizations.')->group(function () {
+    Route::controller(OrganizationController::class)->group(function () {
+        Route::get('/', 'index')->middleware('can:organizations.view')->name('index');
+        Route::post('/', 'store')->middleware('can:organizations.create')->name('store');
+    });
+
+    Route::prefix('{organization}')->whereNumber(['organization', 'member', 'invitation', 'department', 'team'])->scopeBindings()->group(function () {
+        Route::controller(OrganizationController::class)->group(function () {
+            Route::get('/', 'show')->middleware('can:view,organization')->name('show');
+            Route::put('/', 'update')->middleware('can:update,organization')->name('update');
+            Route::get('overview', 'overview')->middleware('can:view,organization')->name('overview');
+            Route::get('roles', 'roles')->middleware('can:view,organization')->name('roles');
+            Route::get('activity', 'activity')->middleware('can:supervise,organization')->name('activity');
+            Route::post('logo', 'uploadLogo')->middleware('can:update,organization')->name('logo.update');
+            Route::delete('logo', 'deleteLogo')->middleware('can:update,organization')->name('logo.destroy');
+            Route::post('leave', 'leave')->middleware('can:leave,organization')->name('leave');
+            Route::post('archive', 'archive')->middleware(['can:archive,organization', 'throttle:sensitive'])->name('archive');
+            Route::post('transfer-ownership', 'transferOwnership')->middleware(['can:transfer,organization', 'throttle:sensitive'])->name('transfer');
+            // Platform administrators only
+            Route::post('suspend', 'suspend')->middleware('can:suspend,organization')->name('suspend');
+            Route::post('restore', 'restore')->middleware('can:restore,organization')->name('restore');
+            Route::post('owner', 'assignOwner')->middleware(['can:assignOwner,organization', 'throttle:invitations'])->name('owner');
+        });
+
+        Route::controller(OrganizationSettingController::class)->prefix('settings')->name('settings.')->group(function () {
+            Route::get('/', 'show')->middleware('can:viewSettings,organization')->name('show');
+            Route::put('/', 'update')->middleware('can:manageSettings,organization')->name('update');
+        });
+
+        Route::controller(MemberController::class)->prefix('members')->name('members.')->group(function () {
+            Route::get('/', 'index')->middleware('can:viewMembers,organization')->name('index');
+            Route::get('{member}', 'show')->middleware('can:viewMembers,organization')->name('show');
+            Route::delete('{member}', 'destroy')->middleware('can:remove,member')->name('destroy');
+            Route::put('{member}/role', 'changeRole')->middleware(['can:update,member', 'throttle:sensitive'])->name('role');
+            Route::put('{member}/department', 'moveDepartment')->middleware('can:update,member')->name('department');
+            Route::post('{member}/suspend', 'suspend')->middleware('can:update,member')->name('suspend');
+            Route::post('{member}/reactivate', 'reactivate')->middleware('can:update,member')->name('reactivate');
+        });
+
+        Route::controller(OrganizationInvitationController::class)->prefix('invitations')->name('invitations.')->group(function () {
+            Route::get('/', 'index')->middleware('can:supervise,organization')->name('index');
+            Route::middleware('can:inviteMembers,organization')->group(function () {
+                Route::post('/', 'store')->middleware('throttle:invitations')->name('store');
+                Route::post('{invitation}/resend', 'resend')->middleware('throttle:invitations')->name('resend');
+                Route::post('{invitation}/cancel', 'cancel')->name('cancel');
+            });
+        });
+
+        Route::controller(DepartmentController::class)->prefix('departments')->name('departments.')->group(function () {
+            Route::get('/', 'index')->middleware('can:view,organization')->name('index');
+            Route::get('{department}', 'show')->middleware('can:view,organization')->name('show');
+            Route::middleware('can:manageDepartments,organization')->group(function () {
+                Route::post('/', 'store')->name('store');
+                Route::put('{department}', 'update')->name('update');
+                Route::post('{department}/archive', 'archive')->name('archive');
+                Route::post('{department}/restore', 'restore')->name('restore');
+            });
+        });
+
+        Route::controller(TeamController::class)->prefix('teams')->name('teams.')->group(function () {
+            Route::get('/', 'index')->middleware('can:view,organization')->name('index');
+            Route::post('/', 'store')->middleware('can:createTeams,organization')->name('store');
+            Route::get('{team}', 'show')->middleware('can:view,organization')->name('show');
+            Route::put('{team}', 'update')->middleware('can:update,team')->name('update');
+            Route::post('{team}/archive', 'archive')->middleware('can:archive,team')->name('archive');
+            Route::post('{team}/restore', 'restore')->middleware('can:archive,team')->name('restore');
+            Route::get('{team}/members', 'members')->middleware('can:viewMembers,organization')->name('members.index');
+            Route::post('{team}/members', 'addMember')->middleware('can:update,team')->name('members.store');
+            Route::delete('{team}/members/{member}', 'removeMember')->middleware('can:removeMember,team,member')->name('members.destroy');
+            Route::put('{team}/leader', 'changeLeader')->middleware('can:update,team')->name('leader');
+        });
+    });
+});
+
 // Research modules -----------------------------------------------------------
 // Already protected (guests 401, unverified 403); implemented in later steps.
 Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
@@ -169,7 +267,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
 /*
 | Reserved for later steps:
 |
-|   organizations/      Organization management
 |   pollution-indices/  Pollution index engine
 |
 | Unknown paths under /api/v1 return a JSON 404 from the exception renderer.

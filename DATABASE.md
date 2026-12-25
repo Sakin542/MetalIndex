@@ -1,6 +1,6 @@
 # MetalIndex Database
 
-The relational foundation of MetalIndex: the 31 tables of STEP 05 and the 3 access tables of STEP 06, on **MySQL 8.4** (InnoDB,
+The relational foundation of MetalIndex: the 31 tables of STEP 05, the 3 access tables of STEP 06 and the 5 organization tables of STEP 07, on **MySQL 8.4** (InnoDB,
 `utf8mb4_unicode_ci`), managed with Laravel migrations and Eloquent models.
 
 | | |
@@ -34,7 +34,7 @@ The schema is normalised to third normal form and grouped into eight areas:
 | Area | Tables |
 |---|---|
 | Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories` |
-| Organizations and projects | `organizations`, `projects`, `project_user` |
+| Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `projects`, `project_user` |
 | Sampling | `sampling_sites`, `samples`, `sample_transfers` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
@@ -66,7 +66,16 @@ Split into four views for readability. `||--o{` = one to many, `}o--o{` = many t
 
 ```mermaid
 erDiagram
-    ORGANIZATIONS ||--o{ USERS : "employs (organization_id)"
+    ORGANIZATIONS ||--o{ USERS : "last worked in (organization_id)"
+    ORGANIZATIONS ||--o{ ORGANIZATION_MEMBERS : has
+    USERS ||--o{ ORGANIZATION_MEMBERS : "belongs to"
+    ORGANIZATIONS ||--o{ DEPARTMENTS : has
+    ORGANIZATIONS ||--o{ TEAMS : has
+    ORGANIZATIONS ||--o{ ORGANIZATION_SETTINGS : has
+    DEPARTMENTS |o--o{ ORGANIZATION_MEMBERS : "main department"
+    DEPARTMENTS |o--o{ TEAMS : contains
+    TEAMS ||--o{ TEAM_MEMBERS : has
+    ORGANIZATION_MEMBERS ||--o{ TEAM_MEMBERS : joins
     ORGANIZATIONS ||--o{ PROJECTS : owns
     ORGANIZATIONS ||--o{ LABORATORIES : operates
     USERS }o--o{ ROLES : role_user
@@ -92,8 +101,36 @@ erDiagram
         string slug UK "module.action"
         string module
     }
+    ORGANIZATION_MEMBERS {
+        bigint id PK
+        bigint organization_id FK "unique with user_id"
+        bigint user_id FK
+        bigint department_id FK "nullable"
+        string role "owner, admin, department_head, member"
+        string status "active, suspended, left, removed"
+    }
+    DEPARTMENTS {
+        bigint id PK
+        string code "unique per organization"
+        bigint head_user_id FK "nullable"
+    }
+    TEAMS {
+        bigint id PK
+        bigint department_id FK "nullable"
+        string research_focus
+    }
+    TEAM_MEMBERS {
+        bigint team_id FK "unique with member"
+        bigint organization_member_id FK
+        string role "leader, member"
+    }
+    ORGANIZATION_SETTINGS {
+        bigint organization_id FK "unique with key"
+        string key
+    }
     ORGANIZATIONS {
         bigint id PK
+        string code UK
         string slug UK
         string organization_type
         char country
@@ -272,7 +309,11 @@ section 8.
 | User | users | yes | | organization, roles, projects, managedProjects, measurements (as analyst), researchNotes, activityLogs, attachments, notifications |
 | Role | roles | | | users, permissions |
 | Permission | permissions | | | roles |
-| Organization | organizations | yes | | users, projects, laboratories, activityLogs |
+| Organization | organizations | yes | | members, departments, teams, settings, invitations, projects, laboratories, activityLogs |
+| OrganizationMember | organization_members | | kept after leaving | organization, user, department, teams |
+| Department | departments | | archived, not deleted | organization, head, members, teams |
+| Team | teams | | archived, not deleted | organization, department, members (team_members), leaders |
+| OrganizationSetting | organization_settings | | | organization |
 | Project | projects | yes | | organization, manager, members, samplingSites, samples, reports, datasets, analyses, researchNotes, citations, attachments |
 | SamplingSite | sampling_sites | yes | | project, creator, samples, indexResults |
 | Sample | samples | yes | | project, samplingSite, collector, measurements, qaqcRecords, transfers, indexResults |
@@ -314,14 +355,19 @@ truth and carry column comments.
 
 | Table | Purpose | Notable columns and constraints |
 |---|---|---|
-| users | Accounts | `email` unique; `organization_id` → organizations (verified membership); `affiliation` (self-reported, from registration); `country` CHAR(2) nullable; `profile_photo_path`, `research_field`, `orcid`; `pending_email` until a new address is confirmed; status reason, end date, time and administrator; soft deletes |
+| users | Accounts | `email` unique; `organization_id` → organizations (the one last worked in; memberships are in `organization_members`); `affiliation` (self-reported, from registration); `country` CHAR(2) nullable; `profile_photo_path`, `research_field`, `orcid`; `pending_email` until a new address is confirmed; status reason, end date, time and administrator; soft deletes |
 | roles | Roles | `slug` unique. Five roles are in use; the STEP 05 roles `super_admin` and `reviewer` stay in the table but are no longer assigned or shown |
 | permissions | Abilities | `slug` unique (`module.action`); `module` indexed |
-| user_invitations | Invitations | hash of the token only; one open invitation per email (unique `open_email`) |
+| user_invitations | Invitations | hash of the token only; one open invitation per email and scope (unique `open_email`, `open_scope`; scope = organization, or 0 for the platform); `organization_id`, `organization_role`, `department_id` for organizations |
 | role_requests | Requests for a higher role | one open request per user |
 | login_histories | Sign-in attempts | deleted after 12 months (`AUTH_LOGIN_HISTORY_MONTHS`) |
 | role_user, permission_role | Pivots | unique (role, user) / (permission, role); cascade with their parents |
-| organizations | Organizations | `slug` unique; `organization_type`; `status`; soft deletes |
+| organizations | Organizations | `code` and `slug` unique; `organization_type`; `status` (active, suspended, archived); `logo_path`; soft deletes |
+| organization_members | Memberships | unique (`organization_id`, `user_id`); `role`; `status`; `joined_at`, `ended_at` |
+| departments | Departments | unique (`organization_id`, `code`); `head_user_id` → users; `status` |
+| teams | Research teams | `department_id` nullable; `research_focus`; `status` |
+| team_members | People in teams | unique (`team_id`, `organization_member_id`); `role` leader or member |
+| organization_settings | Settings | unique (`organization_id`, `key`); only values that were changed are stored |
 | projects | Projects | unique (`organization_id`, `project_code`); `project_manager_id` → users; soft deletes |
 | project_user | Team | unique (`project_id`, `user_id`); `member_role`, `joined_at` |
 | laboratories | Laboratories | unique (`organization_id`, `laboratory_code`); accreditation fields; soft deletes |
@@ -365,7 +411,10 @@ truth and carry column comments.
 
 | Parent | Child | Cardinality | FK | Notes |
 |---|---|---|---|---|
-| Organization | User | 1 to many | users.organization_id | optional |
+| Organization | User | many to many | organization_members | role and status on the membership |
+| Organization | User | 1 to many | users.organization_id | optional; the organization last worked in |
+| Organization | Department, Team | 1 to many | organization_id | |
+| Team | OrganizationMember | many to many | team_members | |
 | Organization | Project, Laboratory | 1 to many | organization_id | |
 | User | Role | many to many | role_user | one platform role per user since STEP 06, enforced by the application |
 | Role | Permission | many to many | permission_role | |
@@ -480,6 +529,11 @@ STEP 06 adds 6 migrations (`2026_12_25_000001` to `000006`). They only add colum
 give every existing user exactly one of the five roles (see [ACCESS.md](ACCESS.md) and
 [Upgrading from STEP 05](BACKEND.md#upgrading-from-step-05)). Rolling back `000006` does not restore
 the previous roles; they are recorded in the activity log.
+
+STEP 07 adds 7 migrations (`2026_12_25_000007` to `000013`): organization codes and logos, the 5
+organization tables, organization invitations, and the conversion of `users.organization_id` into
+memberships with the role Member. No Owner is guessed (see
+[ORGANIZATIONS.md](ORGANIZATIONS.md#11-upgrading-from-step-06)).
 
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 

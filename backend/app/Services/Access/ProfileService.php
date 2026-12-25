@@ -6,11 +6,11 @@ use App\Exceptions\ApiException;
 use App\Models\User;
 use App\Notifications\Auth\EmailChangedNotification;
 use App\Notifications\Auth\VerifyNewEmailNotification;
+use App\Support\PrivateImages;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Throwable;
 
@@ -20,9 +20,6 @@ use Throwable;
  */
 class ProfileService
 {
-    /** Private disk: photos are only served through the API, after a permission check. */
-    public const DISK = 'local';
-
     private const FOLDER = 'profile-photos';
 
     private const INVALID_LINK = 'This confirmation link is not valid any more. Please request the email change again.';
@@ -31,14 +28,7 @@ class ProfileService
 
     public function storePhoto(User $user, UploadedFile $photo): User
     {
-        // store() makes up a random name and takes the extension from the content.
-        $path = $photo->store(self::FOLDER, self::DISK);
-
-        if ($path === false) {
-            throw new ApiException('The photo could not be saved. Please try again.', 500);
-        }
-
-        $this->replacePhoto($user, $path);
+        $this->replacePhoto($user, PrivateImages::store($photo, self::FOLDER));
 
         return $user;
     }
@@ -118,9 +108,6 @@ class ProfileService
     {
         $old = $user->profile_photo_path;
         $user->forceFill(['profile_photo_path' => $path])->save();
-
-        if ($old !== null && preg_match('#^'.self::FOLDER.'/[A-Za-z0-9]+\.[a-z]+$#', $old) === 1) {
-            Storage::disk(self::DISK)->delete($old);
-        }
+        PrivateImages::delete($old, self::FOLDER);
     }
 }

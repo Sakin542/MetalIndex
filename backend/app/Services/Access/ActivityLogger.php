@@ -3,6 +3,7 @@
 namespace App\Services\Access;
 
 use App\Models\ActivityLog;
+use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -19,6 +20,7 @@ class ActivityLogger
      * @param  array<string, mixed>|null  $old
      * @param  array<string, mixed>|null  $new
      * @param  User|null  $actor  Defaults to the signed-in user; none = the system itself.
+     * @param  Organization|null  $organization  Whose own activity list shows the entry.
      */
     public function log(
         string $module,
@@ -29,12 +31,14 @@ class ActivityLogger
         ?array $new = null,
         ?string $reason = null,
         ?User $actor = null,
+        ?Organization $organization = null,
     ): ActivityLog {
         $request = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request();
         $userAgent = $request?->userAgent();
 
         return ActivityLog::query()->create([
             'user_id' => $actor?->getKey() ?? Auth::id(),
+            'organization_id' => $organization?->getKey(),
             'module' => $module,
             'action' => $action,
             'description' => $description,

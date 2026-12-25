@@ -67,7 +67,7 @@ export default function Indices() {
         <section className={PANEL}>
           <h2 className="px-5 pt-4 font-display text-[16px] font-semibold text-ink">Water quality indices by sample</h2>
           <div className="overflow-x-auto p-2">
-            <table className="w-full min-w-190">
+            <table className="dash-table min-w-190">
               <thead>
                 <tr className="border-b border-ink/8">
                   <th className={TH}>Sample</th>
@@ -107,7 +107,7 @@ export default function Indices() {
           <section className={PANEL}>
             <h2 className="px-5 pt-4 font-display text-[16px] font-semibold text-ink">Contamination by sample</h2>
             <div className="overflow-x-auto p-2">
-              <table className="w-full min-w-170">
+              <table className="dash-table min-w-170">
                 <thead>
                   <tr className="border-b border-ink/8">
                     <th className={TH}>Sample</th>
@@ -145,7 +145,7 @@ export default function Indices() {
           <section className={PANEL}>
             <h2 className="px-5 pt-4 font-display text-[16px] font-semibold text-ink">By metal (mean of all samples)</h2>
             <div className="overflow-x-auto p-2">
-              <table className="w-full min-w-170">
+              <table className="dash-table min-w-170">
                 <thead>
                   <tr className="border-b border-ink/8">
                     <th className={TH}>Metal</th>

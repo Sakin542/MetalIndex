@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { X, Search } from 'lucide-react'
 
 // Shared building blocks for the dashboard pages.
 
-export const PANEL = 'rounded-2xl border border-ink/8 bg-white shadow-[0_6px_20px_-14px_rgba(15,52,69,0.35)]'
+export const PANEL = 'rounded-xl border border-ink/12 bg-white'
 export const INPUT =
   'w-full rounded-lg border border-ink/15 bg-white px-3 py-2 text-[13px] text-ink outline-none transition placeholder:text-ink/40 focus:border-leaf-500 focus:ring-4 focus:ring-leaf-500/15 disabled:bg-ink/4'
 export const BTN =
@@ -46,18 +47,55 @@ export function Badge({ tone = 'gray', children }) {
 
 export function PageHeader({ icon: Icon, title, desc, children }) {
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-linear-to-br from-leaf-500 to-[#0b7a86] text-white shadow-md">
-          <Icon className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <div>
-          <h1 className="font-display text-[24px] font-bold leading-tight text-ink">{title}</h1>
-          {desc && <p className="text-[13px] text-ink/65">{desc}</p>}
-        </div>
+    <div className="flex flex-col gap-3 border-b border-ink/12 pb-4 md:flex-row md:items-end md:justify-between">
+      <div className="min-w-0">
+        <h1 className="flex items-center gap-2.5 font-display text-[24px] font-semibold leading-tight text-ink sm:text-[28px]">
+          <Icon className="h-6 w-6 shrink-0 text-leaf-600" aria-hidden="true" />
+          <span className="min-w-0 wrap-anywhere">{title}</span>
+        </h1>
+        {desc && <p className="mt-1 max-w-[70ch] text-[13.5px] text-ink/70">{desc}</p>}
       </div>
-      {children && <div className="flex flex-wrap gap-2 print:hidden">{children}</div>}
+      {children && <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end print:hidden">{children}</div>}
     </div>
+  )
+}
+
+/**
+ * Table that becomes a list of cards on phones: every cell carries the name of
+ * its column (see .dash-cards in index.css). The roles keep it a table for
+ * screen readers when CSS changes its display.
+ */
+export function DataTable({ className = '', children }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const heads = [...ref.current.querySelectorAll('thead tr:first-child > *')].map((th) => th.textContent.trim())
+    ref.current.querySelectorAll('thead, tbody').forEach((el) => el.setAttribute('role', 'rowgroup'))
+    ref.current.querySelectorAll('tr').forEach((el) => el.setAttribute('role', 'row'))
+    ref.current.querySelectorAll('thead th').forEach((el) => el.setAttribute('role', 'columnheader'))
+    ref.current.querySelectorAll('tbody tr').forEach((row) =>
+      [...row.children].forEach((cell, i) => {
+        cell.setAttribute('role', cell.tagName === 'TH' ? 'rowheader' : 'cell')
+        if (cell.colSpan === 1 && heads[i]) cell.dataset.label = heads[i]
+      }),
+    )
+  })
+  return <table ref={ref} role="table" className={`dash-table dash-cards ${className}`}>{children}</table>
+}
+
+/** Numbers side by side in one box. items: { icon, label, value, note, to } */
+export function StatRow({ items }) {
+  return (
+    <ul className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ink/12 bg-ink/12 ${items.length === 3 ? 'max-sm:[&>li:last-child]:col-span-2 sm:grid-cols-3' : 'lg:grid-cols-4'}`}>
+      {items.map(({ icon: Icon, label, value, note, to }) => (
+        <li key={label} className="bg-white">
+          <Link to={to} className="block h-full px-4 py-3.5 transition-colors hover:bg-mint focus-visible:-outline-offset-2 sm:px-5">
+            <span className="flex items-center gap-1.5 text-[13px] text-ink/70"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> {label}</span>
+            <span className="mt-1 block font-display text-[30px] font-semibold leading-none tabular-nums text-ink">{value ?? '…'}</span>
+            {note && <span className="mt-1.5 block text-[12px] text-ink/65">{note}</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -112,7 +150,7 @@ export function Modal({ title, onClose, children, footer, wide = false }) {
           </button>
         </div>
         <div className="px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-ink/8 px-5 py-3.5">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-end gap-2 border-t border-ink/8 px-5 py-3.5">{footer}</div>}
       </div>
     </div>
   )
@@ -143,9 +181,7 @@ export function SearchBox({ value, onChange, placeholder = 'Search…' }) {
 export function Empty({ icon: Icon, title, children }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <span className="grid h-12 w-12 place-items-center rounded-full bg-mint text-leaf-700">
-        <Icon className="h-6 w-6" aria-hidden="true" />
-      </span>
+      <Icon className="h-7 w-7 text-ink/40" aria-hidden="true" />
       <p className="mt-3 font-display text-[16px] font-semibold text-ink">{title}</p>
       {children && <div className="mt-1 max-w-sm text-[13px] text-ink/60">{children}</div>}
     </div>

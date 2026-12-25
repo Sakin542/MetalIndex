@@ -19,7 +19,7 @@ import {
   MailCheck,
   ShieldAlert,
 } from 'lucide-react'
-import { acceptInvitation, forgotPassword, login, lookupInvitation, register, resendVerification, resetPassword, useAuth, verifyEmail } from '../auth.js'
+import { acceptInvitation, forgotPassword, joinOrganization, login, logout, lookupInvitation, register, resendVerification, resetPassword, useAuth, verifyEmail } from '../auth.js'
 import { apiError } from '../lib/api.js'
 import { passwordProblem } from '../lib/password.js'
 import { useCountries } from '../data/countries.js'
@@ -122,10 +122,11 @@ function GroupTitle({ n, children }) {
   )
 }
 
-function SubmitButton({ children, loading }) {
+function SubmitButton({ children, loading, type = 'submit', onClick }) {
   return (
     <button
-      type="submit"
+      type={type}
+      onClick={onClick}
       disabled={loading}
       aria-busy={loading}
       className="shine group mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-leaf-600 to-leaf-700 py-3 font-display text-[15px] sm:mt-6 sm:text-base font-semibold text-white shadow-lg shadow-leaf-700/30 transition hover:-translate-y-0.5 hover:shadow-xl disabled:cursor-wait disabled:opacity-80 disabled:hover:translate-y-0"
@@ -337,10 +338,11 @@ function RegisterForm() {
   )
 }
 
-function LoginForm() {
+/** onDone: stay on this page after the login, e.g. to accept an invitation. */
+function LoginForm({ email = '', onDone }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const [values, setValues] = useState({ email: '', password: '', remember: false })
+  const [values, setValues] = useState({ email, password: '', remember: false })
   const [failure, setFailure] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
@@ -371,7 +373,8 @@ function LoginForm() {
         setBusy(true)
         try {
           await login({ ...values, email: values.email.trim() })
-          navigate(location.state?.from || '/dashboard', { replace: true })
+          if (onDone) onDone()
+          else navigate(location.state?.from || '/dashboard', { replace: true })
         } catch (err) {
           const { message, status } = apiError(err)
           // Credentials errors stay generic: never hint which field was wrong.
@@ -607,6 +610,53 @@ function VerifyEmailPanel() {
   )
 }
 
+/** For people who already have an account: log in here if needed, then join. The token never leaves this page. */
+function JoinOrganization({ token, invitation }) {
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [failure, setFailure] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { email, organization, role_label: role } = invitation
+  const other = user && user.email.toLowerCase() !== email.toLowerCase()
+
+  const run = async (action) => {
+    setBusy(true)
+    setFailure('')
+    try {
+      await action()
+    } catch (err) {
+      setFailure(apiError(err).message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <div className="mt-5 space-y-4">
+      <p className="rounded-xl bg-mint/70 px-3.5 py-2.5 text-[13px] text-ink/75">
+        <strong className="break-all text-ink">{email}</strong> is invited to <strong className="text-ink">{organization}</strong> as <strong className="text-ink">{role}</strong>.
+      </p>
+      <Alert>{failure}</Alert>
+      {!user && (
+        <>
+          <p className="text-[13px] text-ink-soft">You have a MetalIndex account. Log in to accept.</p>
+          <LoginForm email={email} onDone={() => {}} />
+        </>
+      )}
+      {other && (
+        <>
+          <p className="text-[13px] text-ink-soft">This invitation was sent to another email address. You are logged in as <strong className="break-all text-ink">{user.email}</strong>.</p>
+          <SubmitButton type="button" loading={busy} onClick={() => run(logout)}>Log out and use the other account</SubmitButton>
+        </>
+      )}
+      {user && !other && (
+        <SubmitButton type="button" loading={busy} onClick={() => run(async () => navigate(`/dashboard/organizations/${await joinOrganization(token)}`, { replace: true }))}>
+          {`Join ${organization}`}
+        </SubmitButton>
+      )}
+    </div>
+  )
+}
+
 function AcceptInvitationForm() {
   // The token sits in the #fragment, which browsers never send to a server.
   // Read it once, then remove it from the address bar and history.
@@ -644,6 +694,8 @@ function AcceptInvitationForm() {
       </p>
     )
   }
+
+  if (invitation.organization && invitation.has_account) return <JoinOrganization token={token} invitation={invitation} />
 
   const bind = (k) => ({
     id: k,
@@ -684,7 +736,7 @@ function AcceptInvitationForm() {
     >
       <Alert>{failure}</Alert>
       <p className="rounded-xl bg-mint/70 px-3.5 py-2.5 text-[12.5px] text-ink/75">
-        <strong className="break-all text-ink">{invitation.email}</strong> joins as <strong className="text-ink">{invitation.role_label}</strong>.
+        <strong className="break-all text-ink">{invitation.email}</strong> joins {invitation.organization && <><strong className="text-ink">{invitation.organization}</strong> </>}as <strong className="text-ink">{invitation.role_label}</strong>.
       </p>
       <Field id="name" label="Full Name" icon={User} error={errors.name}>
         <input type="text" autoComplete="name" className={inputClass(errors.name)} {...bind('name')} />
@@ -716,7 +768,7 @@ const COPY = {
   register: ['Create your account', 'Join MetalIndex and start analyzing heavy-metal pollution data.'],
   forgot: ['Forgot your password?', "Enter your account's email address and we'll send you a link to choose a new password."],
   reset: ['Choose a new password', 'Your new password replaces the old one and signs out your other sessions.'],
-  invite: ['Accept your invitation', 'Choose a password and complete your profile to join MetalIndex.'],
+  invite: ['Accept your invitation', 'One more step and you can start working.'],
   verify: ['Email verification', 'Confirming the email address of your MetalIndex account.'],
 }
 

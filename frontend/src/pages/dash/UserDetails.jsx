@@ -126,7 +126,7 @@ function Details({ user, me, onChange }) {
 
   return (
     <div className="space-y-5">
-      <section className={`${PANEL} p-5`}>
+      <section className={`${PANEL} p-4 sm:p-5`}>
         <div className="flex flex-wrap items-start gap-4">
           <Avatar name={user.name} photoUrl={user.photo_url} className="h-16 w-16 text-[20px]" />
           <div className="min-w-0 flex-1">

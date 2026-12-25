@@ -157,6 +157,15 @@ Existing users stay active and keep exactly one role: `super_admin` becomes `adm
 becomes `viewer`, users without a role become `viewer`, and of several roles the most powerful one
 is kept. The previous roles are written to the activity log.
 
+### Upgrading from STEP 06
+
+```bash
+php artisan migrate
+```
+
+Existing organization links become memberships; an Administrator then assigns the Owners. See
+[ORGANIZATIONS.md](ORGANIZATIONS.md#11-upgrading-from-step-06).
+
 ### Useful commands
 
 | Command | Purpose |
@@ -192,13 +201,14 @@ key, and `.env.example` in the repository root holds the Docker Compose settings
 | `AUTH_VERIFICATION_EXPIRE` | `60` | Minutes a verification link is valid |
 | `AUTH_PASSWORD_RESET_EXPIRE` | `60` | Minutes a password-reset link is valid |
 | `AUTH_INVITATION_EXPIRE_DAYS` | `7` | Days an invitation link is valid |
+| `ORGANIZATION_INVITATIONS_PER_HOUR` | `30` | Invitations one organization may send per hour |
 | `AUTH_LOGIN_HISTORY_MONTHS` | `12` | Months the login history is kept |
 | `SESSION_DRIVER` | `database` | Server-side sessions in the `sessions` table |
 | `SESSION_LIFETIME` | `120` | Minutes of inactivity before a session expires |
 | `SESSION_SECURE_COOKIE` | `false` | `true` on HTTPS; defaults to `true` when `APP_ENV=production` |
 | `SESSION_HTTP_ONLY` / `SESSION_SAME_SITE` | `true` / `lax` | Cookie flags |
 | `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` | `smtp` / `127.0.0.1` / `1025` | Mailpit. Use `MAIL_MAILER=log` to write mails to `storage/logs` instead |
-| `API_RATE_LIMIT` | `60` | Requests per minute per client (all API routes) |
+| `API_RATE_LIMIT` | `120` | Requests per minute per user, or per IP for guests (all API routes). One page needs up to 5, twice as many with the Vite dev server |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Exact frontend origins, when the API is called cross-origin |
 | `UPLOAD_MAX_KB` | `10240` | Maximum dataset upload size |
 
@@ -243,7 +253,7 @@ Base URL: `/api/v1`
 | GET / DELETE | `/auth/devices` | signed in | Signed-in devices / sign out all others |
 | DELETE | `/auth/devices/{device}` | signed in | Sign out one other device |
 | GET / POST | `/auth/role-requests` | signed in | Own requests and the roles that can be requested / `role`, `reason` |
-| POST | `/auth/invitations/lookup` | public | `token`. Returns the invited email address and role; **410** if the link is not valid |
+| POST | `/auth/invitations/lookup` | public | `token`. Returns the invited email address, role, organization and whether the address has an account (`has_account`); **410** if the link is not valid |
 | POST | `/auth/invitations/accept` | public | `token`, `name`, `password`, `password_confirmation`, `organization`, `department`, `country`. Creates the account and signs in |
 
 Registration example:
@@ -295,6 +305,7 @@ password hash, the remember token or any session data.
 |---|---|---|
 | `GET /health`, `GET /metals`, `GET /standards` | none | |
 | `/auth/*` (signed-in endpoints above) | `auth:sanctum` | 401 |
+| `/organizations/..` | `auth:sanctum` + `verified` + the organization policy | 401 / 403 / 404 |
 | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | `auth:sanctum` + `verified` + the permission in [section 4](#user-and-role-management) | 401 / 403 |
 | `/projects`, `/sampling-sites`, `/samples`, `/laboratories`, `/measurements`, `/analysis`, `/reports` | `auth:sanctum` + `verified` | 401 / 403. Signed-in, verified users get 501 until each module is built |
 | `POST/PUT/PATCH/DELETE /metals` | `auth:sanctum` + `verified` + `can:metals.manage` | 401 / 403 |
@@ -335,7 +346,10 @@ Since STEP 05 a standard is a source document (WHO guidelines, a background-valu
 values are `limits`; limit values are decimal strings exactly as stored. Standards are read-only
 until the Standards Database phase adds management endpoints.
 
-Reserved for later steps: `organizations/`, `pollution-indices/`.
+Reserved for later steps: `pollution-indices/`.
+
+Organizations, members, departments, teams, settings and organization invitations:
+[ORGANIZATIONS.md, section 10](ORGANIZATIONS.md#10-api-reference).
 
 ### User and role management
 
@@ -435,18 +449,20 @@ backend/
 │   ├── Http/
 │   │   ├── Controllers/Api/V1/     Health, Metal, Standard, ModuleNotAvailable
 │   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
+│   │   │   ├── Organization/       Organization, Member, Department, Team, Setting, Invitation, MyOrganization
 │   │   │   └── Auth/               AuthController, AccountController, EmailVerificationController, PasswordResetController
 │   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload, SecurityHeaders, EnsureAccountIsActive
 │   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
 │   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     28 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
+│   ├── Models/                     32 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
 │   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
 │   ├── Policies/UserPolicy.php     What may be done to which account
 │   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, permission gate, strict models
 │   ├── Repositories/               Database queries
 │   ├── Services/Auth/              AuthService, EmailVerificationService, PasswordResetService, SessionService
 │   ├── Services/Access/            Users, invitations, role requests, role permissions, profile
+│   ├── Services/Organizations/     Organizations, members, departments, teams, settings, invitations
 │   └── Support/                    CommonRules, FrontendUrl, Access/ (PermissionCatalogue, Csv, ...)
 ├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php
 ├── database/
@@ -458,6 +474,7 @@ backend/
 └── tests/
     ├── Feature/Auth/               Registration, Login, ProtectedRoutes, EmailVerification, PasswordReset, SessionSecurity
     ├── Feature/Access/             Permissions, users, invitations, role requests, account, logs, first admin, upgrade
+    ├── Feature/Organizations/      Organization roles, members, invitations, departments, teams, settings, migration
     ├── Feature/Api/V1/             Endpoints, errors, CORS, database outage
     ├── Feature/Database/           Transactions, constraints, seeders
     ├── Feature/Infrastructure/     Docker services (opt-in)

@@ -172,6 +172,12 @@ export async function acceptInvitation(values) {
   return updatesUser(api.post('/auth/invitations/accept', values, { skipAuthRedirect: true }))
 }
 
+/** The signed-in user joins the organization of an invitation. Returns its ID. */
+export async function joinOrganization(token) {
+  const { data } = await api.post('/auth/invitations/join', { token })
+  return data.data.organization_id
+}
+
 export async function changePassword(values) {
   const { data } = await api.put('/auth/change-password', values)
   return data

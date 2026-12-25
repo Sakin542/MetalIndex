@@ -61,14 +61,14 @@ export default function Gis() {
         <MapLegend items={RATIO_LEGEND} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-12">
-        <div className={`${PANEL} p-3 xl:col-span-8`}>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <div className={`${PANEL} min-w-0 p-3`}>
           <SiteMap points={points} className="h-[60vh] min-h-90" label={`Map of ${metal} levels at sampling sites`} />
         </div>
-        <div className={`${PANEL} xl:col-span-4`}>
+        <div className={`${PANEL} min-w-0`}>
           <h2 className="px-5 pt-4 font-display text-[16px] font-semibold text-ink">{metal} by site</h2>
           <div className="max-h-[60vh] overflow-auto p-2">
-            <table className="w-full">
+            <table className="dash-table">
               <thead>
                 <tr className="border-b border-ink/8">
                   <th className={TH}>Site</th>

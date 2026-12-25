@@ -31,7 +31,7 @@ from the first field sample to a publication-ready report.
 ![Leaflet](https://img.shields.io/badge/Leaflet_GIS-4A862C?style=for-the-badge&logo=leaflet&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_Analytics-4A862C?style=for-the-badge&logo=python&logoColor=white)
 <br>
-![Tests](https://img.shields.io/badge/backend_tests-204_passing-8FD05F?style=flat-square&labelColor=0F3445)
+![Tests](https://img.shields.io/badge/backend_tests-386_passing-8FD05F?style=flat-square&labelColor=0F3445)
 ![API](https://img.shields.io/badge/API-v1-19A7D6?style=flat-square&labelColor=0F3445)
 ![Status](https://img.shields.io/badge/status-active_development-8FD05F?style=flat-square&labelColor=0F3445)
 ![License](https://img.shields.io/badge/license-MIT-19A7D6?style=flat-square&labelColor=0F3445)
@@ -110,7 +110,8 @@ flowchart TB
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
 | 06 | User and role management: 5 roles, 101 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
-| 07+ | Organizations, projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
+| 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
+| 08+ | Tenant isolation, projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
 
 </div>
 
@@ -120,11 +121,12 @@ What works today:
 - Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
 - Five roles with permissions enforced by the API. Administrators invite, suspend and promote users, edit role permissions and read the activity log.
 - Your own profile with photo and ORCID iD, role requests, login history and signed-in devices.
+- Organizations manage their own members, departments, research teams and settings. A person can belong to several and switch between them.
 - Protected dashboard routes; reference data (12 metals, 15 standards with 130 limits) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
 - A public map page (`/map`): street, satellite and terrain maps, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
 - A public data page (`/data`): limits for drinking water, rivers, farming, soil and sediment from the Bangladesh government, WHO, FAO, India, the USA, the EU, Japan and Canada, results of national surveys, and a link to every source.
-- 307 automated backend tests and 55 frontend tests.
+- 386 automated backend tests and 76 frontend tests.
 
 ---
 
@@ -562,12 +564,14 @@ View Reports
 
 ## 02. Organization Management
 
-* Organizations
-* Departments
-* Research teams
-* Members
-* Permissions
-* Multi-tenant data isolation
+* Organizations with profile, logo and settings
+* Members, invitations by email and 4 organization roles
+* Departments with a head
+* Research teams with a leader
+* Ownership transfer, suspending and archiving
+* Multi-tenant data isolation (planned, STEP 08)
+
+The full guide is in **[ORGANIZATIONS.md](ORGANIZATIONS.md)**.
 
 ---
 
@@ -1592,6 +1596,7 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `POST` | `/auth/invitations/lookup`, `/auth/invitations/accept` | Public, invitation token |
 | `*` | `/auth/profile/photo`, `/auth/email`, `/auth/devices`, `/auth/login-history`, `/auth/role-requests` | Signed in, own account |
 | `*` | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | Signed in, verified, with the matching permission |
+| `*` | `/organizations`, `/organizations/{id}/members`, `/departments`, `/teams`, `/settings`, `/invitations` | Members of the organization, by organization role ([ORGANIZATIONS.md](ORGANIZATIONS.md)) |
 
 </div>
 
@@ -1605,7 +1610,7 @@ These routes already require a signed-in, verified user (guests get `401`, unver
 /api/v1/reports
 ```
 
-Planned next: `/organizations`, `/pollution-indices`.
+Planned next: `/pollution-indices`.
 
 The full endpoint reference, status codes and validation rules are in **[BACKEND.md](BACKEND.md)**.
 
@@ -2011,6 +2016,8 @@ MetalIndex/
 │   │   ├── pages/                Home, MapPage, AuthPage (login, register, reset, verify), dashboard pages
 │   │   ├── components/map/       Parts of the map page
 │   │   ├── components/access/    Shared parts of user and role management
+│   │   ├── components/organization/  Switcher, forms and pickers of organizations
+│   │   ├── pages/org/            Organization pages
 │   │   ├── tests/                Vitest tests
 │   │   ├── lib/api.js            Axios client: cookies, XSRF, 419 retry, 401 handling
 │   │   ├── auth.js               Authentication state backed by /api/v1/auth
@@ -2039,6 +2046,7 @@ MetalIndex/
 ├── LICENSE
 ├── README.md
 ├── ACCESS.md                     Roles, permissions and user management
+├── ORGANIZATIONS.md              Organizations, members, departments and teams
 ├── BACKEND.md                    Full backend guide and API reference
 └── DATABASE.md                   Database schema
 ```
@@ -2227,6 +2235,7 @@ RUN_DOCKER_TESTS=true php artisan test --group=docker
 | Password recovery | Valid, invalid, expired, reused and cross-account tokens |
 | Protected routes | `401` for guests, `403` for unverified users and non-administrators |
 | Access control | Allowed and forbidden actions per role, users, invitations, role requests, suspension, last administrator, CSV safety, upgrade from STEP 05 |
+| Organizations | Allowed and forbidden actions per organization role, two organizations, foreign IDs, invitations, last Owner, ownership transfer, departments, teams, settings, read-only state, migration |
 | API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
 
 </div>
@@ -2239,7 +2248,7 @@ npm test                      # Vitest + Testing Library (jsdom)
 ```
 
 The tests run the real app with a simulated API: protected routes, the menu of each role, access
-removed during a session, confirmation dialogs, the permission matrix and invitation links.
+removed during a session, confirmation dialogs, the permission matrix, invitation links, and the organization pages.
 
 ## Scientific Calculation Tests
 
@@ -2819,8 +2828,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 06 (see [Current Progress](#current-progress)) |
-| Next | STEP 07: Organizations |
+| Completed | STEP 01 to STEP 07 (see [Current Progress](#current-progress)) |
+| Next | STEP 08: Tenant isolation |
 | Development | Active |
 
 </div>

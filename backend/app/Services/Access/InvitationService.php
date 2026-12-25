@@ -5,14 +5,22 @@ namespace App\Services\Access;
 use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Exceptions\ApiException;
+use App\Models\Organization;
+use App\Models\OrganizationMember;
 use App\Models\Role;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Notifications\Access\InvitationNotification;
+use App\Services\Organizations\MembershipService;
+use App\Support\Organizations\OrganizationAccess;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use SensitiveParameter;
 use Throwable;
 
 /**
@@ -25,7 +33,12 @@ class InvitationService
     /** One answer for unknown, used, cancelled and expired links. */
     public const INVALID = 'This invitation link is not valid any more. Ask your administrator to send a new one.';
 
-    public function __construct(private readonly ActivityLogger $activity) {}
+    public const NOT_SENT = 'The invitation was saved, but the email could not be sent. Please resend it in a few minutes.';
+
+    public function __construct(
+        private readonly ActivityLogger $activity,
+        private readonly MembershipService $members,
+    ) {}
 
     /** @return array{invitation: UserInvitation, email_sent: bool} */
     public function invite(User $actor, string $email, UserRole $role): array
@@ -35,25 +48,7 @@ class InvitationService
         [$invitation, $token] = DB::transaction(function () use ($actor, $email, $role) {
             $this->ensureNoAccount($email);
 
-            $open = UserInvitation::query()->where('open_email', $email)->lockForUpdate()->first();
-            if ($open?->status() === 'pending') {
-                throw ValidationException::withMessages([
-                    'email' => ['There is already an open invitation for this email address. Resend or cancel it instead.'],
-                ]);
-            }
-            // Expired: no longer open, so a new invitation may take its place.
-            $open?->forceFill(['open_email' => null])->save();
-
-            $token = Str::random(64);
-            $invitation = UserInvitation::query()->create([
-                'email' => $email,
-                'open_email' => $email,
-                'role_id' => Role::query()->where('slug', $role->value)->valueOrFail('id'),
-                'token_hash' => $this->hash($token),
-                'invited_by' => $actor->getKey(),
-                'expires_at' => $this->expiry(),
-                'last_sent_at' => now(),
-            ]);
+            [$invitation, $token] = $this->issue($actor, $email, $this->expiry(), [], $role);
 
             $this->activity->log(
                 'invitations', 'invitation_sent', "Invited {$email} as {$role->label()}",
@@ -69,29 +64,15 @@ class InvitationService
     /** New link, new expiry date; the old link stops working. */
     public function resend(User $actor, UserInvitation $invitation): bool
     {
-        $token = Str::random(64);
-
-        $invitation = DB::transaction(function () use ($actor, $invitation, $token) {
+        [$invitation, $token] = DB::transaction(function () use ($actor, $invitation) {
             $invitation = $this->lockOpen($invitation);
             $this->ensureMayInviteAs($actor, UserRole::from($invitation->role->slug));
             $this->ensureNoAccount($invitation->email);
-
-            // An expired invitation gave up its place if a newer one exists.
-            if ($invitation->open_email === null) {
-                throw ApiException::conflict('A newer invitation exists for this email address.');
-            }
-
-            $invitation->forceFill([
-                'token_hash' => $this->hash($token),
-                // Whoever resends it takes responsibility for it (see usable()).
-                'invited_by' => $actor->getKey(),
-                'expires_at' => $this->expiry(),
-                'last_sent_at' => now(),
-            ])->save();
+            $token = $this->renew($actor, $invitation, $this->expiry());
 
             $this->activity->log('invitations', 'invitation_resent', "Resent the invitation for {$invitation->email}", $invitation, actor: $actor);
 
-            return $invitation;
+            return [$invitation, $token];
         });
 
         return $this->send($invitation, $token);
@@ -103,7 +84,7 @@ class InvitationService
             $invitation = $this->lockOpen($invitation);
             $this->ensureMayInviteAs($actor, UserRole::from($invitation->role->slug));
 
-            $invitation->forceFill(['cancelled_at' => now(), 'open_email' => null])->save();
+            $this->close($invitation);
             $this->activity->log('invitations', 'invitation_cancelled', "Cancelled the invitation for {$invitation->email}", $invitation, actor: $actor);
 
             return $invitation;
@@ -113,9 +94,13 @@ class InvitationService
     /** The open invitation behind a link, or an error. */
     public function find(string $token): UserInvitation
     {
-        $invitation = UserInvitation::query()->with('role')->where('token_hash', $this->hash($token))->first();
+        return $this->usable($this->byToken($token)->first());
+    }
 
-        return $this->usable($invitation);
+    /** Whether the person must log in to accept instead of creating an account. Only told to the holder of the link. */
+    public function hasAccount(UserInvitation $invitation): bool
+    {
+        return User::query()->where('email', $invitation->email)->exists();
     }
 
     /**
@@ -126,11 +111,7 @@ class InvitationService
      */
     public function accept(string $token, array $attributes): User
     {
-        return DB::transaction(function () use ($token, $attributes) {
-            $invitation = $this->usable(
-                UserInvitation::query()->with('role')->where('token_hash', $this->hash($token))->lockForUpdate()->first(),
-            );
-
+        return $this->accepting($token, function (UserInvitation $invitation) use ($attributes) {
             if (User::withTrashed()->where('email', $invitation->email)->exists()) {
                 throw ApiException::conflict('An account with this email address already exists. Log in instead.');
             }
@@ -143,11 +124,11 @@ class InvitationService
             ])->save();
             $user->setRole(UserRole::from($invitation->role->slug));
 
-            $invitation->forceFill([
-                'accepted_at' => now(),
-                'accepted_user_id' => $user->getKey(),
-                'open_email' => null,
-            ])->save();
+            $this->markAccepted($invitation, $user);
+
+            if ($invitation->organization !== null) {
+                $this->members->join($user, $invitation);
+            }
 
             $this->activity->log(
                 'invitations', 'invitation_accepted', "{$user->name} accepted the invitation as {$invitation->role->name}",
@@ -156,6 +137,151 @@ class InvitationService
 
             return $user;
         });
+    }
+
+    /** An existing account joins the organization. The signed-in address must be the invited one. */
+    public function join(string $token, User $user): OrganizationMember
+    {
+        return $this->accepting($token, function (UserInvitation $invitation) use ($user) {
+            if ($invitation->organization === null) {
+                throw ApiException::conflict('You have an account already. This invitation is for new accounts.');
+            }
+            if (mb_strtolower($user->email) !== $invitation->email) {
+                throw ApiException::forbidden('This invitation was sent to another email address. Log in with the account of that address.');
+            }
+
+            $this->markAccepted($invitation, $user);
+
+            return $this->members->join($user, $invitation);
+        });
+    }
+
+    // Building blocks, also used by OrganizationInvitationService. Call them inside a transaction.
+
+    /**
+     * Stores an invitation with a new token. One open invitation per address and
+     * scope: the platform, or one organization.
+     *
+     * @param  array<string, mixed>  $attributes  organization_id, open_scope, organization_role, department_id
+     * @param  UserRole  $role  Platform role of a new account.
+     * @return array{UserInvitation, string}
+     */
+    public function issue(User $actor, string $email, Carbon $expiresAt, array $attributes = [], UserRole $role = UserRole::Viewer): array
+    {
+        $open = UserInvitation::query()->where('open_email', $email)->where('open_scope', $attributes['open_scope'] ?? 0)->lockForUpdate()->first();
+
+        if ($open?->status() === 'pending') {
+            throw ValidationException::withMessages([
+                'email' => ['There is already an open invitation for this email address. Resend or cancel it instead.'],
+            ]);
+        }
+        // Expired: no longer open, so a new invitation may take its place.
+        $open?->forceFill(['open_email' => null])->save();
+
+        $token = Str::random(64);
+        $invitation = UserInvitation::query()->create([
+            'email' => $email,
+            'open_email' => $email,
+            'role_id' => Role::query()->where('slug', $role->value)->valueOrFail('id'),
+            'token_hash' => $this->hash($token),
+            'invited_by' => $actor->getKey(),
+            'expires_at' => $expiresAt,
+            'last_sent_at' => now(),
+            ...$attributes,
+        ]);
+
+        return [$invitation, $token];
+    }
+
+    /** New token and expiry date for a locked, open invitation. */
+    public function renew(User $actor, UserInvitation $invitation, Carbon $expiresAt): string
+    {
+        // An expired invitation gave up its place if a newer one exists.
+        if ($invitation->open_email === null) {
+            throw ApiException::conflict('A newer invitation exists for this email address.');
+        }
+
+        $token = Str::random(64);
+        $invitation->forceFill([
+            'token_hash' => $this->hash($token),
+            // Whoever resends it takes responsibility for it (see usable()).
+            'invited_by' => $actor->getKey(),
+            'expires_at' => $expiresAt,
+            'last_sent_at' => now(),
+        ])->save();
+
+        return $token;
+    }
+
+    public function close(UserInvitation $invitation): void
+    {
+        $invitation->forceFill(['cancelled_at' => now(), 'open_email' => null])->save();
+    }
+
+    public function lockOpen(UserInvitation $invitation): UserInvitation
+    {
+        $invitation = UserInvitation::query()->with('role')->lockForUpdate()->findOrFail($invitation->getKey());
+
+        if (in_array($invitation->status(), ['accepted', 'cancelled'], true)) {
+            throw ApiException::conflict("This invitation was already {$invitation->status()}.");
+        }
+
+        return $invitation;
+    }
+
+    /** After the transaction. */
+    public function send(UserInvitation $invitation, #[SensitiveParameter] string $token): bool
+    {
+        try {
+            $invitation->load(['role', 'inviter', 'organization']);
+            Notification::route('mail', $invitation->email)->notify(new InvitationNotification($invitation, $token));
+
+            return true;
+        } catch (Throwable $e) {
+            // The invitation is saved; the sender is told to resend it.
+            report($e);
+
+            return false;
+        }
+    }
+
+    // -----------------------------------------------------------------------------
+
+    /**
+     * Runs an acceptance with everything locked, the organization first: the same
+     * order as every other change in an organization, so they cannot block each other.
+     *
+     * @template T
+     *
+     * @param  Closure(UserInvitation): T  $callback
+     * @return T
+     */
+    private function accepting(string $token, Closure $callback): mixed
+    {
+        $organizationId = $this->byToken($token)->toBase()->value('organization_id');
+
+        return DB::transaction(function () use ($token, $organizationId, $callback) {
+            if ($organizationId !== null) {
+                Organization::query()->lockForUpdate()->find($organizationId);
+            }
+
+            return $callback($this->usable($this->byToken($token)->lockForUpdate()->first()));
+        });
+    }
+
+    /** @return Builder<UserInvitation> */
+    private function byToken(string $token): Builder
+    {
+        return UserInvitation::query()->with(['role', 'inviter', 'organization', 'department'])->where('token_hash', $this->hash($token));
+    }
+
+    private function markAccepted(UserInvitation $invitation, User $user): void
+    {
+        $invitation->forceFill([
+            'accepted_at' => now(),
+            'accepted_user_id' => $user->getKey(),
+            'open_email' => null,
+        ])->save();
     }
 
     private function usable(?UserInvitation $invitation): UserInvitation
@@ -172,21 +298,17 @@ class InvitationService
     {
         $sender = $invitation->inviter;
 
-        return $sender !== null
-            && $sender->isActive()
-            && $sender->can('users.invite')
-            && ($invitation->role->slug !== UserRole::Admin->value || $sender->isAdmin());
-    }
-
-    private function lockOpen(UserInvitation $invitation): UserInvitation
-    {
-        $invitation = UserInvitation::query()->with('role')->lockForUpdate()->findOrFail($invitation->getKey());
-
-        if (in_array($invitation->status(), ['accepted', 'cancelled'], true)) {
-            throw ApiException::conflict("This invitation was already {$invitation->status()}.");
+        if ($sender === null || ! $sender->isActive()) {
+            return false;
         }
 
-        return $invitation;
+        if ($invitation->organization_id !== null) {
+            return $invitation->organization !== null
+                && OrganizationAccess::for($sender, $invitation->organization)->mayStillInviteAs($invitation->organization_role);
+        }
+
+        return $sender->can('users.invite')
+            && ($invitation->role->slug !== UserRole::Admin->value || $sender->isAdmin());
     }
 
     private function ensureMayInviteAs(User $actor, UserRole $role): void
@@ -203,26 +325,12 @@ class InvitationService
         }
     }
 
-    private function send(UserInvitation $invitation, string $token): bool
-    {
-        try {
-            Notification::route('mail', $invitation->email)->notify(new InvitationNotification($invitation, $token));
-
-            return true;
-        } catch (Throwable $e) {
-            // The invitation is saved; the administrator is told to resend it.
-            report($e);
-
-            return false;
-        }
-    }
-
     private function hash(string $token): string
     {
         return hash('sha256', $token);
     }
 
-    private function expiry(): \Illuminate\Support\Carbon
+    private function expiry(): Carbon
     {
         return now()->addDays(config('metalindex.auth.invitation_expire_days'));
     }

@@ -69,7 +69,7 @@ export default function SecurityPage() {
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={ShieldCheck} title="Security" desc="Your password, signed-in devices and login history." />
-      <div className="grid items-start gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 xl:grid-cols-2">
         <Section
           icon={Laptop}
           title="Signed-in devices"
@@ -77,15 +77,15 @@ export default function SecurityPage() {
             <button type="button" className={BTN_GHOST} onClick={() => setTarget('all')}><LogOut className="h-4 w-4" aria-hidden="true" /> Sign out all others</button>
           )}
         >
-          <div className="p-5 pt-3">
+          <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
             <Notice ok>{message}</Notice>
-            <p className="mt-1 text-[12.5px] text-ink/60">Devices that have been idle for a while are not listed, but may still remember you. “Sign out all others” includes them.</p>
             <Loadable request={devices}>
               {(rows) => (
-                <ul className="divide-y divide-ink/6">
+                <ul className="divide-y divide-ink/8">
                   {rows.map((d) => (
-                    <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-[13px] text-ink">
-                      <span>
+                    <li key={d.id} className="flex flex-wrap items-center gap-3 py-3 text-[13.5px] text-ink first:pt-0">
+                      <Laptop className="h-5 w-5 shrink-0 text-ink/60" aria-hidden="true" />
+                      <span className="min-w-0 flex-1">
                         <strong>{d.device}</strong> {d.is_current && <Badge tone="green">This device</Badge>}
                         <span className="block text-[12px] text-ink/60">{d.ip_address} · last active {formatDate(d.last_active_at)}</span>
                       </span>
@@ -95,12 +95,13 @@ export default function SecurityPage() {
                 </ul>
               )}
             </Loadable>
+            <p className="mt-auto text-[12.5px] text-ink/65">Devices that have been idle for a while are not listed, but may still remember you. “Sign out all others” includes them.</p>
           </div>
         </Section>
         <Section icon={KeyRound} title="Change password"><PasswordForm onChanged={devices.reload} /></Section>
       </div>
       <Section icon={History} title="Login history">
-        <p className="px-5 pt-1 text-[12.5px] text-ink/60">See a login you do not recognize? Change your password.</p>
+        <p className="px-5 py-3 text-[12.5px] text-ink/60">See a login you do not recognize? Change your password.</p>
         <LoginTable request={history} />
         <Pagination meta={history.meta} onPage={setPage} />
       </Section>

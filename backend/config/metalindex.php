@@ -20,7 +20,7 @@ return [
         'version' => 'v1',
 
         // Requests per minute per client (user id once authenticated, IP before that).
-        'rate_limit' => (int) env('API_RATE_LIMIT', 60),
+        'rate_limit' => (int) env('API_RATE_LIMIT', 120),
 
         // Pagination defaults for list endpoints.
         'per_page' => 15,
@@ -47,6 +47,11 @@ return [
 
         // Months sign-in attempts are kept before model:prune deletes them.
         'login_history_months' => max(1, (int) env('AUTH_LOGIN_HISTORY_MONTHS', 12)),
+    ],
+
+    'organizations' => [
+        // Invitations one organization may send per hour, resending included.
+        'invitations_per_hour' => max(1, (int) env('ORGANIZATION_INVITATIONS_PER_HOUR', 30)),
     ],
 
     'validation' => [

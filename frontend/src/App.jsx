@@ -17,6 +17,18 @@ import ActivityLogPage from './pages/dash/ActivityLogPage.jsx'
 import ProfilePage from './pages/dash/ProfilePage.jsx'
 import SecurityPage from './pages/dash/SecurityPage.jsx'
 import AccessDenied from './pages/dash/AccessDenied.jsx'
+import OrganizationHome from './pages/org/OrganizationHome.jsx'
+import OrganizationsPage from './pages/org/OrganizationsPage.jsx'
+import OrganizationLayout from './pages/org/OrganizationLayout.jsx'
+import OrgOverview from './pages/org/OrgOverview.jsx'
+import OrgMembers from './pages/org/OrgMembers.jsx'
+import OrgInvitations from './pages/org/OrgInvitations.jsx'
+import OrgDepartments from './pages/org/OrgDepartments.jsx'
+import OrgDepartment from './pages/org/OrgDepartment.jsx'
+import OrgTeams from './pages/org/OrgTeams.jsx'
+import OrgTeam from './pages/org/OrgTeam.jsx'
+import OrgSettings from './pages/org/OrgSettings.jsx'
+import OrgRoles from './pages/org/OrgRoles.jsx'
 
 // Loaded on demand: the map library and its borders are large.
 const MapPage = lazy(() => import('./pages/MapPage.jsx'))
@@ -56,6 +68,24 @@ export default function App() {
         </Route>
         <Route element={<RequirePermission any={['activity_logs.view', 'login_history.view']} />}>
           <Route path="activity" element={<ActivityLogPage />} />
+        </Route>
+        {/* any={[]}: only the email address must be verified. Access to one organization is decided by the API. */}
+        <Route element={<RequirePermission any={[]} />}>
+          <Route path="organization" element={<OrganizationHome />} />
+          <Route path="organizations/:orgId" element={<OrganizationLayout />}>
+            <Route index element={<OrgOverview />} />
+            <Route path="members" element={<OrgMembers />} />
+            <Route path="invitations" element={<OrgInvitations />} />
+            <Route path="departments" element={<OrgDepartments />} />
+            <Route path="departments/:id" element={<OrgDepartment />} />
+            <Route path="teams" element={<OrgTeams />} />
+            <Route path="teams/:id" element={<OrgTeam />} />
+            <Route path="settings" element={<OrgSettings />} />
+            <Route path="roles" element={<OrgRoles />} />
+          </Route>
+        </Route>
+        <Route element={<RequirePermission any={['organizations.view']} />}>
+          <Route path="organizations" element={<OrganizationsPage />} />
         </Route>
         <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
         {/* The research pages in pages/dash (projects, samples, ...) are browser-only

@@ -15,12 +15,11 @@ use App\Models\User;
 use App\Models\UserInvitation;
 use App\Repositories\UserRepository;
 use App\Services\Access\ActivityLogger;
-use App\Services\Access\ProfileService;
 use App\Services\Access\UserAccessService;
 use App\Support\Csv;
+use App\Support\PrivateImages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -53,7 +52,7 @@ class UserController extends Controller
             'pending_role_requests' => $user->can('role_requests.review')
                 ? RoleRequest::query()->whereNotNull('open_user_id')->count() : null,
             'open_invitations' => $user->can('users.invite')
-                ? UserInvitation::query()->withStatus('pending')->count() : null,
+                ? UserInvitation::query()->toPlatform()->withStatus('pending')->count() : null,
             'failed_logins_24h' => $user->can('login_history.view')
                 ? LoginHistory::query()->where('successful', false)->where('created_at', '>=', now()->subDay())->count() : null,
         ], 'Summary retrieved successfully');
@@ -132,10 +131,7 @@ class UserController extends Controller
     /** GET /users/{user}/photo */
     public function photo(User $user): StreamedResponse
     {
-        $disk = Storage::disk(ProfileService::DISK);
-        abort_if($user->profile_photo_path === null || ! $disk->exists($user->profile_photo_path), 404);
-
-        return $disk->response($user->profile_photo_path);
+        return PrivateImages::response($user->profile_photo_path);
     }
 
     private function respond(User $user, string $message): JsonResponse

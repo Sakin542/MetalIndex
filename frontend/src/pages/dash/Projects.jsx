@@ -54,7 +54,7 @@ export default function Projects() {
 
         {rows.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-170">
+            <table className="dash-table min-w-240">
               <thead>
                 <tr className="border-b border-ink/8">
                   <th className={TH}>Project</th>

@@ -5,10 +5,30 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api/v1" },
-    { "key": "frontendOrigin", "value": "http://localhost:5173" },
-    { "key": "metalId", "value": "" },
-    { "key": "standardId", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000/api/v1"
+    },
+    {
+      "key": "frontendOrigin",
+      "value": "http://localhost:5173"
+    },
+    {
+      "key": "metalId",
+      "value": ""
+    },
+    {
+      "key": "standardId",
+      "value": ""
+    },
+    {
+      "key": "organizationId",
+      "value": ""
+    },
+    {
+      "key": "memberId",
+      "value": ""
+    }
   ],
   "event": [
     {
@@ -34,36 +54,70 @@
       "item": [
         {
           "name": "Health check",
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/health" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 healthy', () => {",
-            "  pm.response.to.have.status(200);",
-            "  const body = pm.response.json();",
-            "  pm.expect(body.success).to.eql(true);",
-            "  pm.expect(body.data.application).to.eql('MetalIndex');",
-            "  pm.expect(body.data.status).to.eql('healthy');",
-            "  pm.expect(body.data.checks.database.status).to.eql('up');",
-            "});"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 healthy', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(true);",
+                  "  pm.expect(body.data.application).to.eql('MetalIndex');",
+                  "  pm.expect(body.data.status).to.eql('healthy');",
+                  "  pm.expect(body.data.checks.database.status).to.eql('up');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "CORS preflight from the frontend",
           "request": {
             "method": "OPTIONS",
             "header": [
-              { "key": "Origin", "value": "{{frontendOrigin}}" },
-              { "key": "Access-Control-Request-Method", "value": "POST" },
-              { "key": "Access-Control-Request-Headers", "value": "content-type" }
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Access-Control-Request-Method",
+                "value": "POST"
+              },
+              {
+                "key": "Access-Control-Request-Headers",
+                "value": "content-type"
+              }
             ],
             "url": "{{baseUrl}}/metals"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('204 with CORS headers for the frontend origin', () => {",
-            "  pm.response.to.have.status(204);",
-            "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql(pm.collectionVariables.get('frontendOrigin'));",
-            "  pm.expect(pm.response.headers.get('Access-Control-Allow-Credentials')).to.eql('true');",
-            "});"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('204 with CORS headers for the frontend origin', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql(pm.collectionVariables.get('frontendOrigin'));",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Credentials')).to.eql('true');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -72,75 +126,208 @@
       "item": [
         {
           "name": "List metals (paginated, searchable)",
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{baseUrl}}/metals?per_page=5&search=", "host": ["{{baseUrl}}"], "path": ["metals"], "query": [{ "key": "per_page", "value": "5" }, { "key": "search", "value": "" }] } },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 with pagination meta', () => {",
-            "  pm.response.to.have.status(200);",
-            "  const body = pm.response.json();",
-            "  pm.expect(body.data).to.be.an('array');",
-            "  pm.expect(body.meta).to.include.keys('current_page', 'per_page', 'total', 'last_page');",
-            "});"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/metals?per_page=5&search=",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "metals"
+              ],
+              "query": [
+                {
+                  "key": "per_page",
+                  "value": "5"
+                },
+                {
+                  "key": "search",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with pagination meta', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.data).to.be.an('array');",
+                  "  pm.expect(body.meta).to.include.keys('current_page', 'per_page', 'total', 'last_page');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create metal with a standard",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"symbol\": \"Sb\",\n  \"name\": \"Antimony\",\n  \"atomic_number\": 51,\n  \"atomic_weight\": 121.76,\n  \"standards\": [\n    {\n      \"medium\": \"water\",\n      \"reference_type\": \"guideline\",\n      \"authority\": \"WHO\",\n      \"value\": 0.02,\n      \"unit\": \"mg/L\",\n      \"source\": \"WHO Guidelines for Drinking-water Quality\"\n    }\n  ]\n}" },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"Sb\",\n  \"name\": \"Antimony\",\n  \"atomic_number\": 51,\n  \"atomic_weight\": 121.76,\n  \"standards\": [\n    {\n      \"medium\": \"water\",\n      \"reference_type\": \"guideline\",\n      \"authority\": \"WHO\",\n      \"value\": 0.02,\n      \"unit\": \"mg/L\",\n      \"source\": \"WHO Guidelines for Drinking-water Quality\"\n    }\n  ]\n}"
+            },
             "url": "{{baseUrl}}/metals"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('201 created', () => pm.response.to.have.status(201));",
-            "const body = pm.response.json();",
-            "if (body.data) {",
-            "  pm.collectionVariables.set('metalId', body.data.id);",
-            "  pm.collectionVariables.set('standardId', body.data.standards[0].id);",
-            "}"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "if (body.data) {",
+                  "  pm.collectionVariables.set('metalId', body.data.id);",
+                  "  pm.collectionVariables.set('standardId', body.data.standards[0].id);",
+                  "}"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create metal - validation errors (422)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"symbol\": \"Lead1\",\n  \"atomic_number\": 500,\n  \"standards\": [\n    { \"medium\": \"water\", \"reference_type\": \"guideline\", \"authority\": \"WHO\", \"value\": -1, \"unit\": \"mg/kg\", \"effective_date\": \"2999-01-01\" }\n  ]\n}" },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"symbol\": \"Lead1\",\n  \"atomic_number\": 500,\n  \"standards\": [\n    { \"medium\": \"water\", \"reference_type\": \"guideline\", \"authority\": \"WHO\", \"value\": -1, \"unit\": \"mg/kg\", \"effective_date\": \"2999-01-01\" }\n  ]\n}"
+            },
             "url": "{{baseUrl}}/metals"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('422 with field errors', () => {",
-            "  pm.response.to.have.status(422);",
-            "  const body = pm.response.json();",
-            "  pm.expect(body.success).to.eql(false);",
-            "  pm.expect(body.message).to.eql('Validation failed');",
-            "  pm.expect(body.errors).to.include.keys('symbol', 'name', 'atomic_number', 'standards.0.value', 'standards.0.unit');",
-            "});"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 with field errors', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.success).to.eql(false);",
+                  "  pm.expect(body.message).to.eql('Validation failed');",
+                  "  pm.expect(body.errors).to.include.keys('symbol', 'name', 'atomic_number', 'standards.0.value', 'standards.0.unit');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Show metal",
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/metals/{{metalId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200 with standards', () => {",
-            "  pm.response.to.have.status(200);",
-            "  pm.expect(pm.response.json().data.standards).to.be.an('array');",
-            "});"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/metals/{{metalId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with standards', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.standards).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Update metal (partial)",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"atomic_weight\": 121.760\n}" },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"atomic_weight\": 121.760\n}"
+            },
             "url": "{{baseUrl}}/metals/{{metalId}}"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 updated', () => pm.response.to.have.status(200));"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 updated', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Delete metal that still has standards (409)",
-          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/metals/{{metalId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('409 conflict', () => pm.response.to.have.status(409));"] } }]
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/metals/{{metalId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('409 conflict', () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -149,48 +336,541 @@
       "item": [
         {
           "name": "List standards (filtered)",
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": { "raw": "{{baseUrl}}/standards?medium=water&reference_type=guideline", "host": ["{{baseUrl}}"], "path": ["standards"], "query": [{ "key": "medium", "value": "water" }, { "key": "reference_type", "value": "guideline" }, { "key": "metal_id", "value": "", "disabled": true }, { "key": "authority", "value": "WHO", "disabled": true }] } },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('200, only water guidelines', () => {",
-            "  pm.response.to.have.status(200);",
-            "  pm.response.json().data.forEach(s => pm.expect(s.medium).to.eql('water'));",
-            "});"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/standards?medium=water&reference_type=guideline",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "standards"
+              ],
+              "query": [
+                {
+                  "key": "medium",
+                  "value": "water"
+                },
+                {
+                  "key": "reference_type",
+                  "value": "guideline"
+                },
+                {
+                  "key": "metal_id",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "authority",
+                  "value": "WHO",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200, only water guidelines', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.response.json().data.forEach(s => pm.expect(s.medium).to.eql('water'));",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Create standard - unit not valid for medium (422)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"metal_id\": {{metalId}},\n  \"medium\": \"solid\",\n  \"reference_type\": \"background\",\n  \"authority\": \"Example survey\",\n  \"value\": 0.5,\n  \"unit\": \"mg/L\"\n}" },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"metal_id\": {{metalId}},\n  \"medium\": \"solid\",\n  \"reference_type\": \"background\",\n  \"authority\": \"Example survey\",\n  \"value\": 0.5,\n  \"unit\": \"mg/L\"\n}"
+            },
             "url": "{{baseUrl}}/standards"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-            "pm.test('422 on unit', () => {",
-            "  pm.response.to.have.status(422);",
-            "  pm.expect(pm.response.json().errors).to.have.property('unit');",
-            "});"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('422 on unit', () => {",
+                  "  pm.response.to.have.status(422);",
+                  "  pm.expect(pm.response.json().errors).to.have.property('unit');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Update standard value",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"value\": 20,\n  \"unit\": \"ug/L\"\n}" },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"value\": 20,\n  \"unit\": \"ug/L\"\n}"
+            },
             "url": "{{baseUrl}}/standards/{{standardId}}"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 updated', () => pm.response.to.have.status(200));"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 updated', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Delete standard",
-          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/standards/{{standardId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 deleted', () => pm.response.to.have.status(200));"] } }]
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/standards/{{standardId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 deleted', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Delete metal (now allowed)",
-          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/metals/{{metalId}}" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('200 deleted', () => pm.response.to.have.status(200));"] } }]
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/metals/{{metalId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 deleted', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Organizations",
+      "description": "Needs a signed-in, verified session. See ORGANIZATIONS.md.",
+      "item": [
+        {
+          "name": "My organizations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/organizations"
+          }
+        },
+        {
+          "name": "List organizations (platform)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations?owner=missing"
+          }
+        },
+        {
+          "name": "Create organization (platform)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"River Institute\",\n  \"code\": \"RIVER\",\n  \"organization_type\": \"research_institute\",\n  \"country\": \"BD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Assign first Owner (platform)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/owner",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"owner@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Organization",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}"
+          }
+        },
+        {
+          "name": "Overview",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/overview"
+          }
+        },
+        {
+          "name": "Activity",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/activity"
+          }
+        },
+        {
+          "name": "Roles and permissions",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/roles"
+          }
+        },
+        {
+          "name": "Members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/members?status=active"
+          }
+        },
+        {
+          "name": "Change role",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/members/{{memberId}}/role",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"admin\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Invitations",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/invitations"
+          }
+        },
+        {
+          "name": "Invite member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/invitations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"member@example.com\",\n  \"role\": \"member\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Departments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/departments"
+          }
+        },
+        {
+          "name": "Create department",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/departments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Water Chemistry\",\n  \"code\": \"WATER\",\n  \"description\": null,\n  \"head_member_id\": null\n}"
+            }
+          }
+        },
+        {
+          "name": "Teams",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/teams"
+          }
+        },
+        {
+          "name": "Create team",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/teams",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sediment Survey\",\n  \"research_focus\": \"Lead in sediment\",\n  \"leader_member_id\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Settings",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/settings"
+          }
+        },
+        {
+          "name": "Change settings",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/organizations/{{organizationId}}/settings",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"timezone\": \"Asia/Dhaka\",\n  \"language\": \"en\"\n}"
+            }
+          }
         }
       ]
     },
@@ -199,28 +879,107 @@
       "item": [
         {
           "name": "Unknown endpoint (404)",
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/does-not-exist" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 JSON', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().success).to.eql(false); });"] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/does-not-exist"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 JSON', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().success).to.eql(false); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Missing resource (404)",
-          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/metals/999999" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('404 Metal not found', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().message).to.eql('Metal not found.'); });"] } }]
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/metals/999999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 Metal not found', () => { pm.response.to.have.status(404); pm.expect(pm.response.json().message).to.eql('Metal not found.'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Unsupported method (405)",
-          "request": { "method": "DELETE", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{baseUrl}}/health" },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('405', () => pm.response.to.have.status(405));"] } }]
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('405', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Malformed JSON body (400)",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\"symbol\": \"Pb\"," },
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"symbol\": \"Pb\","
+            },
             "url": "{{baseUrl}}/metals"
           },
-          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('400', () => pm.response.to.have.status(400));"] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

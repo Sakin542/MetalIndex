@@ -28,18 +28,22 @@ class InvitationNotification extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        $role = $this->invitation->role->name;
+        $organization = $this->invitation->organization?->name;
+        $place = $organization ?? 'MetalIndex';
+        $role = $this->invitation->organization_role?->label() ?? $this->invitation->role->name;
         $inviter = $this->invitation->inviter->name;
-        $days = config('metalindex.auth.invitation_expire_days');
+        $days = (int) round($this->invitation->last_sent_at->diffInDays($this->invitation->expires_at));
 
         return BrandedEmail::make([
-            'subject' => 'You are invited to MetalIndex',
-            'preheader' => "{$inviter} invited you to join MetalIndex as {$role}.",
+            'subject' => $organization === null ? 'You are invited to MetalIndex' : "Join {$organization} on MetalIndex",
+            'preheader' => "{$inviter} invited you to join {$place} as {$role}.",
             'greeting' => 'Hello!',
-            'title' => 'Join MetalIndex',
-            'intro' => "{$inviter} invited you to MetalIndex, the heavy-metal pollution research platform, with the role {$role}. Create your account to get started.",
+            'title' => "Join {$place}",
+            'intro' => $organization === null
+                ? "{$inviter} invited you to MetalIndex, the heavy-metal pollution research platform, with the role {$role}. Create your account to get started."
+                : "{$inviter} invited you to {$organization} on MetalIndex, the heavy-metal pollution research platform, with the role {$role}. Log in to accept, or create your account if you are new.",
             'button' => ['label' => 'Accept invitation', 'url' => FrontendUrl::to('/accept-invitation').'#token='.$this->token],
-            'notice' => "This link works once and expires in {$days} days.",
+            'notice' => 'This link works once and expires in '.($days === 1 ? '1 day' : "{$days} days").'.',
             'footnote' => "Weren't expecting this? You can safely ignore this email.",
         ]);
     }

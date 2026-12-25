@@ -5,7 +5,7 @@ const success = (data, meta) => ({ status: 200, body: { success: true, message: 
 const failure = (status, message, errors = {}) => ({ status, body: { success: false, message, errors } })
 export const reply = { success, failure }
 
-const page = (rows) => success(rows, { current_page: 1, last_page: 1, per_page: 15, total: rows.length, from: 1, to: rows.length })
+export const page = (rows) => success(rows, { current_page: 1, last_page: 1, per_page: 15, total: rows.length, from: 1, to: rows.length })
 
 export const ADMIN_PERMISSIONS = [
   'users.view', 'users.invite', 'users.update', 'users.export', 'roles.view', 'roles.update', 'role_requests.review', 'activity_logs.view', 'login_history.view',
@@ -15,7 +15,29 @@ export function makeUser(role, permissions = [], extra = {}) {
   return { id: 1, name: 'Rahim Uddin', email: 'rahim@example.test', role, role_label: role, permissions, status: 'active', email_verified: true, ...extra }
 }
 
+const ALL = ['organization.view', 'organization.update', 'organization.archive', 'organization.transfer', 'members.view', 'members.invite', 'members.update', 'members.remove', 'departments.manage', 'teams.manage', 'settings.manage']
+const ORG_PERMISSIONS = {
+  owner: ALL,
+  admin: ALL.filter((p) => !['organization.archive', 'organization.transfer'].includes(p)),
+  member: ['organization.view', 'members.view'],
+}
+
+/** An organization as GET /organizations/{id} returns it; role null = platform administrator. */
+export function makeOrganization(id, name, role) {
+  const manages = ['owner', 'admin'].includes(role)
+  return {
+    id, name, code: `ORG-${id}`, organization_type: 'university', organization_type_label: 'University', description: null, email: null, phone: null, website: null,
+    address: null, city: null, country: 'BD', status: 'active', logo_url: null, has_owner: true, my_role: role, my_role_label: role,
+    permissions: ORG_PERMISSIONS[role] ?? ['organization.view', 'organization.update', 'organization.archive', 'members.view'], can_create_teams: manages, head_of: [],
+    preferences: { timezone: 'UTC', language: 'en', date_format: 'DD/MM/YYYY', number_format: 'comma_dot', water_unit: 'mg/L', soil_sediment_unit: 'mg/kg' },
+  }
+}
+/** The same organization in GET /auth/organizations. */
+export const membership = ({ id, name, code, status, logo_url, my_role }) => ({ id, name, code, status, logo_url, role: my_role, role_label: my_role })
+
 const DEFAULTS = {
+  'GET /auth/organizations': success({ current_organization_id: null, organizations: [] }),
+  'PUT /auth/organizations/current': success({}),
   'GET /users': page([]),
   'GET /users/summary': success({ users: { total: 3, by_role: {}, by_status: { active: 2 } }, pending_role_requests: 0, open_invitations: 0, failed_logins_24h: 0 }),
   'GET /activity-logs': page([]),
@@ -42,6 +64,8 @@ export async function renderApp(path, user, routes = {}) {
     calls.push({ key, params: config.params, data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data })
     if (config.url.includes('csrf-cookie')) return { status: 204, data: null, headers: {}, config }
     await held[key]
+    // A successful login changes who /auth/me returns, as on the real server.
+    if (key === 'POST /auth/login' && answers[key]?.status === 200) answers['GET /auth/me'] = answers[key]
     const { status, body } = answers[key] ?? failure(404, `No test answer for ${key}`)
     const response = { status, data: body, headers: {}, config }
     if (status >= 400) throw new axios.AxiosError(body.message, 'ERR', config, null, response)

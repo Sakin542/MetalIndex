@@ -1,6 +1,6 @@
 import { Activity, LogIn } from 'lucide-react'
 import { formatDate, humanize, LOGIN_FAILURE } from '../../lib/access.js'
-import { Badge, Empty, TD, TH } from '../dashboard/ui.jsx'
+import { Badge, DataTable, Empty, TD, TH } from '../dashboard/ui.jsx'
 import { Loadable } from './ui.jsx'
 
 const show = (value) => (Array.isArray(value) ? value.join(', ') || 'none' : value === null || value === '' ? 'empty' : typeof value === 'object' ? JSON.stringify(value) : String(value))
@@ -35,7 +35,7 @@ export function ActivityList({ request }) {
     <Loadable request={request} empty={<Empty icon={Activity} title="No entries">Nothing was recorded for this selection.</Empty>}>
       {(entries) => (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-180">
+          <DataTable className="dash-table-tall min-w-180">
             <thead className="border-b border-ink/8">
               <tr>
                 {['Time', 'Who', 'What', 'IP address'].map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}
@@ -59,7 +59,7 @@ export function ActivityList({ request }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       )}
     </Loadable>
@@ -71,7 +71,7 @@ export function LoginTable({ request, withUser = false }) {
     <Loadable request={request} empty={<Empty icon={LogIn} title="No sign-ins">Nothing was recorded for this selection.</Empty>}>
       {(entries) => (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-140">
+          <DataTable className="min-w-140">
             <thead className="border-b border-ink/8">
               <tr>
                 {['Time', ...(withUser ? ['Email'] : []), 'Result', 'Device', 'IP address'].map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}
@@ -96,7 +96,7 @@ export function LoginTable({ request, withUser = false }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </DataTable>
         </div>
       )}
     </Loadable>

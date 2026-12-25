@@ -51,7 +51,7 @@ export default function Samples() {
 
         {rows.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-190">
+            <table className="dash-table min-w-250">
               <thead>
                 <tr className="border-b border-ink/8">
                   <th className={TH}>Sample</th>

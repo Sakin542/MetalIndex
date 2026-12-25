@@ -35,18 +35,18 @@ export default function Sites() {
       </PageHeader>
       <SampleDataNote show={d.sample} />
 
-      <div className="grid gap-5 xl:grid-cols-12">
-        <div className={`${PANEL} p-3 xl:col-span-5`}>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <div className={`${PANEL} min-w-0 p-3`}>
           <SiteMap points={points} className="h-80 xl:h-full xl:min-h-110" label="Map of sampling sites in Bangladesh" />
         </div>
 
-        <div className={`${PANEL} xl:col-span-7`}>
+        <div className={`${PANEL} min-w-0`}>
           <div className="border-b border-ink/8 p-4">
             <SearchBox value={q} onChange={setQ} placeholder="Search sites" />
           </div>
           {rows.length ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-150">
+              <table className="dash-table min-w-200">
                 <thead>
                   <tr className="border-b border-ink/8">
                     <th className={TH}>Site</th>
