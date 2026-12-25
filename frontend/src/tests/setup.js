@@ -9,5 +9,6 @@ URL.revokeObjectURL = () => {}
 afterEach(() => {
   cleanup()
   vi.resetModules() // auth.js keeps the signed-in user in module state
+  localStorage.clear()
   window.history.replaceState(null, '', '/')
 })

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { describe, expect, test, vi } from 'vitest'
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ADMIN_PERMISSIONS, makeUser, renderApp, reply } from './app.jsx'
 
@@ -14,6 +14,35 @@ describe('protected routes', () => {
     await renderApp('/dashboard/users', null)
     expect(await screen.findByRole('heading', { name: /welcome back/i })).toBeTruthy()
     expect(window.location.pathname).toBe('/login')
+  })
+
+  test('asks who is signed in only once for a visitor', async () => {
+    const asked = (app) => app.calls.filter((c) => c.key === 'GET /auth/me').length
+    const reload = async (user, routes) => {
+      cleanup()
+      vi.resetModules()
+      return renderApp('/login', user, routes)
+    }
+    const first = await renderApp('/login', null)
+    await waitFor(() => expect(localStorage.length).toBe(1))
+    expect(asked(first)).toBe(1)
+
+    const second = await reload(null, { 'POST /auth/login': reply.success({ user: makeUser('viewer') }) })
+    await userEvent.type(await screen.findByLabelText(/email address/i), 'rahim@example.test')
+    await userEvent.type(screen.getByLabelText(/^password/i), 'secret')
+    expect(asked(second)).toBe(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Login' }))
+    await screen.findByRole('navigation', { name: /dashboard/i })
+
+    const third = await reload(makeUser('viewer'))
+    await screen.findByRole('navigation', { name: /dashboard/i })
+    expect(asked(third)).toBeGreaterThan(0)
+  })
+
+  test('asks again after a server problem', async () => {
+    await renderApp('/login', null, { 'GET /auth/me': reply.failure(500, 'Server error') })
+    await screen.findByRole('heading', { name: /welcome back/i })
+    expect(localStorage.length).toBe(0)
   })
 
   test.each(['users', 'users/2', 'invitations', 'role-requests', 'roles', 'activity'])('shows Access denied to a viewer at /dashboard/%s and requests nothing', async (path) => {

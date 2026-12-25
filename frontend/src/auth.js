@@ -31,9 +31,31 @@ function toUser(u) {
 // of /auth/me cannot bring back a user who has logged out.
 let changes = 0
 
+// Remembers across page loads that the API said nobody is signed in. Only a hint:
+// it holds no user data, and the API checks the session on every request anyway.
+const VISITOR = 'metalindex.visitor'
+
+function rememberVisitor(yes) {
+  try {
+    if (yes) localStorage.setItem(VISITOR, '1')
+    else localStorage.removeItem(VISITOR)
+  } catch {
+    // Storage is blocked: the next page load asks the API.
+  }
+}
+
+function isKnownVisitor() {
+  try {
+    return localStorage.getItem(VISITOR) === '1'
+  } catch {
+    return false
+  }
+}
+
 function setUser(u) {
   changes += 1
-  if (!u) clearPhotos()
+  if (u) rememberVisitor(false)
+  else clearPhotos()
   set({ status: 'ready', user: toUser(u), ended: null })
 }
 
@@ -62,12 +84,19 @@ export const useUser = () => useAuth().user
 
 let restoring = null
 
-/** Restores the session on page load (once). */
+/** Restores the session on page load (once). A known visitor is not asked for: that would only log a 401. */
 export function restoreSession() {
+  if (!restoring && isKnownVisitor()) {
+    setUser(null)
+    restoring = Promise.resolve()
+  }
   restoring ??= api
     .get('/auth/me', { skipAuthRedirect: true })
     .then(({ data }) => setUser(data.data.user))
-    .catch(() => setUser(null))
+    .catch((err) => {
+      setUser(null)
+      if (err.response?.status === 401) rememberVisitor(true)
+    })
   return restoring
 }
 
@@ -89,6 +118,7 @@ export async function logout() {
   changes += 1
   try {
     await api.post('/auth/logout', null, { skipAuthRedirect: true })
+    rememberVisitor(true)
   } finally {
     setUser(null)
     // The session (and its CSRF token) was replaced: fetch a fresh token next time.

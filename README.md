@@ -122,7 +122,7 @@ What works today:
 - Your own profile with photo and ORCID iD, role requests, login history and signed-in devices.
 - Protected dashboard routes; reference data (12 metals, 19 standards) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
-- 306 automated backend tests and 30 frontend tests.
+- 306 automated backend tests and 32 frontend tests.
 
 ---
 
