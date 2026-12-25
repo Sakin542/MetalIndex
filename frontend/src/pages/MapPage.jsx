@@ -92,8 +92,8 @@ export default function MapPage() {
       <h1 id="map-title" className="font-display text-[26px] font-bold leading-tight text-ink sm:text-[34px]">Map of Bangladesh</h1>
       <p className="mb-5 mt-1.5 text-[13.5px] leading-relaxed text-ink/75">Explore districts and rivers, measure distances and look up the limits of each metal.</p>
       {/* Wide screens: facts | map | places. Smaller ones: the map first, the rest below it. */}
-      <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-[15rem_minmax(0,1fr)_15rem] min-[1700px]:grid-cols-[17rem_minmax(0,1fr)_17rem] 2xl:items-start">
-        <div ref={page} className="relative isolate scroll-mt-24 sm:col-span-2 2xl:order-2 2xl:col-span-1 h-[70dvh] max-h-150 min-h-110 overflow-hidden rounded-2xl bg-[#e9f6f2] shadow-[0_18px_40px_-22px_rgba(15,52,69,0.5)] ring-1 ring-ink/10 fullscreen:max-h-none fullscreen:rounded-none">
+      <div className="grid gap-5 sm:grid-cols-2 2xl:grid-cols-[15rem_minmax(0,1fr)_15rem] min-[1700px]:grid-cols-[17rem_minmax(0,1fr)_17rem]">
+        <div ref={page} className="relative isolate scroll-mt-24 sm:col-span-2 2xl:order-2 2xl:col-span-1 h-[70dvh] max-h-150 min-h-110 2xl:h-auto 2xl:max-h-none overflow-hidden rounded-2xl bg-[#e9f6f2] shadow-[0_18px_40px_-22px_rgba(15,52,69,0.5)] ring-1 ring-ink/10 fullscreen:max-h-none fullscreen:rounded-none">
           <MapCanvas
             base={base}
             layers={layers}
