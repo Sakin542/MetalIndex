@@ -48,7 +48,7 @@ export default function MetalsSection() {
           </Link>
         </Reveal>
       </ul>
-      <p className="mt-3 text-[11px] text-ink/65">Limits: WHO Guidelines for Drinking-water Quality. Health effects: WHO fact sheets and IARC.</p>
+      <p className="mt-3 text-[11px] text-ink/65">Limits: WHO Guidelines for Drinking-water Quality. Health effects: WHO fact sheets and IARC. <Link to="/data" className="font-semibold text-leaf-700 underline">See all metals and limits</Link></p>
     </section>
   )
 }

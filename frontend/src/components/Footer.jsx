@@ -7,9 +7,9 @@ import leafRight from '../assets/mockup/footer-leaf-r.png'
 
 // Every link points at a real homepage section or page.
 const EXPLORE = [
-  ['Projects', '/#projects'],
+  ['How it works', '/#how-it-works'],
   ['Map', '/map'],
-  ['Data', '/#data'],
+  ['Data', '/data'],
   ['Analysis', '/#analysis'],
   ['Reports', '/#reports'],
   ['About', '/#about'],

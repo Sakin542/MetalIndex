@@ -7,9 +7,9 @@ import { useUser } from '../auth.js'
 // Links scroll to a section of the homepage, except those with their own page (to).
 export const NAV_LINKS = [
   { id: '', label: 'Home' },
-  { id: 'projects', label: 'Projects' },
+  { id: 'how-it-works', label: 'How it works' },
   { id: 'map', label: 'Map', to: '/map' },
-  { id: 'data', label: 'Data' },
+  { id: 'data', label: 'Data', to: '/data' },
   { id: 'analysis', label: 'Analysis' },
   { id: 'reports', label: 'Reports' },
   { id: 'about', label: 'About' },

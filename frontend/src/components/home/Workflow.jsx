@@ -31,7 +31,7 @@ export default function Workflow() {
   }, [paused])
 
   return (
-    <section id="projects" aria-labelledby="workflow-heading" className="mx-auto grid max-w-370 scroll-mt-24 gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-10">
+    <section id="how-it-works" aria-labelledby="workflow-heading" className="mx-auto grid max-w-370 scroll-mt-24 gap-6 px-4 pt-6 sm:px-6 lg:grid-cols-12 lg:items-center lg:px-10">
       <Reveal className="text-center lg:col-span-3 lg:text-left">
         <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-ink">Our Workflow</p>
         <h2 id="workflow-heading" className="mt-1 font-display text-[24px] font-semibold leading-tight text-ink xl:text-[26px]">

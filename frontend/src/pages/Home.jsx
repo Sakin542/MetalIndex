@@ -6,7 +6,7 @@ import MetalsSection from '../components/home/MetalsSection.jsx'
 import Explore from '../components/home/Explore.jsx'
 import About from '../components/home/About.jsx'
 
-// Navbar links scroll to these sections: #analysis, #data, #projects, #reports, #about.
+// Navbar links scroll to these sections: #analysis, #how-it-works, #reports, #about.
 export default function Home() {
   return (
     <>
