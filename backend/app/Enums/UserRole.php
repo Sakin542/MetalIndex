@@ -4,11 +4,12 @@ namespace App\Enums;
 
 /**
  * Slugs of the system roles stored in the `roles` table (users get them
- * through `role_user`). Permissions per role are seeded by PermissionSeeder;
- * enforcement middleware arrives with the RBAC step.
+ * through `role_user`, one per user). What a role may do is decided by its
+ * permissions (App\Support\Access\PermissionCatalogue), not by its name.
  *
- * Public registration always assigns Researcher. Every other role, the
- * administrator roles especially, is granted by an administrator.
+ * Public registration always assigns Viewer. Every other role is granted by an
+ * administrator. SuperAdmin and Reviewer were retired in STEP 06; the cases
+ * remain because older migrations and the roles table still refer to them.
  */
 enum UserRole: string
 {
@@ -23,7 +24,36 @@ enum UserRole: string
     /** Role given to every self-registered account. */
     public static function default(): self
     {
-        return self::Researcher;
+        return self::Viewer;
+    }
+
+    /**
+     * The five platform roles, most powerful first.
+     *
+     * @return list<self>
+     */
+    public static function assignable(): array
+    {
+        return [self::Admin, self::ProjectManager, self::Researcher, self::LabAnalyst, self::Viewer];
+    }
+
+    /** @return list<string> */
+    public static function assignableValues(): array
+    {
+        return array_column(self::assignable(), 'value');
+    }
+
+    /**
+     * Roles a user with this role may ask for: higher ones, never Admin.
+     *
+     * @return list<self>
+     */
+    public function requestable(): array
+    {
+        return array_values(array_filter(
+            self::assignable(),
+            fn (self $role) => $role !== self::Admin && $role->rank() < $this->rank(),
+        ));
     }
 
     public function label(): string
@@ -42,13 +72,13 @@ enum UserRole: string
     public function description(): string
     {
         return match ($this) {
-            self::SuperAdmin => 'Full control of the platform, including administrators and system settings.',
-            self::Admin => 'Manages users, organizations, reference data and platform configuration.',
-            self::Researcher => 'Runs projects, sampling, analyses and reports.',
-            self::LabAnalyst => 'Records laboratory measurements, instruments, methods and QA/QC.',
-            self::ProjectManager => 'Coordinates projects, teams and approvals.',
-            self::Reviewer => 'Reviews and approves results and reports.',
-            self::Viewer => 'Read-only access to authorized projects.',
+            self::SuperAdmin => 'Retired in STEP 06, replaced by Administrator.',
+            self::Admin => 'Controls access: users, roles, permissions, monitoring and platform configuration.',
+            self::Researcher => 'Records sampling, runs analyses and writes reports in assigned projects.',
+            self::LabAnalyst => 'Receives samples, enters laboratory results and QA/QC, and signs them off.',
+            self::ProjectManager => 'Plans projects, manages their teams and approves data and reports.',
+            self::Reviewer => 'Retired in STEP 06.',
+            self::Viewer => 'Reads approved projects, results, maps and reports.',
         };
     }
 
@@ -64,10 +94,5 @@ enum UserRole: string
             self::Reviewer => 5,
             self::Viewer => 6,
         };
-    }
-
-    public function isAdministrator(): bool
-    {
-        return $this === self::SuperAdmin || $this === self::Admin;
     }
 }

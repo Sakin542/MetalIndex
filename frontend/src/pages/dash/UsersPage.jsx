@@ -1,147 +1,121 @@
-import { useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
-import { Users, UserPlus, Trash2 } from 'lucide-react'
-import { useDB, db } from '../../data/store.js'
-import { USER_ROLES } from '../../data/reference.js'
-import { PANEL, INPUT, BTN, BTN_GHOST, ICON_BTN, TH, TD, Badge, PageHeader, Modal, Field, SearchBox, confirmDelete } from '../../components/dashboard/ui.jsx'
+import { useCallback, useState } from 'react'
+import { Link, useOutletContext } from 'react-router-dom'
+import { ArrowDown, ArrowUp, ArrowUpDown, Download, Loader2, MailPlus, Users } from 'lucide-react'
+import { useApi } from '../../hooks/useApi.js'
+import { useDebouncedInput, useListParams } from '../../hooks/useListParams.js'
+import { apiError } from '../../lib/api.js'
+import { can, formatDate, ROLES, USER_STATUS } from '../../lib/access.js'
+import { BTN, BTN_GHOST, Empty, INPUT, PageHeader, PANEL, SearchBox, TD, TH } from '../../components/dashboard/ui.jsx'
+import { Avatar, downloadFromApi, Loadable, Notice, Pagination, StatusBadge } from '../../components/access/ui.jsx'
 
-const ROLE_TONE = { Admin: 'red', Researcher: 'green', 'Laboratory Analyst': 'purple', 'Project Manager': 'blue', Reviewer: 'orange', Viewer: 'gray' }
-const initials = (n) =>
-  n
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0].toUpperCase())
-    .join('')
+const DEFAULTS = { search: '', role: '', status: '', sort: 'created_at', direction: 'desc' }
 
-export default function UsersPage() {
-  const d = useDB()
-  const { user } = useOutletContext()
-  const [q, setQ] = useState('')
-  const [adding, setAdding] = useState(false)
-  const team = [{ id: 'me', ...user, you: true }, ...d.users].filter((u) => `${u.name} ${u.email} ${u.role}`.toLowerCase().includes(q.toLowerCase()))
-
+function SortHeader({ column, params, onSort, children }) {
+  const active = params.sort === column
+  const Icon = !active ? ArrowUpDown : params.direction === 'asc' ? ArrowUp : ArrowDown
   return (
-    <div className="space-y-5 p-4 sm:p-6">
-      <PageHeader icon={Users} title="Users" desc="Team members and their roles. Invitations are emailed once the API is connected.">
-        <button type="button" className={BTN} onClick={() => setAdding(true)}>
-          <UserPlus className="h-4 w-4" /> Add member
-        </button>
-      </PageHeader>
-
-      <div className={PANEL}>
-        <div className="border-b border-ink/8 p-4">
-          <SearchBox value={q} onChange={setQ} placeholder="Search members" />
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-160">
-            <thead>
-              <tr className="border-b border-ink/8">
-                <th className={TH}>Member</th>
-                <th className={TH}>Organization</th>
-                <th className={TH}>Role</th>
-                <th className={TH}>
-                  <span className="sr-only">Actions</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {team.map((u) => (
-                <tr key={u.id} className="border-b border-ink/6 last:border-0 hover:bg-mint/40">
-                  <td className={TD}>
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-linear-to-br from-leaf-500 to-[#0b7a86] text-[12px] font-bold text-white">{initials(u.name) || '?'}</span>
-                      <div>
-                        <p className="font-semibold">
-                          {u.name} {u.you && <span className="ml-1 rounded-full bg-mint px-2 py-0.5 text-[10.5px] font-semibold text-leaf-700">You</span>}
-                        </p>
-                        <p className="text-[12px] text-ink/55">{u.email}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className={TD}>{u.organization || '—'}</td>
-                  <td className={TD}>
-                    {u.you ? (
-                      <Badge tone={ROLE_TONE[u.role] || 'gray'}>{u.role}</Badge>
-                    ) : (
-                      <select value={u.role} onChange={(e) => db.update('users', u.id, { role: e.target.value })} className={`${INPUT} w-48 py-1.5`} aria-label={`Role for ${u.name}`}>
-                        {USER_ROLES.map((r) => (
-                          <option key={r}>{r}</option>
-                        ))}
-                      </select>
-                    )}
-                  </td>
-                  <td className={`${TD} text-right`}>
-                    {!u.you && (
-                      <button type="button" className={`${ICON_BTN} hover:text-red-600`} aria-label={`Remove ${u.name}`} onClick={() => confirmDelete(`${u.name} from the team`) && db.remove('users', u.id)}>
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {adding && <MemberForm existing={[user, ...d.users]} onClose={() => setAdding(false)} />}
-    </div>
+    <th scope="col" className={TH} aria-sort={active ? (params.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
+      <button
+        type="button"
+        onClick={() => onSort({ sort: column, direction: active && params.direction === 'asc' ? 'desc' : 'asc' })}
+        className="inline-flex items-center gap-1 rounded uppercase hover:text-ink"
+      >
+        {children} <Icon className="h-3 w-3" aria-hidden="true" />
+      </button>
+    </th>
   )
 }
 
-function MemberForm({ existing, onClose }) {
-  const [v, setV] = useState({ name: '', email: '', role: 'Researcher', organization: '' })
-  const [tried, setTried] = useState(false)
-  const taken = existing.some((u) => u.email?.toLowerCase() === v.email.trim().toLowerCase())
-  const errors = {
-    name: !v.name.trim() && 'Enter a name.',
-    email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim()) ? 'Enter a valid email address.' : taken && 'This email is already on the team.',
-  }
-  const valid = !errors.name && !errors.email
-  const set = (k) => (e) => setV((s) => ({ ...s, [k]: e.target.value }))
+export default function UsersPage() {
+  const { user } = useOutletContext()
+  const [params, setParams] = useListParams(DEFAULTS)
+  const request = useApi('/users', params)
+  const commitSearch = useCallback((search) => setParams({ search }), [setParams])
+  const [search, setSearch] = useDebouncedInput(params.search, commitSearch)
+  const [exporting, setExporting] = useState(false)
+  const [failure, setFailure] = useState('')
 
-  const save = (e) => {
-    e.preventDefault()
-    setTried(true)
-    if (!valid) return
-    db.add('users', { ...v, name: v.name.trim(), email: v.email.trim() })
-    onClose()
+  const exportCsv = async () => {
+    setExporting(true)
+    setFailure('')
+    try {
+      const { page: _page, ...filters } = params
+      await downloadFromApi('/users/export', filters, 'metalindex-users.csv')
+    } catch (err) {
+      setFailure(apiError(err).message)
+    } finally {
+      setExporting(false)
+    }
   }
 
   return (
-    <Modal
-      title="Add team member"
-      onClose={onClose}
-      footer={
-        <>
-          <button type="button" className={BTN_GHOST} onClick={onClose}>
-            Cancel
+    <div className="space-y-5 p-4 sm:p-6">
+      <PageHeader icon={Users} title="Users" desc="Everyone with a MetalIndex account.">
+        {can(user, 'users.export') && (
+          <button type="button" className={BTN_GHOST} onClick={exportCsv} disabled={exporting}>
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Download className="h-4 w-4" aria-hidden="true" />} Export CSV
           </button>
-          <button type="submit" form="member-form" className={BTN}>
-            Add member
-          </button>
-        </>
-      }
-    >
-      <form id="member-form" onSubmit={save} noValidate className="grid gap-3.5 sm:grid-cols-2">
-        <Field label="Full name" required error={tried && errors.name}>
-          <input value={v.name} onChange={set('name')} className={INPUT} />
-        </Field>
-        <Field label="Email" required error={tried && errors.email}>
-          <input type="email" value={v.email} onChange={set('email')} className={INPUT} />
-        </Field>
-        <Field label="Role">
-          <select value={v.role} onChange={set('role')} className={INPUT}>
-            {USER_ROLES.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
+        )}
+        {can(user, 'users.invite') && (
+          <Link to="/dashboard/invitations?new=1" className={BTN}>
+            <MailPlus className="h-4 w-4" aria-hidden="true" /> Invite user
+          </Link>
+        )}
+      </PageHeader>
+      <Notice>{failure}</Notice>
+
+      <section className={PANEL} aria-label="User list">
+        <div className="flex flex-wrap gap-2 border-b border-ink/8 p-4">
+          <SearchBox value={search} onChange={setSearch} placeholder="Name, email or institution" />
+          <select aria-label="Role" value={params.role} onChange={(e) => setParams({ role: e.target.value })} className={`${INPUT} sm:w-48`}>
+            <option value="">All roles</option>
+            {ROLES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
-        </Field>
-        <Field label="Organization">
-          <input value={v.organization} onChange={set('organization')} className={INPUT} />
-        </Field>
-      </form>
-    </Modal>
+          <select aria-label="Status" value={params.status} onChange={(e) => setParams({ status: e.target.value })} className={`${INPUT} sm:w-40`}>
+            <option value="">All statuses</option>
+            {Object.entries(USER_STATUS).map(([value, [label]]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
+        <Loadable request={request} empty={<Empty icon={Users} title="No users found">Change the search or the filters.</Empty>}>
+          {(users) => (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-180">
+                <thead className="border-b border-ink/8">
+                  <tr>
+                    <SortHeader column="name" params={params} onSort={setParams}>Name</SortHeader>
+                    <th scope="col" className={TH}>Institution</th>
+                    <th scope="col" className={TH}>Role</th>
+                    <SortHeader column="status" params={params} onSort={setParams}>Status</SortHeader>
+                    <SortHeader column="last_login_at" params={params} onSort={setParams}>Last login</SortHeader>
+                    <SortHeader column="created_at" params={params} onSort={setParams}>Created</SortHeader>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-ink/6">
+                  {users.map((u) => (
+                    <tr key={u.id} className="hover:bg-mint/40">
+                      <td className={TD}>
+                        <Link to={`/dashboard/users/${u.id}`} className="flex items-center gap-2.5 rounded-lg">
+                          <Avatar name={u.name} photoUrl={u.photo_url} />
+                          <span className="min-w-0">
+                            <span className="block font-semibold text-ink hover:underline">{u.name}</span>
+                            <span className="block text-[12px] text-ink/60">{u.email}</span>
+                          </span>
+                        </Link>
+                      </td>
+                      <td className={TD}>{u.organization || '–'}</td>
+                      <td className={TD}>{u.role_label ?? '–'}</td>
+                      <td className={TD}><StatusBadge map={USER_STATUS} value={u.status} /></td>
+                      <td className={TD}>{u.last_login_at ? formatDate(u.last_login_at) : 'Never'}</td>
+                      <td className={TD}>{formatDate(u.created_at, false)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Loadable>
+        <Pagination meta={request.meta} onPage={(page) => setParams({ page })} />
+      </section>
+    </div>
   )
 }

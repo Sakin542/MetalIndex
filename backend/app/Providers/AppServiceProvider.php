@@ -58,6 +58,21 @@ class AppServiceProvider extends ServiceProvider
         // Verification links and resend requests.
         RateLimiter::for('verification', fn (Request $request) => Limit::perMinute(6)
             ->by('verify|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+
+        // Sending invitations, per administrator; opening and accepting them, per IP.
+        RateLimiter::for('invitations', fn (Request $request) => Limit::perMinute(20)
+            ->by('invite|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+
+        RateLimiter::for('role-requests', fn (Request $request) => Limit::perHour(5)
+            ->by('role-request|'.$request->user()?->getAuthIdentifier()));
+
+        // Requests that check the current password again, so a stolen session cannot guess it.
+        // A page of the user list loads many photos; they must not use up the api limit.
+        RateLimiter::for('photos', fn (Request $request) => Limit::perMinute(600)
+            ->by('photos|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+
+        RateLimiter::for('sensitive', fn (Request $request) => Limit::perMinute(10)
+            ->by('sensitive|'.$request->user()?->getAuthIdentifier()));
     }
 
     /**
@@ -83,16 +98,22 @@ class AppServiceProvider extends ServiceProvider
             'dataset' => Models\Dataset::class,
             'analysis' => Models\Analysis::class,
             'research_note' => Models\ResearchNote::class,
+            'role' => Models\Role::class,
+            'user_invitation' => Models\UserInvitation::class,
+            'role_request' => Models\RoleRequest::class,
         ]);
     }
 
     /**
-     * Interim authorization until STEP 05 introduces full role-based permissions.
-     * Kept separate from authentication: routes combine auth:sanctum with can:...
+     * Permission names (resource.action) work as abilities everywhere:
+     * can:users.view on a route, Gate::authorize('users.view'), $user->can(...).
+     * An unknown name is always refused. Abilities without a dot are policies.
      */
     private function configureGates(): void
     {
-        Gate::define('manage-reference-data', fn (User $user) => $user->isAdmin() && $user->isActive());
+        Gate::before(fn (User $user, string $ability) => str_contains($ability, '.')
+            ? $user->hasPermission($ability)
+            : null);
     }
 
     /**

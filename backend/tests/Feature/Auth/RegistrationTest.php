@@ -2,6 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Enums\RoleRequestStatus;
+use App\Enums\UserStatus;
+use App\Models\RoleRequest;
 use App\Models\User;
 use App\Notifications\Auth\VerifyEmailNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -36,7 +39,7 @@ class RegistrationTest extends TestCase
         ];
     }
 
-    public function test_a_researcher_can_register(): void
+    public function test_a_visitor_can_register_as_viewer(): void
     {
         $this->fromSpa()->postJson(self::URL, $this->payload(['email' => '  Researcher@Example.COM ', 'country' => 'bd']))
             ->assertCreated()
@@ -46,7 +49,7 @@ class RegistrationTest extends TestCase
             ->assertJsonPath('data.user.organization', 'Environmental Research Institute')
             ->assertJsonPath('data.user.department', 'Environmental Science')
             ->assertJsonPath('data.user.country', 'BD')
-            ->assertJsonPath('data.user.role', 'researcher')
+            ->assertJsonPath('data.user.role', 'viewer')
             ->assertJsonPath('data.user.email_verified', false)
             ->assertJsonMissingPath('data.user.password')
             ->assertJsonMissingPath('data.user.remember_token');
@@ -70,13 +73,44 @@ class RegistrationTest extends TestCase
             'role' => 'admin',
             'status' => 'active',
             'email_verified_at' => now()->toIso8601String(),
-        ]))->assertCreated()->assertJsonPath('data.user.role', 'researcher');
+        ]))->assertCreated()->assertJsonPath('data.user.role', 'viewer');
 
         $user = User::query()->sole();
         // Only the default role, assigned through role_user.
-        $this->assertSame(['researcher'], $user->roleSlugs()->all());
+        $this->assertSame(['viewer'], $user->roleSlugs()->all());
         $this->assertFalse($user->isAdmin());
+        $this->assertSame(UserStatus::Pending, $user->status);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_a_role_chosen_at_registration_becomes_a_request(): void
+    {
+        $this->fromSpa()->postJson(self::URL, $this->payload(['requested_role' => 'researcher']))
+            ->assertCreated()
+            ->assertJsonPath('data.user.role', 'viewer');
+
+        $request = RoleRequest::query()->sole();
+        $this->assertSame(['viewer'], User::query()->sole()->roleSlugs()->all());
+        $this->assertSame('researcher', $request->requestedRole->slug);
+        $this->assertSame(RoleRequestStatus::Pending, $request->status);
+    }
+
+    public function test_choosing_viewer_at_registration_needs_no_request(): void
+    {
+        $this->fromSpa()->postJson(self::URL, $this->payload(['requested_role' => 'viewer']))->assertCreated();
+
+        $this->assertSame(0, RoleRequest::query()->count());
+    }
+
+    public function test_administrator_cannot_be_chosen_at_registration(): void
+    {
+        foreach (['admin', 'super_admin', 'reviewer', 'owner', ['researcher']] as $role) {
+            $this->fromSpa()->postJson(self::URL, $this->payload(['requested_role' => $role]))
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('requested_role');
+        }
+
+        $this->assertSame(0, User::query()->count());
     }
 
     public function test_the_email_address_must_be_unique(): void

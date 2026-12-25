@@ -26,10 +26,16 @@ class UserResource extends JsonResource
             'organization_id' => $this->organization_id,
             'department' => $this->department,
             'country' => $this->country,
+            'research_field' => $this->research_field,
+            'orcid' => $this->orcid,
+            'photo_url' => $this->photoUrl(),
+            'pending_email' => $this->pending_email,
             // Primary (most powerful) role for display, plus every assigned role.
             'role' => $this->primaryRole()?->value,
             'role_label' => $this->primaryRole()?->label(),
             'roles' => $this->roleSlugs()->values()->all(),
+            // For menus and buttons only: the API checks every request itself.
+            'permissions' => $this->permissionSlugs()->all(),
             'status' => $this->status->value,
             'email_verified' => $this->hasVerifiedEmail(),
             'email_verified_at' => $this->email_verified_at?->toIso8601String(),

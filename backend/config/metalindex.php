@@ -41,6 +41,12 @@ return [
 
         // Minutes a signed email-verification link stays valid.
         'verification_expire' => (int) env('AUTH_VERIFICATION_EXPIRE', 60),
+
+        // Days an invitation link stays valid.
+        'invitation_expire_days' => max(1, (int) env('AUTH_INVITATION_EXPIRE_DAYS', 7)),
+
+        // Months sign-in attempts are kept before model:prune deletes them.
+        'login_history_months' => max(1, (int) env('AUTH_LOGIN_HISTORY_MONTHS', 12)),
     ],
 
     'validation' => [
@@ -55,6 +61,9 @@ return [
     'uploads' => [
         // Maximum size of a dataset upload in kilobytes.
         'max_kb' => (int) env('UPLOAD_MAX_KB', 10240),
+
+        // Maximum size of a profile photo in kilobytes.
+        'photo_max_kb' => 2048,
 
         // Extensions accepted for laboratory/field dataset imports.
         'dataset_types' => ['csv', 'txt', 'xlsx', 'xls'],

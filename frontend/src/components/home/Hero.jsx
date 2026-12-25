@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, Play, Microscope, FlaskConical, Footprints, Building2, Kanban, ClipboardCheck, Briefcase, GraduationCap } from 'lucide-react'
 import { RotatingHeadline } from './AnimatedHeadline.jsx'
-import { LeafSprig } from '../illustrations/Leaf.jsx'
 import HeroBackdrop from '../illustrations/HeroBackdrop.jsx'
 import SkyDecor from '../illustrations/SkyDecor.jsx'
 import ElementTrio from '../illustrations/ElementTrio.jsx'
@@ -168,8 +167,6 @@ export default function Hero() {
       </div>
 
       {/* foliage + ground line */}
-      <LeafSprig className="pointer-events-none absolute -bottom-3 -right-8 hidden h-44 w-36 origin-bottom-right -rotate-12 animate-sway [animation-delay:-2s] lg:block" flip />
-      <LeafSprig className="pointer-events-none absolute -bottom-3 -left-8 hidden h-44 w-36 origin-bottom-left rotate-24 animate-sway lg:block" />
       <div className="absolute inset-x-0 bottom-0 hidden h-1.5 bg-[#275254] lg:block" aria-hidden="true" />
     </section>
   )

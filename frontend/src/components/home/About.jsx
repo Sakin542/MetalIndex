@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { Microscope, FlaskConical, Kanban, ClipboardCheck, ShieldCheck, Eye, Check, Plus, ArrowRight } from 'lucide-react'
 import Reveal from '../Reveal.jsx'
 import AnimatedHeading from '../AnimatedHeading.jsx'
-import { LeafSprig } from '../illustrations/Leaf.jsx'
 import DataStack from '../illustrations/DataStack.jsx'
 import { Card } from './Coverage.jsx'
 import WhySection from './WhySection.jsx'
@@ -159,7 +158,6 @@ export default function About() {
     <section id="about" aria-labelledby="about-heading" className="relative scroll-mt-24 overflow-hidden pb-28 pt-14">
       <div className="pointer-events-none absolute -left-24 top-10 -z-10 h-96 w-96 rounded-full bg-[#cfe8b8] opacity-50 blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-24 bottom-24 -z-10 h-96 w-96 rounded-full bg-[#bfe3f2] opacity-50 blur-3xl" aria-hidden="true" />
-      <LeafSprig className="pointer-events-none absolute bottom-16 right-0 hidden h-28 w-24 origin-bottom-right -rotate-12 animate-sway opacity-80 md:block" flip />
 
       <div className="mx-auto grid max-w-370 gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-center lg:gap-14 lg:px-10">
         <Reveal className="lg:col-span-6">

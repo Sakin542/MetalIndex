@@ -27,7 +27,7 @@ class AuthController extends Controller
     /** POST /auth/register */
     public function register(RegisterRequest $request): JsonResponse
     {
-        $user = $this->auth->register($request, $request->userAttributes());
+        $user = $this->auth->register($request, $request->userAttributes(), $request->requestedRole());
 
         return ApiResponse::success(
             [

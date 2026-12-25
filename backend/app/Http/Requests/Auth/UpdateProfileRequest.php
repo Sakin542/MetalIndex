@@ -4,12 +4,13 @@ namespace App\Http\Requests\Auth;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Auth\Concerns\NormalizesProfileInput;
+use App\Rules\Orcid;
 use App\Support\CommonRules;
 
 /**
- * PUT /api/v1/auth/profile
+ * PUT /api/v1/auth/profile and PUT /api/v1/users/{user}
  *
- * Users edit their own research profile. The email address, role and status
+ * The email address, role and status
  * are not editable here.
  */
 class UpdateProfileRequest extends ApiRequest
@@ -26,6 +27,8 @@ class UpdateProfileRequest extends ApiRequest
             'organization' => ['required', ...CommonRules::personName()],
             'department' => ['nullable', 'string', 'max:255', 'regex:/^[^\p{C}<>]+$/u'],
             'country' => ['required', ...CommonRules::countryCode()],
+            'research_field' => ['nullable', 'string', 'max:255', 'regex:/^[^\p{C}<>]+$/u'],
+            'orcid' => ['nullable', new Orcid],
         ];
     }
 

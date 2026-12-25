@@ -3,9 +3,14 @@
 namespace App\Services\Auth;
 
 use App\Enums\UserRole;
+use App\Enums\UserStatus;
 use App\Exceptions\ApiException;
+use App\Models\LoginHistory;
 use App\Models\User;
 use App\Notifications\Auth\PasswordChangedNotification;
+use App\Services\Access\ActivityLogger;
+use App\Services\Access\RoleRequestService;
+use App\Services\Access\UserAccessService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
@@ -28,22 +33,32 @@ class AuthService
     /** Same message for unknown email and wrong password: never reveal which one. */
     public const INVALID_CREDENTIALS = 'These credentials do not match our records.';
 
-    public function __construct(private readonly SessionService $sessions) {}
+    public function __construct(
+        private readonly SessionService $sessions,
+        private readonly UserAccessService $access,
+        private readonly ActivityLogger $activity,
+        private readonly RoleRequestService $roleRequests,
+    ) {}
 
     /**
      * Creates the account with the default role and sends the verification email.
      * The new user is signed in unless the login policy requires a verified email.
      */
-    public function register(Request $request, array $data): User
+    public function register(Request $request, array $data, ?UserRole $requested = null): User
     {
         $this->ensureSession($request);
 
         // Roles, status and organization membership are not in $data (RegisterRequest
         // drops them) and are not mass assignable. Every self-registered account
-        // gets the default role only; administrators grant anything else.
-        $user = DB::transaction(function () use ($data) {
-            $user = User::create($data);
-            $user->assignRole(UserRole::default());
+        // gets the default role only; a higher one ($requested) waits for an administrator.
+        $user = DB::transaction(function () use ($data, $requested) {
+            $user = new User($data);
+            $user->forceFill(['status' => UserStatus::Pending])->save();
+            $user->setRole(UserRole::default());
+
+            if ($requested !== null) {
+                $this->roleRequests->create($user, $requested, 'Chosen at registration.');
+            }
 
             return $user;
         });
@@ -51,11 +66,21 @@ class AuthService
         $this->dispatchSafely(fn () => event(new Registered($user)));
 
         if (! config('metalindex.auth.require_verified_email_for_login')) {
-            $this->guard()->login($user);
-            $this->sessions->regenerate($request);
+            $this->startSession($request, $user);
         }
 
         return $user;
+    }
+
+    /** Signs a user in without a password check: after registration or an accepted invitation. */
+    public function startSession(Request $request, User $user, bool $remember = false): void
+    {
+        $this->ensureSession($request);
+        $this->guard()->login($user, $remember);
+        $this->sessions->regenerate($request);
+
+        $user->forceFill(['last_login_at' => now()])->save();
+        $this->recordAttempt($request, $user->email, $user);
     }
 
     public function login(Request $request, string $email, string $password, bool $remember = false): User
@@ -67,6 +92,7 @@ class AuthService
 
         if (RateLimiter::tooManyAttempts($key, $maxAttempts)) {
             $seconds = RateLimiter::availableIn($key);
+            $this->recordAttempt($request, $email, User::query()->where('email', $email)->first(), LoginHistory::LOCKED_OUT);
 
             throw ApiException::tooManyRequests(
                 "Too many login attempts. Please try again in {$seconds} seconds.",
@@ -84,17 +110,25 @@ class AuthService
 
         if (! $valid) {
             RateLimiter::hit($key, config('metalindex.auth.login_decay_seconds'));
+            $this->recordAttempt($request, $email, $user, LoginHistory::INVALID_CREDENTIALS);
 
             throw ValidationException::withMessages(['email' => [self::INVALID_CREDENTIALS]]);
         }
 
         RateLimiter::clear($key);
 
-        if (! $user->isActive()) {
-            throw ApiException::forbidden('This account has been suspended. Please contact your MetalIndex administrator.');
+        $user = $this->access->liftSuspensionIfEnded($user);
+
+        // Only now, after a correct password, is it safe to mention the status.
+        if ($user->isBlocked()) {
+            $this->recordAttempt($request, $email, $user, $user->status->value);
+
+            throw ApiException::forbidden($user->blockedMessage());
         }
 
         if (config('metalindex.auth.require_verified_email_for_login') && ! $user->hasVerifiedEmail()) {
+            $this->recordAttempt($request, $email, $user, LoginHistory::UNVERIFIED);
+
             throw new ApiException(
                 'Please verify your email address before logging in. Check your inbox for the verification link.',
                 403,
@@ -106,10 +140,7 @@ class AuthService
             $user->forceFill(['password' => $password]);
         }
 
-        $this->guard()->login($user, $remember);
-        $this->sessions->regenerate($request);
-
-        $user->forceFill(['last_login_at' => now()])->save();
+        $this->startSession($request, $user, $remember);
 
         return $user;
     }
@@ -136,12 +167,27 @@ class AuthService
      */
     public function changePassword(Request $request, User $user, string $password): void
     {
-        $user->forceFill(['password' => $password])->save();
+        // Whoever knew the old password may have started an email change.
+        $user->forceFill(['password' => $password, 'pending_email' => null])->save();
 
+        $this->sessions->dropRememberCookies($request, $user);
         $this->sessions->regenerate($request);
         $this->sessions->endOtherSessions($user, $request->hasSession() ? $request->session()->getId() : null);
 
+        $this->activity->log('users', 'password_changed', "{$user->name} changed their password", $user);
         $this->dispatchSafely(fn () => $user->notify(new PasswordChangedNotification));
+    }
+
+    private function recordAttempt(Request $request, string $email, ?User $user, ?string $failure = null): void
+    {
+        LoginHistory::query()->create([
+            'user_id' => $user?->getKey(),
+            'email' => $email,
+            'successful' => $failure === null,
+            'failure_reason' => $failure,
+            'ip_address' => $request->ip(),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 512) ?: null,
+        ]);
     }
 
     private function guard(): StatefulGuard
