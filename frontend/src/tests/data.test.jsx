@@ -59,6 +59,7 @@ describe('data page', () => {
     const card = (await screen.findByRole('heading', { name: 'WHO water' })).closest('li')
     expect(card.textContent).toMatch(/2 limits/)
     expect(card.textContent).toMatch(/WHO water document/)
+    expect(screen.getByRole('heading', { name: 'Average shale' }).closest('li').textContent).toMatch(/2 values/)
     expect(screen.queryByText(/Old rules/)).toBeNull()
     expect((await row('Zinc')).textContent).not.toMatch(/7/)
     const rules = screen.getByRole('heading', { name: 'Rules 2023' }).closest('li')

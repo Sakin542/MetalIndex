@@ -65,6 +65,14 @@ describe('map calculations', () => {
     expect(findLimit([farm, bd, who], 'water')).toBe(who)
   })
 
+  test('soil is compared with average shale, whatever else is stored', () => {
+    const solid = (value, issuing_authority) => ({ environmental_medium: 'solid', limit_value: value, unit: 'mg/kg', standard: { standard_type: 'geochemical_background', issuing_authority } })
+    const crust = solid('17', 'Rudnick & Gao (2003)')
+    const shale = solid('20', 'Turekian & Wedepohl (1961)')
+    expect(findLimit([crust, shale], 'solid')).toBe(shale)
+    expect(findLimit([crust], 'solid')).toBe(crust)
+  })
+
   test('legend classes come from the limits of the metal', () => {
     const legend = legendFor(LEAD.standard_limits)
     expect(legend.water.map((c) => [c.label, c.range])).toEqual([['Within the limit', 'up to 0.01'], ['Above the limit', 'over 0.01']])

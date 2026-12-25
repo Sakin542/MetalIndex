@@ -158,6 +158,30 @@ class ReferenceStandardSeeder extends Seeder
                 'values' => ['As' => 0.01, 'Cd' => 0.003, 'Cr' => [0.02, 'Chromium(VI) only'], 'Cu' => 1, 'Fe' => 0.3, 'Pb' => 0.01, 'Mn' => 0.05, 'Hg' => 0.0005, 'Ni' => [0.02, 'Target, not law'], 'Zn' => 1],
             ],
             [
+                'name' => 'Upper continental crust (Rudnick & Gao, 2003)',
+                'issuing_authority' => 'Rudnick & Gao (2003)',
+                'country' => null,
+                'standard_type' => StandardType::GeochemicalBackground,
+                'description' => 'Average amounts in the upper part of the Earth\'s crust, the rock that soil and river mud come from.',
+                'reference_document' => 'Rudnick, R. L. & Gao, S. (2003). Composition of the continental crust. Treatise on Geochemistry, 3, 1–64. Table 3. https://doi.org/10.1016/B0-08-043751-6/03016-4',
+                'publication_year' => 2003,
+                'medium' => EnvironmentalMedium::Solid, 'unit' => 'mg/kg', 'basis' => 'Recommended upper crust composition',
+                // Iron and manganese are published as oxides only, so they are left out.
+                'values' => ['As' => 4.8, 'Cd' => 0.09, 'Co' => 17.3, 'Cr' => 92, 'Cu' => 28, 'Hg' => 0.05, 'Mo' => 1.1, 'Ni' => 47, 'Pb' => 17, 'Zn' => 67],
+            ],
+            [
+                'name' => 'Soils of the United States (Shacklette & Boerngen, 1984)',
+                'issuing_authority' => 'Shacklette & Boerngen (1984)',
+                'country' => null,
+                'standard_type' => StandardType::GeochemicalBackground,
+                'description' => 'Average amounts in natural soils, from a US Geological Survey study across the country.',
+                'reference_document' => 'Shacklette, H. T. & Boerngen, J. G. (1984). Element concentrations in soils and other surficial materials of the conterminous United States. USGS Professional Paper 1270, Table 2. https://pubs.usgs.gov/pp/1270/pdf/PP1270_508.pdf',
+                'publication_year' => 1984,
+                'medium' => EnvironmentalMedium::Soil, 'unit' => 'mg/kg', 'basis' => 'Geometric mean, conterminous United States',
+                // Iron is published as 1.8 percent.
+                'values' => ['As' => 5.2, 'Co' => 6.7, 'Cr' => 37, 'Cu' => 17, 'Fe' => 18000, 'Hg' => 0.058, 'Mn' => 330, 'Mo' => 0.59, 'Ni' => 13, 'Pb' => 16, 'Zn' => 48],
+            ],
+            [
                 'name' => 'CCME sediment quality guidelines (freshwater)',
                 'issuing_authority' => 'Canadian Council of Ministers of the Environment',
                 'country' => 'CA',

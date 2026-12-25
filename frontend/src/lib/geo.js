@@ -49,11 +49,12 @@ export const formatValue = (value) => number(Number(value), 10)
 
 /**
  * The value a metal is compared with, or null. Water: a drinking-water limit only (never one for
- * irrigation or fish), WHO first, then Bangladesh, then any other. Solid: the natural background.
+ * irrigation or fish), WHO first, then Bangladesh, then any other. Solid: average shale
+ * (Turekian & Wedepohl), then any other natural background.
  */
 export function findLimit(limits, medium) {
   const usable = limits.filter((l) => l.environmental_medium === medium && Number(l.limit_value) > 0)
-  if (medium !== 'water') return usable[0] ?? null
+  if (medium !== 'water') return usable.find((l) => l.standard.issuing_authority?.startsWith('Turekian')) ?? usable[0] ?? null
   const drinking = usable.filter((l) => l.standard.standard_type === 'drinking_water')
   return drinking.find((l) => l.standard.issuing_authority === 'WHO') ?? drinking.find((l) => l.standard.country === 'BD') ?? drinking[0] ?? null
 }

@@ -22,10 +22,10 @@ class StandardApiTest extends TestCase
 
         $this->getJson('/api/v1/standards')
             ->assertOk()
-            ->assertJsonPath('meta.total', 13)
+            ->assertJsonPath('meta.total', 15)
             ->assertJsonStructure(['data' => [['id', 'name', 'issuing_authority', 'standard_type', 'reference_document', 'limits_count', 'limits']]])
-            ->assertJsonPath('data.12.name', 'WHO Guidelines for Drinking-water Quality')
-            ->assertJsonPath('data.12.limits_count', 7);
+            ->assertJsonPath('data.14.name', 'WHO Guidelines for Drinking-water Quality')
+            ->assertJsonPath('data.14.limits_count', 7);
     }
 
     public function test_government_and_international_limits_are_seeded_as_published(): void
@@ -34,7 +34,7 @@ class StandardApiTest extends TestCase
         $limits = StandardLimit::with(['standard', 'heavyMetal'])->get()
             ->mapWithKeys(fn ($l) => ["{$l->standard->country} {$l->standard->standard_type->value} {$l->heavyMetal->symbol}" => $l]);
 
-        $this->assertCount(109, StandardLimit::all());
+        $this->assertCount(130, StandardLimit::all());
         $this->assertSame(0.05, (float) $limits['BD drinking_water As']->limit_value);
         $this->assertSame(1.0, (float) $limits['IN drinking_water Fe']->limit_value, 'Amendment No. 1 (2015)');
         $this->assertSame(0.015, (float) $limits['US drinking_water Pb']->limit_value);
@@ -42,6 +42,11 @@ class StandardApiTest extends TestCase
         $this->assertSame(0.0005, (float) $limits['JP drinking_water Hg']->limit_value);
         $this->assertSame(24.0, (float) $limits[' water_quality Zn']->limit_value, 'FAO, livestock');
         $this->assertSame(5.9, (float) $limits['CA sediment_quality As']->limit_value);
+
+        $crust = Standard::firstWhere('publication_year', 2003)->limits()->with('heavyMetal')->get()->pluck('limit_value', 'heavyMetal.symbol');
+        $this->assertSame([92.0, 0.09], [(float) $crust['Cr'], (float) $crust['Cd']]);
+        $soils = Standard::firstWhere('publication_year', 1984)->limits()->with('heavyMetal')->get()->pluck('limit_value', 'heavyMetal.symbol');
+        $this->assertSame([0.058, 18000.0], [(float) $soils['Hg'], (float) $soils['Fe']], 'Iron is published as 1.8 percent');
 
         $iron = $limits['BD drinking_water Fe'];
         $this->assertSame([0.3, 1.0], [(float) $iron->minimum_value, (float) $iron->maximum_value], 'Published as a range');
@@ -69,8 +74,8 @@ class StandardApiTest extends TestCase
 
         $this->getJson('/api/v1/standards?standard_type=geochemical_background')
             ->assertOk()
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.limits_count', 12);
+            ->assertJsonPath('meta.total', 3)
+            ->assertJsonPath('data.2.limits_count', 12);
     }
 
     public function test_filters_are_validated(): void
