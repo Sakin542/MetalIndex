@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Models\Sample;
 use App\Models\SampleTransfer;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<SampleTransfer>
+ * @extends TenantFactory<SampleTransfer>
  */
-class SampleTransferFactory extends Factory
+class SampleTransferFactory extends TenantFactory
 {
     protected $model = SampleTransfer::class;
 

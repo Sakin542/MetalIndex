@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * Builds every JSON body the API returns, so all endpoints share one envelope:
  *
  *   success: { "success": true,  "message": "...", "data": ..., "meta"?: ..., "links"?: ... }
- *   error:   { "success": false, "message": "...", "errors"?: { field: [messages] } }
+ *   error:   { "success": false, "message": "...", "code"?: "...", "errors"?: { field: [messages] } }
  */
 final class ApiResponse
 {
@@ -79,8 +79,13 @@ final class ApiResponse
         ?array $errors = null,
         array $headers = [],
         mixed $data = null,
+        ?string $code = null,
     ): JsonResponse {
         $payload = ['success' => false, 'message' => $message];
+
+        if ($code !== null) {
+            $payload['code'] = $code;
+        }
 
         if ($errors !== null) {
             $payload['errors'] = $errors;

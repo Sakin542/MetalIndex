@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\OrganizationRole;
 use App\Enums\UserRole;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class UserInvitation extends Model
 {
+    use BelongsToOrganization;
+
     /** Written by InvitationService only, never from request input. */
     protected $guarded = [];
 
@@ -40,22 +44,10 @@ class UserInvitation extends Model
         return $this->belongsTo(Role::class);
     }
 
-    /** @return BelongsTo<Organization, $this> */
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
     /** @return BelongsTo<Department, $this> */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
-    }
-
-    /** Invitations to the platform itself (STEP 06). @param  Builder<self>  $query */
-    public function scopeToPlatform(Builder $query): void
-    {
-        $query->whereNull('organization_id');
     }
 
     /** @return BelongsTo<User, $this> */
@@ -86,17 +78,18 @@ class UserInvitation extends Model
         };
     }
 
-    /**
-     * {invitation} outside an organization means an invitation to the platform; those
-     * of an organization are only reachable below it (scoped binding).
-     */
-    public function resolveRouteBinding($value, $field = null): ?self
-    {
-        return $this->resolveRouteBindingQuery(self::query()->toPlatform(), $value, $field)->first();
-    }
-
     public function isForAdmin(): bool
     {
         return $this->role->slug === UserRole::Admin->value;
+    }
+
+    public static function tenancy(): Tenancy
+    {
+        return Tenancy::Platform;
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['department_id' => Department::class];
     }
 }

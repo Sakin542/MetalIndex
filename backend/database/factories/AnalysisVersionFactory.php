@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Models\Analysis;
 use App\Models\AnalysisVersion;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<AnalysisVersion>
+ * @extends TenantFactory<AnalysisVersion>
  */
-class AnalysisVersionFactory extends Factory
+class AnalysisVersionFactory extends TenantFactory
 {
     protected $model = AnalysisVersion::class;
 

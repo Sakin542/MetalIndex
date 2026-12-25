@@ -41,11 +41,13 @@ administrator decides on once the email address is verified. Administrator is no
 
 | Role | Slug | Can do now | Comes in later steps |
 |---|---|---|---|
-| Administrator | `admin` | Everything in user management, access and monitoring | Organizations, all projects, reference data, AI administration, backups, settings |
-| Project Manager | `project_manager` | Own account, role request | Projects, members, approval of data and reports |
-| Researcher | `researcher` | Own account, role request | Sampling, analyses, notes, reports |
-| Laboratory Analyst | `lab_analyst` | Own account, role request | Laboratory work, measurements, QA/QC |
-| Viewer | `viewer` | Own account, role request | Reading approved projects, results, maps and reports |
+| Administrator | `admin` | Users, roles, monitoring, organizations. Research data only as a member or on a [visit](TENANCY.md#7-visits-by-platform-administrators) | Standards and index management, AI administration, backups, settings |
+| Project Manager | `project_manager` | Projects, project members, tasks, approval of results and reports, comparison | Approval of analyses, AI |
+| Researcher | `researcher` | Sites, samples, transfers, labels, imports, analyses, indices, maps, notes, citations, datasets, reports, paper search | AI |
+| Laboratory Analyst | `lab_analyst` | Receiving samples, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
+| Viewer | `viewer` | Approved results, indices, maps, datasets and reports of their projects | AI summaries |
+
+A role opens a feature; the membership in an organization and in a project decides for which records.
 
 Everyone manages their own profile, photo, email address, password and signed-in devices, and sees
 their own login history. This needs no permission.
@@ -153,8 +155,14 @@ Organizations have their own roles since STEP 07; see [ORGANIZATIONS.md](ORGANIZ
   gives platform rights.
 - The platform permissions `organizations.*` are for platform Administrators, who look after all
   organizations.
-- Projects follow in STEP 09. `project_user` already stores a `member_role` per project, and policies
-  decide with the platform role plus the membership in that project.
+- In a project, `project_user.member_role` decides: `manager`, `researcher` and `analyst` work in it,
+  a `viewer` only reads. Writing needs that role **and** the platform permission.
+- Owners and Organization Admins work in every project of their organization.
+- `projects.view_all` works only in organizations where the person is an active member.
+- Being an Administrator gives no access to research data; see
+  [TENANCY.md, section 7](TENANCY.md#7-visits-by-platform-administrators).
+- The lists of all users, activities, sign-ins and role requests show people of every organization, so
+  only the Administrator role has them.
 
 ---
 
@@ -199,70 +207,70 @@ current state. "Step N" means the permission exists, but its feature is built in
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `organizations.view` | View organizations | Now | ✓ |  |  |  |  |
-| `organizations.create` | Create organizations | Now | ✓ |  |  |  |  |
-| `organizations.update` | Edit organizations | Now | ✓ |  |  |  |  |
-| `organizations.delete` | Archive organizations | Now | ✓ |  |  |  |  |
+| `organizations.view` | View all organizations | **Now** | ✓ |  |  |  |  |
+| `organizations.create` | Create organizations | **Now** | ✓ |  |  |  |  |
+| `organizations.update` | Supervise organizations | **Now** | ✓ |  |  |  |  |
+| `organizations.delete` | Archive organizations | **Now** | ✓ |  |  |  |  |
 
 ### Projects
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `projects.view` | View projects | Step 9 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `projects.view_all` | View all projects | Step 9 | ✓ |  |  |  |  |
-| `projects.create` | Create projects | Step 9 | ✓ | ✓ |  |  |  |
-| `projects.update` | Edit projects | Step 9 | ✓ | ✓ |  |  |  |
-| `projects.delete` | Archive projects | Step 9 | ✓ | ✓ |  |  |  |
-| `projects.manage_members` | Manage project members | Step 9 | ✓ | ✓ |  |  |  |
-| `projects.view_progress` | Track progress | Step 51 | ✓ | ✓ |  |  |  |
-| `projects.export` | Export project data | Step 90 | ✓ | ✓ |  |  |  |
+| `projects.view` | View projects | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `projects.view_all` | View all projects | **Now** | ✓ |  |  |  |  |
+| `projects.create` | Create projects | **Now** | ✓ | ✓ |  |  |  |
+| `projects.update` | Edit projects | **Now** | ✓ | ✓ |  |  |  |
+| `projects.delete` | Archive projects | **Now** | ✓ | ✓ |  |  |  |
+| `projects.manage_members` | Manage project members | **Now** | ✓ | ✓ |  |  |  |
+| `projects.view_progress` | Track progress | **Now** | ✓ | ✓ |  |  |  |
+| `projects.export` | Export project data | **Now** | ✓ | ✓ |  |  |  |
 
 ### Sampling
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `sampling_sites.view` | View sampling sites | Step 10 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `sampling_sites.create` | Create sampling sites | Step 10 | ✓ |  | ✓ |  |  |
-| `sampling_sites.update` | Edit sampling sites | Step 10 | ✓ |  | ✓ |  |  |
-| `sampling_sites.delete` | Archive sampling sites | Step 10 | ✓ |  |  |  |  |
-| `sampling_plans.manage` | Plan sampling | Step 11 | ✓ | ✓ |  |  |  |
-| `samples.view` | View samples | Step 14 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `samples.create` | Register samples | Step 14 | ✓ |  | ✓ |  |  |
-| `samples.update` | Edit samples | Step 14 | ✓ |  | ✓ |  |  |
-| `samples.delete` | Archive samples | Step 14 | ✓ |  |  |  |  |
-| `samples.print_labels` | Print sample labels | Step 15 | ✓ |  | ✓ |  |  |
-| `samples.transfer` | Record transfers | Step 17 | ✓ |  | ✓ |  |  |
-| `samples.review` | Receive samples | Step 17 | ✓ |  |  | ✓ |  |
-| `field_data.import` | Import field data | Step 23 | ✓ |  | ✓ |  |  |
+| `sampling_sites.view` | View sampling sites | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `sampling_sites.create` | Create sampling sites | **Now** | ✓ |  | ✓ |  |  |
+| `sampling_sites.update` | Edit sampling sites | **Now** | ✓ |  | ✓ |  |  |
+| `sampling_sites.delete` | Archive sampling sites | **Now** | ✓ |  |  |  |  |
+| `sampling_plans.manage` | Plan sampling | **Now** | ✓ | ✓ |  |  |  |
+| `samples.view` | View samples | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `samples.create` | Register samples | **Now** | ✓ |  | ✓ |  |  |
+| `samples.update` | Edit samples | **Now** | ✓ |  | ✓ |  |  |
+| `samples.delete` | Archive samples | **Now** | ✓ |  |  |  |  |
+| `samples.print_labels` | Print sample labels | **Now** | ✓ |  | ✓ |  |  |
+| `samples.transfer` | Record transfers | **Now** | ✓ |  | ✓ |  |  |
+| `samples.review` | Receive samples | **Now** | ✓ |  |  | ✓ |  |
+| `field_data.import` | Import field data | **Now** | ✓ |  | ✓ |  |  |
 
 ### Laboratory
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `laboratories.view` | View laboratories | Step 20 | ✓ | ✓ | ✓ | ✓ |  |
-| `laboratories.manage` | Manage laboratories | Step 20 | ✓ |  |  | ✓ |  |
+| `laboratories.view` | View laboratories | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `laboratories.manage` | Manage laboratories | **Now** | ✓ |  |  | ✓ |  |
 
 ### Measurements
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `measurements.view` | View measurements | Step 22 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `measurements.create` | Enter results | Step 22 | ✓ |  |  | ✓ |  |
-| `measurements.import` | Import results | Step 23 | ✓ |  |  | ✓ |  |
-| `measurements.update` | Edit results | Step 25 | ✓ |  |  | ✓ |  |
-| `measurements.flag` | Flag results | Step 26 | ✓ |  |  | ✓ |  |
-| `measurements.sign_off` | Sign off results | Step 26 | ✓ |  |  | ✓ |  |
-| `measurements.correct` | Correct signed-off results | Step 26 | ✓ |  |  | ✓ |  |
-| `anomalies.review` | Review anomalies | Step 43 | ✓ |  |  | ✓ |  |
-| `measurements.approve` | Approve results | Step 76 | ✓ | ✓ |  |  |  |
+| `measurements.view` | View measurements | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `measurements.create` | Enter results | **Now** | ✓ |  |  | ✓ |  |
+| `measurements.import` | Import results | **Now** | ✓ |  |  | ✓ |  |
+| `measurements.update` | Edit results | **Now** | ✓ |  |  | ✓ |  |
+| `measurements.flag` | Flag results | **Now** | ✓ |  |  | ✓ |  |
+| `measurements.sign_off` | Sign off results | **Now** | ✓ |  |  | ✓ |  |
+| `measurements.correct` | Correct signed-off results | **Now** | ✓ |  |  | ✓ |  |
+| `anomalies.review` | Review anomalies | **Now** | ✓ |  |  | ✓ |  |
+| `measurements.approve` | Approve results | **Now** | ✓ | ✓ |  |  |  |
 
 ### QA/QC
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `qaqc.view` | View QA/QC | Step 26 | ✓ | ✓ | ✓ | ✓ |  |
-| `qaqc.create` | Record QA/QC | Step 26 | ✓ |  |  | ✓ |  |
-| `qaqc.review` | Review QA/QC | Step 26 | ✓ |  |  | ✓ |  |
+| `qaqc.view` | View QA/QC | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `qaqc.create` | Record QA/QC | **Now** | ✓ |  |  | ✓ |  |
+| `qaqc.review` | Review QA/QC | **Now** | ✓ |  |  | ✓ |  |
 
 ### Reference data
 
@@ -279,61 +287,61 @@ current state. "Step N" means the permission exists, but its feature is built in
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
 | `indices.manage` | Manage index formulas | Step 30 | ✓ |  |  |  |  |
-| `indices.view` | View pollution indices | Step 30 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `indices.calculate` | Calculate pollution indices | Step 30 | ✓ |  | ✓ |  |  |
+| `indices.view` | View pollution indices | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `indices.calculate` | Calculate pollution indices | **Now** | ✓ |  | ✓ |  |  |
 
 ### Maps and GIS
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `gis.view` | View maps | Step 12 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `gis.analyze` | Run spatial analysis | Step 49 | ✓ |  | ✓ |  |  |
-| `gis.export` | Export spatial data | Step 49 | ✓ |  | ✓ |  |  |
+| `gis.view` | View maps | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `gis.analyze` | Run spatial analysis | **Now** | ✓ |  | ✓ |  |  |
+| `gis.export` | Export spatial data | **Now** | ✓ |  | ✓ |  |  |
 
 ### Research
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `analyses.view` | View analyses | Step 36 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `analyses.run` | Run analyses | Step 36 | ✓ |  | ✓ |  |  |
-| `analyses.compare` | Compare data | Step 54 | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `analyses.view` | View analyses | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `analyses.run` | Run analyses | **Now** | ✓ |  | ✓ |  |  |
+| `analyses.compare` | Compare data | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `analyses.approve` | Approve analyses | Step 76 | ✓ | ✓ |  |  |  |
-| `research_notes.view` | View research notes | Step 77 | ✓ | ✓ | ✓ | ✓ |  |
-| `research_notes.create` | Write research notes | Step 77 | ✓ |  | ✓ |  |  |
-| `citations.manage` | Manage citations | Step 78 | ✓ |  | ✓ |  |  |
+| `research_notes.view` | View research notes | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `research_notes.create` | Write research notes | **Now** | ✓ |  | ✓ |  |  |
+| `citations.manage` | Manage citations | **Now** | ✓ |  | ✓ |  |  |
 
 ### Collaboration and review
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `alerts.view` | Receive alerts | Step 73 | ✓ | ✓ |  |  |  |
-| `notifications.update_preferences` | Set notification preferences | Step 74 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `tasks.assign` | Assign tasks | Step 75 | ✓ | ✓ |  |  |  |
-| `submissions.create` | Submit data for review | Step 76 | ✓ |  | ✓ |  |  |
-| `submissions.review` | Review submitted data | Step 76 | ✓ | ✓ |  |  |  |
-| `unapproved_data.view` | View unapproved data | Step 76 | ✓ | ✓ | ✓ | ✓ |  |
+| `alerts.view` | Receive alerts | **Now** | ✓ | ✓ |  |  |  |
+| `notifications.update_preferences` | Set notification preferences | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `tasks.assign` | Assign tasks | **Now** | ✓ | ✓ |  |  |  |
+| `submissions.create` | Submit data for review | **Now** | ✓ |  | ✓ |  |  |
+| `submissions.review` | Review submitted data | **Now** | ✓ | ✓ |  |  |  |
+| `unapproved_data.view` | View unapproved data | **Now** | ✓ | ✓ | ✓ | ✓ |  |
 
 ### Reports and datasets
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `datasets.view` | View datasets | Step 87 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `datasets.upload` | Upload datasets | Step 23 | ✓ |  | ✓ |  |  |
-| `datasets.manage` | Manage datasets | Step 87 | ✓ |  |  |  |  |
-| `datasets.download` | Download datasets | Step 87 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `reports.view` | View reports | Step 88 | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `reports.create` | Create reports | Step 88 | ✓ | ✓ | ✓ | ✓ |  |
-| `reports.approve` | Approve reports | Step 88 | ✓ | ✓ |  |  |  |
-| `reports.export` | Export reports | Step 90 | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `datasets.view` | View datasets | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `datasets.upload` | Upload datasets | **Now** | ✓ |  | ✓ |  |  |
+| `datasets.manage` | Manage datasets | **Now** | ✓ |  |  |  |  |
+| `datasets.download` | Download datasets | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `reports.view` | View reports | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `reports.create` | Create reports | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `reports.approve` | Approve reports | **Now** | ✓ | ✓ |  |  |  |
+| `reports.export` | Export reports | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ### Artificial intelligence
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
 | `ai.models.manage` | Manage AI models | Step 57 | ✓ |  |  |  |  |
-| `ai.predictions.run` | Run predictions | Step 59 | ✓ |  | ✓ |  |  |
+| `ai.predictions.run` | Run predictions | **Now** | ✓ |  | ✓ |  |  |
 | `ai.ocr.use` | Use lab report OCR | Step 62 | ✓ |  |  | ✓ |  |
-| `ai.documents.search` | Search research papers | Step 65 | ✓ |  | ✓ |  |  |
+| `ai.documents.search` | Search research papers | **Now** | ✓ |  | ✓ |  |  |
 | `ai.agents.approve` | Approve AI agent actions | Step 67 | ✓ | ✓ |  |  |  |
 | `ai.assistant.use` | Use the AI assistant | Step 69 | ✓ | ✓ | ✓ |  |  |
 | `ai.summaries.view` | Read AI summaries | Step 69 | ✓ | ✓ | ✓ | ✓ | ✓ |

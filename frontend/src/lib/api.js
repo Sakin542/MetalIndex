@@ -4,7 +4,9 @@
 //   the session is ever stored in localStorage.
 // - XSRF: Laravel sets the XSRF-TOKEN cookie (GET /sanctum/csrf-cookie); axios copies
 //   it into the X-XSRF-TOKEN header of every request.
+// - X-Organization-Id: the organization of this tab (src/lib/workspace.js).
 import axios from 'axios'
+import { currentOrganization, workspaceSignal } from './workspace.js'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/v1'
 
@@ -52,7 +54,21 @@ export function onForbidden(fn) {
   return () => forbiddenListeners.delete(fn)
 }
 
+const problemListeners = new Set()
+
+/** Called when the API says that the organization of this tab cannot be used any more. */
+export function onOrganizationProblem(fn) {
+  problemListeners.add(fn)
+  return () => problemListeners.delete(fn)
+}
+
 api.interceptors.request.use(async (config) => {
+  // The pages of one organization name it in the address; the API wants the same one in the header.
+  const organization = /^\/organizations\/(\d+)/.exec(config.url ?? '')?.[1] ?? currentOrganization()
+  if (organization) config.headers['X-Organization-Id'] = String(organization)
+  // Requests about the own account go on when the organization changes, all others are cancelled.
+  if (!config.url?.startsWith('/auth/')) config.signal = config.signal ? AbortSignal.any([config.signal, workspaceSignal()]) : workspaceSignal()
+
   const method = (config.method || 'get').toLowerCase()
   if (!['get', 'head', 'options'].includes(method)) await ensureCsrfCookie()
   return config
@@ -69,6 +85,10 @@ api.interceptors.response.use(
       return api(config)
     }
     if (response?.status === 401 && !config?.skipAuthRedirect) listeners.forEach((fn) => fn(response.data?.message))
+    const code = response?.data?.code
+    if (['organization_not_found', 'organization_suspended'].includes(code) && config?.headers?.['X-Organization-Id'] === String(currentOrganization())) {
+      problemListeners.forEach((fn) => fn(code))
+    }
     if (response?.status === 403) forbiddenListeners.forEach((fn) => fn())
     return Promise.reject(error)
   },

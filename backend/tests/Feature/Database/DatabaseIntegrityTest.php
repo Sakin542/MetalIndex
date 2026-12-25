@@ -10,6 +10,8 @@ use App\Models\SamplingSite;
 use App\Models\StandardLimit;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -51,16 +53,19 @@ class DatabaseIntegrityTest extends TestCase
         $site = SamplingSite::factory()->create();
         $otherProject = Project::factory()->create();
 
-        // Composite foreign key (project_id, sampling_site_id) -> sampling_sites (project_id, id).
+        $this->assertThrows(fn () => Sample::factory()->create(['sampling_site_id' => $site->id, 'project_id' => $otherProject->id]), ValidationException::class);
+
+        // Also past the models: composite foreign key (project_id, sampling_site_id) -> sampling_sites (project_id, id).
+        $sample = Sample::factory()->create(['sampling_site_id' => $site->id]);
         $this->expectException(QueryException::class);
-        Sample::factory()->create(['sampling_site_id' => $site->id, 'project_id' => $otherProject->id]);
+        DB::table('samples')->where('id', $sample->id)->update(['project_id' => $otherProject->id]);
     }
 
-    public function test_codes_are_unique_within_their_parent(): void
+    public function test_codes_are_unique_within_an_organization(): void
     {
         $site = SamplingSite::factory()->create(['site_code' => 'RIV-01']);
 
-        // Same code in another project is fine.
+        // Same code in another organization is fine.
         SamplingSite::factory()->create(['site_code' => 'RIV-01']);
 
         $this->expectException(QueryException::class);

@@ -6,6 +6,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\Access\ActivityLogger;
 use App\Support\Organizations\SettingsCatalogue;
+use App\Support\Tenancy\TenantCache;
+use App\Support\Tenancy\TenantContext;
+use Illuminate\Support\Facades\DB;
 
 class OrganizationSettingsService
 {
@@ -16,13 +19,18 @@ class OrganizationSettingsService
     {
         $defaults = SettingsCatalogue::defaults();
 
-        return array_replace($defaults, array_intersect_key($organization->settings()->pluck('value', 'key')->all(), $defaults));
+        return TenantContext::current()->run($organization, fn () => array_replace(
+            $defaults, array_intersect_key($organization->settings()->pluck('value', 'key')->all(), $defaults),
+        ));
     }
 
     /** What every member needs to show dates, numbers and results. @return array<string, mixed> */
     public function preferences(Organization $organization): array
     {
-        return array_intersect_key($this->all($organization), array_flip(SettingsCatalogue::PREFERENCES));
+        // Cached, because every page needs them. Rules like the allowed domains are read fresh with all().
+        $settings = TenantContext::current()->run($organization, fn () => TenantCache::remember('settings', 300, fn () => $this->all($organization)));
+
+        return array_intersect_key($settings, array_flip(SettingsCatalogue::PREFERENCES));
     }
 
     /**
@@ -40,6 +48,7 @@ class OrganizationSettingsService
             }
 
             if ($changed !== []) {
+                DB::afterCommit(fn () => TenantContext::current()->run($organization, fn () => TenantCache::forget('settings')));
                 $this->activity->log(
                     'organizations', 'settings_updated', "Changed the settings of {$organization->name}", $organization,
                     array_replace($changed, array_intersect_key($current, $changed)), $changed, actor: $actor, organization: $organization,

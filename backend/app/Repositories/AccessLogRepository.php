@@ -4,6 +4,7 @@ namespace App\Repositories;
 
 use App\Models\ActivityLog;
 use App\Models\LoginHistory;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -46,6 +47,14 @@ class AccessLogRepository
             ->when($filters['user_id'] ?? null, fn (Builder $q, $id) => $q->where('user_id', $id))
             ->when($filters['result'] ?? null, fn (Builder $q, string $result) => $q->where('successful', $result === 'success'))
             ->latest('id');
+    }
+
+    /** Whether this person already looked at the same list in the last ten minutes (paging, refreshing). */
+    public function viewedLogins(User $user, array $filters): bool
+    {
+        return ActivityLog::query()->where('user_id', $user->getKey())->where('action', 'login_history_viewed')
+            ->where('created_at', '>=', now()->subMinutes(10))->get(['new_values'])
+            ->contains(fn (ActivityLog $log) => ($log->new_values['filters'] ?? []) == $filters);
     }
 
     private function between(Builder $query, array $filters): Builder

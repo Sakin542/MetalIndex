@@ -4,14 +4,13 @@ namespace Database\Factories;
 
 use App\Models\Citation;
 use App\Models\Project;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Citation>
+ * @extends TenantFactory<Citation>
  */
-class CitationFactory extends Factory
+class CitationFactory extends TenantFactory
 {
     protected $model = Citation::class;
 

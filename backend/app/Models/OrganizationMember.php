@@ -50,7 +50,7 @@ class OrganizationMember extends Model
     /** @return BelongsToMany<Team, $this> */
     public function teams(): BelongsToMany
     {
-        return $this->belongsToMany(Team::class, 'team_members')->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(Team::class, 'team_members')->using(TeamMember::class)->withPivot('role')->withTimestamps();
     }
 
     public function isActive(): bool
@@ -74,5 +74,10 @@ class OrganizationMember extends Model
         $query->active()
             ->where($this->qualifyColumn('role'), OrganizationRole::Owner)
             ->whereIn($this->qualifyColumn('user_id'), User::query()->select('id')->where('status', UserStatus::Active));
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['department_id' => Department::class];
     }
 }

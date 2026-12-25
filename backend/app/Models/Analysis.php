@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\AnalysisStatus;
 use App\Enums\AnalysisType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Analysis extends Model
 {
-    use HasFactory;
+    use BelongsToOrganization, BelongsToProject, HasFactory;
 
     protected $table = 'analyses';
 
@@ -92,5 +94,10 @@ class Analysis extends Model
     public function nextVersionNumber(): int
     {
         return (int) $this->versions()->max('version_number') + 1;
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class, 'dataset_id' => Dataset::class];
     }
 }

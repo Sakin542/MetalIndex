@@ -16,12 +16,14 @@ class ApiException extends RuntimeException
     /**
      * @param  array<string, array<int, string>>|null  $errors
      * @param  array<string, string|int>  $headers  Extra response headers, e.g. Retry-After.
+     * @param  string|null  $errorCode  For errors the frontend reacts to; it must not depend on the message.
      */
     public function __construct(
         string $message,
         private readonly int $status = 400,
         private readonly ?array $errors = null,
         private readonly array $headers = [],
+        private readonly ?string $errorCode = null,
     ) {
         parent::__construct($message);
     }
@@ -65,5 +67,10 @@ class ApiException extends RuntimeException
     public function headers(): array
     {
         return $this->headers;
+    }
+
+    public function errorCode(): ?string
+    {
+        return $this->errorCode;
     }
 }

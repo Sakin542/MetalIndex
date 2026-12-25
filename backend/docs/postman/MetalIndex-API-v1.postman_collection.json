@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MetalIndex API v1",
-    "description": "MetalIndex REST API v1. Set the collection variable baseUrl if the API does not run on http://127.0.0.1:8000. Read requests are public. Write requests (metals, standards) need a signed-in, verified administrator session (Sanctum cookie authentication): 1) add the header Origin: http://localhost:5173 to the collection, 2) send GET http://127.0.0.1:8000/sanctum/csrf-cookie, 3) copy the XSRF-TOKEN cookie (URL-decoded) into an X-XSRF-TOKEN header, 4) POST {{baseUrl}}/auth/login with an account promoted via php artisan metalindex:make-admin. Run the folders in order: 'Metals' creates the Antimony record that later requests use and finally delete.",
+    "description": "MetalIndex REST API v1. Set the collection variable baseUrl if the API does not run on http://127.0.0.1:8000. Read requests are public. Write requests (metals, standards) need a signed-in, verified administrator session (Sanctum cookie authentication): 1) add the header Origin: http://localhost:5173 to the collection, 2) send GET http://127.0.0.1:8000/sanctum/csrf-cookie, 3) copy the XSRF-TOKEN cookie (URL-decoded) into an X-XSRF-TOKEN header, 4) POST {{baseUrl}}/auth/login with an account promoted via php artisan metalindex:make-admin. Run the folders in order: 'Metals' creates the Antimony record that later requests use and finally delete. Requests to organization data send the header X-Organization-Id: set the variable organizationId, and projectId for the folder 'Research'.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -27,6 +27,10 @@
     },
     {
       "key": "memberId",
+      "value": ""
+    },
+    {
+      "key": "projectId",
       "value": ""
     }
   ],
@@ -606,6 +610,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}"
@@ -623,6 +631,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/overview"
@@ -640,6 +652,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/activity"
@@ -657,6 +673,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/roles"
@@ -674,6 +694,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/members?status=active"
@@ -695,6 +719,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/members/{{memberId}}/role",
@@ -716,6 +744,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/invitations"
@@ -737,6 +769,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/invitations",
@@ -758,6 +794,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/departments"
@@ -779,6 +819,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/departments",
@@ -800,6 +844,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/teams"
@@ -821,6 +869,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/teams",
@@ -842,6 +894,10 @@
               {
                 "key": "Origin",
                 "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/settings"
@@ -863,6 +919,10 @@
               {
                 "key": "Content-Type",
                 "value": "application/json"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
               }
             ],
             "url": "{{baseUrl}}/organizations/{{organizationId}}/settings",
@@ -871,6 +931,433 @@
               "raw": "{\n  \"timezone\": \"Asia/Dhaka\",\n  \"language\": \"en\"\n}"
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Research",
+      "item": [
+        {
+          "name": "Projects",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/projects"
+          }
+        },
+        {
+          "name": "Create project",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/projects",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"River study\",\n  \"description\": \"Metals in river water\",\n  \"start_date\": \"2026-01-01\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Project members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/members"
+          }
+        },
+        {
+          "name": "Project progress",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/projects/{{projectId}}/progress"
+          }
+        },
+        {
+          "name": "Sampling sites",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sampling-sites?project_id={{projectId}}"
+          }
+        },
+        {
+          "name": "Create sampling site",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/sampling-sites",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"project_id\": \"{{projectId}}\",\n  \"site_name\": \"Bridge\",\n  \"site_type\": \"river\",\n  \"sampling_environment\": \"water\",\n  \"latitude\": 23.7,\n  \"longitude\": 90.4,\n  \"country\": \"BD\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Samples",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/samples?project_id={{projectId}}"
+          }
+        },
+        {
+          "name": "Results",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/measurements?project_id={{projectId}}"
+          }
+        },
+        {
+          "name": "Results as CSV",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/measurements/export?project_id={{projectId}}"
+          }
+        },
+        {
+          "name": "Laboratories",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/laboratories"
+          }
+        },
+        {
+          "name": "QA/QC records",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/qaqc-records"
+          }
+        },
+        {
+          "name": "Index results",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/index-results?project_id={{projectId}}"
+          }
+        },
+        {
+          "name": "Compare",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/compare?medium=water&group_by=none"
+          }
+        },
+        {
+          "name": "Map data",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/gis?metal=Pb&medium=water"
+          }
+        },
+        {
+          "name": "Reports",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reports"
+          }
+        },
+        {
+          "name": "Dashboard numbers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/research/overview"
+          }
+        },
+        {
+          "name": "Reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/reviews"
+          }
+        },
+        {
+          "name": "Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "X-Organization-Id",
+                "value": "{{organizationId}}"
+              }
+            ],
+            "url": "{{baseUrl}}/notifications"
+          }
+        },
+        {
+          "name": "Without an organization (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/projects"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('organization_required', () => { pm.response.to.have.status(400); pm.expect(pm.response.json().code).to.eql('organization_required'); });"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

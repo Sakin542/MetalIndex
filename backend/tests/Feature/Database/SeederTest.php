@@ -3,11 +3,9 @@
 namespace Tests\Feature\Database;
 
 use App\Models\HeavyMetal;
-use App\Models\Measurement;
 use App\Models\Permission;
 use App\Models\PollutionIndex;
 use App\Models\Role;
-use App\Models\Sample;
 use App\Models\Standard;
 use App\Models\StandardLimit;
 use App\Models\User;
@@ -51,8 +49,9 @@ class SeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(0, User::count());
-        $this->assertSame(0, Sample::count());
-        $this->assertSame(0, Measurement::count());
+        $this->assertDatabaseEmpty('samples');
+        $this->assertDatabaseEmpty('measurements');
+        $this->assertDatabaseEmpty('organizations');
 
         // Every seeded reference value is traceable to a source publication.
         $this->assertSame(0, StandardLimit::whereNull('source_reference')->count());

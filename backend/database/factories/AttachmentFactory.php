@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Enums\AttachmentCategory;
 use App\Models\Attachment;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Attachment>
+ * @extends TenantFactory<Attachment>
  */
-class AttachmentFactory extends Factory
+class AttachmentFactory extends TenantFactory
 {
     protected $model = Attachment::class;
 

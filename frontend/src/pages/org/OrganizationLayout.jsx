@@ -2,10 +2,9 @@ import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
 import { Building2, Lock } from 'lucide-react'
 import Spectrum from '../../components/dashboard/Spectrum.jsx'
-import { useApi } from '../../hooks/useApi.js'
-import { api } from '../../lib/api.js'
 import { BTN, PANEL } from '../../components/dashboard/ui.jsx'
-import { Loadable, StatusBadge } from '../../components/access/ui.jsx'
+import { StatusBadge } from '../../components/access/ui.jsx'
+import WorkspaceGate, { LostAccess } from '../../components/organization/WorkspaceGate.jsx'
 import { OrganizationLogo, RoleBadge } from '../../components/organization/parts.jsx'
 import { ORG_STATUS, runsOrganization, supervises } from '../../lib/organizations.js'
 
@@ -63,53 +62,42 @@ function Tabs({ org, user }) {
   )
 }
 
-function OrganizationFrame({ id }) {
-  const context = useOutletContext()
-  const { user, organizations } = context
-  const request = useApi(`/organizations/${id}`)
-
-  // Remember the organization that is open, for the next visit.
-  const { data: mine, reload } = organizations
-  const remember = !!mine && mine.current_organization_id !== id && mine.organizations.some((o) => o.id === id)
-  useEffect(() => {
-    if (remember) api.put('/auth/organizations/current', { organization_id: id }).then(reload, () => {})
-  }, [remember, id, reload])
-
-  if (request.error?.status === 404) return <NotFoundHere />
+function OrganizationFrame({ context }) {
+  const { user, workspace } = context
+  const { organization: org } = workspace.data
   return (
-    <Loadable request={request}>
-      {({ organization: org }) => (
-        <>
-          <div className="relative isolate overflow-hidden bg-[#122b36] px-4 pt-5 sm:px-6 print:hidden">
-            <Spectrum />
-            <div className="flex items-center gap-3">
-              <OrganizationLogo org={org} className="h-14 w-14 text-[18px]" />
-              <div className="min-w-0">
-                <p className="font-display text-[19px] font-semibold leading-tight text-white wrap-anywhere sm:text-[22px]">{org.name}</p>
-                <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-white/85">
-                  {org.code}
-                  {org.my_role && <RoleBadge role={org.my_role} />}
-                  {org.status !== 'active' && <StatusBadge map={ORG_STATUS} value={org.status} />}
-                </p>
-              </div>
-            </div>
-            <Tabs org={org} user={user} />
-          </div>
-          {org.status !== 'active' && (
-            <p role="status" className="flex items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 sm:px-6">
-              <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {`This organization is ${org.status}: everything can be read, but nothing can be changed. A MetalIndex administrator can restore it.`}
+    <>
+      <div className="relative isolate overflow-hidden bg-[#122b36] px-4 pt-5 sm:px-6 print:hidden">
+        <Spectrum className="max-xl:bottom-11 xl:left-[46rem]" />
+        <div className="flex items-center gap-3">
+          <OrganizationLogo org={org} className="h-14 w-14 text-[18px]" />
+          <div className="min-w-0">
+            <p className="font-display text-[19px] font-semibold leading-tight text-white wrap-anywhere sm:text-[22px]">{org.name}</p>
+            <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-white/85">
+              {org.code}
+              {org.my_role && <RoleBadge role={org.my_role} />}
+              {org.status !== 'active' && <StatusBadge map={ORG_STATUS} value={org.status} />}
             </p>
-          )}
-          <Outlet context={{ ...context, org, reloadOrg: request.reload }} />
-        </>
+          </div>
+        </div>
+        <Tabs org={org} user={user} />
+      </div>
+      {org.status !== 'active' && (
+        <p role="status" className="flex items-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-2.5 text-[13px] text-amber-900 sm:px-6">
+          <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+          {`This organization is ${org.status}: everything can be read, but nothing can be changed. A MetalIndex administrator can restore it.`}
+        </p>
       )}
-    </Loadable>
+      <Outlet context={{ ...context, org, reloadOrg: workspace.reload }} />
+    </>
   )
 }
 
-/** The key rebuilds everything for another organization, so nothing of the previous one stays on the screen. */
 export default function OrganizationLayout() {
   const { orgId } = useParams()
-  return /^\d+$/.test(orgId) ? <OrganizationFrame key={orgId} id={Number(orgId)} /> : <NotFoundHere />
+  const { organizations, current, lost } = useOutletContext()
+  // The layout already made the organization in the address the current one, unless this person cannot open it.
+  if (lost?.id === Number(orgId)) return <LostAccess />
+  if (organizations.data && current?.id !== Number(orgId)) return <NotFoundHere />
+  return <WorkspaceGate>{(context) => <OrganizationFrame context={context} />}</WorkspaceGate>
 }

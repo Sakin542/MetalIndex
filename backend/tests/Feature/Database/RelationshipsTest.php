@@ -16,6 +16,7 @@ use App\Models\Instrument;
 use App\Models\Laboratory;
 use App\Models\Measurement;
 use App\Models\Organization;
+use App\Models\OrganizationMember;
 use App\Models\Permission;
 use App\Models\Project;
 use App\Models\QAQCRecord;
@@ -28,12 +29,19 @@ use App\Models\SamplingSite;
 use App\Models\Standard;
 use App\Models\StandardLimit;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class RelationshipsTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->useOrganization(Organization::factory()->create());
+    }
 
     public function test_users_and_roles(): void
     {
@@ -61,7 +69,7 @@ class RelationshipsTest extends TestCase
 
     public function test_organizations_projects_users_and_laboratories(): void
     {
-        $organization = Organization::factory()->create();
+        $organization = TenantContext::current()->organization();
         $project = Project::factory()->create(['organization_id' => $organization->id]);
         $lab = Laboratory::factory()->create(['organization_id' => $organization->id]);
         $member = User::factory()->create();
@@ -118,7 +126,7 @@ class RelationshipsTest extends TestCase
     {
         $dataset = Dataset::factory()->create();
         $analysis = Analysis::factory()->create(['project_id' => $dataset->project_id, 'dataset_id' => $dataset->id]);
-        $sample = Sample::factory()->create();
+        $sample = Sample::factory()->create(['sampling_site_id' => SamplingSite::factory()->create(['project_id' => $analysis->project_id])->id]);
         $result = IndexResult::factory()->create([
             'analysis_id' => $analysis->id,
             'sample_id' => $sample->id,
@@ -184,12 +192,19 @@ class RelationshipsTest extends TestCase
 
     public function test_private_notes_are_visible_only_to_their_author(): void
     {
-        $author = User::factory()->create();
-        $other = User::factory()->create();
+        [$author, $colleague, $owner] = User::factory()->count(3)->create()->all();
         $private = ResearchNote::factory()->create(['user_id' => $author->id, 'is_private' => true]);
+        $shared = ResearchNote::factory()->create(['project_id' => $private->project_id]);
 
-        $this->assertTrue(ResearchNote::visibleTo($author)->get()->contains($private));
-        $this->assertFalse(ResearchNote::visibleTo($other)->get()->contains($private));
+        foreach ([$author, $colleague, $owner] as $user) {
+            OrganizationMember::factory()->create(['user_id' => $user->id, 'role' => $user->is($owner) ? 'owner' : 'member']);
+            $user->is($owner) || $private->project->members()->attach($user, ['member_role' => 'manager']);
+        }
+
+        $this->assertEqualsCanonicalizing([$private->id, $shared->id], ResearchNote::visibleTo($author)->pluck('id')->all());
+        // Not even the Owner, who sees every project.
+        $this->assertSame([$shared->id], ResearchNote::visibleTo($colleague)->pluck('id')->all());
+        $this->assertSame([$shared->id], ResearchNote::visibleTo($owner)->pluck('id')->all());
     }
 
     public function test_activity_logs_and_notifications(): void

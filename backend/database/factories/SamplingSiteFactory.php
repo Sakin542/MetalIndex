@@ -8,14 +8,13 @@ use App\Enums\SiteType;
 use App\Models\Project;
 use App\Models\SamplingSite;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<SamplingSite>
+ * @extends TenantFactory<SamplingSite>
  */
-class SamplingSiteFactory extends Factory
+class SamplingSiteFactory extends TenantFactory
 {
     protected $model = SamplingSite::class;
 

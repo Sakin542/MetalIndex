@@ -7,15 +7,14 @@ use App\Exceptions\ApiException;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Access\ActivityLogger;
-use App\Support\PrivateImages;
+use App\Support\Tenancy\TenantContext;
+use App\Support\Tenancy\TenantFiles;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /** The organization record itself: profile, logo and status. */
 class OrganizationService
 {
-    private const LOGOS = 'organization-logos';
-
     public function __construct(private readonly ActivityLogger $activity) {}
 
     /** @param  array<string, mixed>  $attributes */
@@ -70,15 +69,17 @@ class OrganizationService
 
     public function storeLogo(User $actor, Organization $organization, UploadedFile $logo): Organization
     {
-        $path = PrivateImages::store($logo, self::LOGOS);
+        return TenantContext::current()->run($organization, function () use ($actor, $organization, $logo) {
+            $path = TenantFiles::store($logo, 'logos');
 
-        try {
-            return $this->replaceLogo($actor, $organization, $path);
-        } catch (\Throwable $e) {
-            PrivateImages::delete($path, self::LOGOS);
+            try {
+                return $this->replaceLogo($actor, $organization, $path);
+            } catch (\Throwable $e) {
+                TenantFiles::delete($path);
 
-            throw $e;
-        }
+                throw $e;
+            }
+        });
     }
 
     public function deleteLogo(User $actor, Organization $organization): Organization
@@ -99,7 +100,7 @@ class OrganizationService
 
             return [$organization, $old];
         });
-        PrivateImages::delete($old, self::LOGOS);
+        TenantContext::current()->run($organization, fn () => TenantFiles::delete($old));
 
         return $organization;
     }

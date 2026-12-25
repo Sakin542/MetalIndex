@@ -111,7 +111,8 @@ flowchart TB
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
 | 06 | User and role management: 5 roles, 101 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
-| 08+ | Tenant isolation, projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
+| 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
+| 09+ | Import of data saved in the browser, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -126,7 +127,10 @@ What works today:
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
 - A public map page (`/map`): street, satellite and terrain maps, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
 - A public data page (`/data`): limits for drinking water, rivers, farming, soil and sediment from the Bangladesh government, WHO, FAO, India, the USA, the EU, Japan and Canada, results of national surveys, and a link to every source.
-- 386 automated backend tests and 76 frontend tests.
+- Organizations cannot see, change or count each other's data. Every endpoint has a test that proves it.
+- One dashboard per role with charts of samples, results and metals, and all features of the role in the sidebar.
+- The way from sample to report: register, hand over, measure, sign off, approve, calculate, map, report. Only approved results are used.
+- 525 automated backend tests and 126 frontend tests.
 
 ---
 
@@ -569,7 +573,7 @@ View Reports
 * Departments with a head
 * Research teams with a leader
 * Ownership transfer, suspending and archiving
-* Multi-tenant data isolation (planned, STEP 08)
+* Data isolation between organizations ([TENANCY.md](TENANCY.md))
 
 The full guide is in **[ORGANIZATIONS.md](ORGANIZATIONS.md)**.
 
@@ -1597,20 +1601,14 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/auth/profile/photo`, `/auth/email`, `/auth/devices`, `/auth/login-history`, `/auth/role-requests` | Signed in, own account |
 | `*` | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | Signed in, verified, with the matching permission |
 | `*` | `/organizations`, `/organizations/{id}/members`, `/departments`, `/teams`, `/settings`, `/invitations` | Members of the organization, by organization role ([ORGANIZATIONS.md](ORGANIZATIONS.md)) |
+| `*` | `/projects`, `/sampling-sites`, `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
+| `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
+| `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
+| `*` | `/datasets`, `/reports`, `/research-notes`, `/citations`, `/attachments`, `/papers` | same |
 
 </div>
 
-### Reserved for upcoming modules
-
-These routes already require a signed-in, verified user (guests get `401`, unverified users `403`) and answer `501` until each module is built:
-
-```text
-/api/v1/projects        /api/v1/sampling-sites   /api/v1/samples
-/api/v1/laboratories    /api/v1/measurements     /api/v1/analysis
-/api/v1/reports
-```
-
-Planned next: `/pollution-indices`.
+Requests to organization data also need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-request-is-isolated)).
 
 The full endpoint reference, status codes and validation rules are in **[BACKEND.md](BACKEND.md)**.
 
@@ -2047,6 +2045,7 @@ MetalIndex/
 ├── README.md
 ├── ACCESS.md                     Roles, permissions and user management
 ├── ORGANIZATIONS.md              Organizations, members, departments and teams
+├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
 └── DATABASE.md                   Database schema
 ```
@@ -2236,6 +2235,8 @@ RUN_DOCKER_TESTS=true php artisan test --group=docker
 | Protected routes | `401` for guests, `403` for unverified users and non-administrators |
 | Access control | Allowed and forbidden actions per role, users, invitations, role requests, suspension, last administrator, CSV safety, upgrade from STEP 05 |
 | Organizations | Allowed and forbidden actions per organization role, two organizations, foreign IDs, invitations, last Owner, ownership transfer, departments, teams, settings, read-only state, migration |
+| Tenant isolation | Every endpoint with records of another organization and of a hidden project, removed members, suspended organizations, files, cache, jobs, visits, migration of existing data |
+| Research | Sampling, results, sign-off and approval, imports, indices, statistics, maps, datasets, reports, notifications |
 | API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
 
 </div>
@@ -2828,8 +2829,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 07 (see [Current Progress](#current-progress)) |
-| Next | STEP 08: Tenant isolation |
+| Completed | STEP 01 to STEP 08 (see [Current Progress](#current-progress)) |
+| Next | STEP 09 |
 | Development | Active |
 
 </div>

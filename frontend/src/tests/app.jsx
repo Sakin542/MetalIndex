@@ -36,7 +36,16 @@ export function makeOrganization(id, name, role) {
 export const membership = ({ id, name, code, status, logo_url, my_role }) => ({ id, name, code, status, logo_url, role: my_role, role_label: my_role })
 
 const DEFAULTS = {
-  'GET /auth/organizations': success({ current_organization_id: null, organizations: [] }),
+  'GET /auth/organizations': success({ current_organization_id: null, organizations: [], support_visit: null }),
+  'GET /research/summary': success({ projects: 0, sampling_sites: 0, samples: 0, measurements: 0, analyses: 0, reports: 0, datasets: 0, tasks: 0, unread_notifications: 0 }),
+  'GET /research/overview': success({
+    months: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, samples: i, results: i * 2 })),
+    results: { sign_off: 0, review: 0, approved: 0, flagged: 0, rejected: 0 }, samples: { collected: 0, in_transit: 0, received: 0, in_analysis: 0, analyzed: 0, rejected: 0, archived: 0 }, metals: null, projects: [],
+  }),
+  'GET /tasks': page([]),
+  'GET /projects': page([]),
+  'GET /reviews': success({ measurements: [], reports: [] }),
+  'GET /notifications': page([]),
   'PUT /auth/organizations/current': success({}),
   'GET /users': page([]),
   'GET /users/summary': success({ users: { total: 3, by_role: {}, by_status: { active: 2 } }, pending_role_requests: 0, open_invitations: 0, failed_logins_24h: 0 }),
@@ -61,12 +70,14 @@ export async function renderApp(path, user, routes = {}) {
   const axios = (await import('axios')).default
   const adapter = async (config) => {
     const key = `${config.method.toUpperCase()} ${config.url.replace(/\?.*/, '')}`
-    calls.push({ key, params: config.params, data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data })
+    calls.push({ key, org: config.headers['X-Organization-Id'] ?? null, signal: config.signal, params: config.params, data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data })
     if (config.url.includes('csrf-cookie')) return { status: 204, data: null, headers: {}, config }
     await held[key]
     // A successful login changes who /auth/me returns, as on the real server.
     if (key === 'POST /auth/login' && answers[key]?.status === 200) answers['GET /auth/me'] = answers[key]
-    const { status, body } = answers[key] ?? failure(404, `No test answer for ${key}`)
+    const answer = answers[key] ?? failure(404, `No test answer for ${key}`)
+    const { status, body } = typeof answer === 'function' ? answer(config) : answer
+    if (config.signal?.aborted) throw new axios.CanceledError(null, config)
     const response = { status, data: body, headers: {}, config }
     if (status >= 400) throw new axios.AxiosError(body.message, 'ERR', config, null, response)
     return response
@@ -87,3 +98,10 @@ export async function renderApp(path, user, routes = {}) {
   }
   return { calls, hold, on: (key, answer) => { answers[key] = answer } }
 }
+
+/** Adds everything that a page inside one organization needs. */
+export const inOrganization = (org, routes = {}) => ({
+  'GET /auth/organizations': success({ current_organization_id: org.id, organizations: [membership(org)], support_visit: null }),
+  [`GET /organizations/${org.id}`]: success({ organization: org }),
+  ...routes,
+})

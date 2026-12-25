@@ -4,11 +4,14 @@ namespace App\Support\Organizations;
 
 use App\Enums\OrganizationPermission as Permission;
 use App\Enums\OrganizationRole;
+use App\Enums\OrganizationStatus;
 use App\Models\Department;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\SupportAccess;
 use App\Models\Team;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -18,22 +21,12 @@ use Illuminate\Http\Request;
  * route binding, policies, services and API resources all ask this class.
  *
  * Rights come from the active membership, read from the database for every request.
- * A platform Admin has a few on top (PLATFORM) through organizations.* permissions.
+ * Being a platform Admin gives none: an Admin starts a support visit first
+ * (SupportAccessService), which allows reading for a limited time.
  */
 final class OrganizationAccess
 {
     private const REQUEST_KEY = 'organization_access';
-
-    /** Organization permission => platform permission that also allows it. */
-    private const PLATFORM = [
-        'organization.view' => 'organizations.view',
-        'members.view' => 'organizations.view',
-        'organization.update' => 'organizations.update',
-        'organization.archive' => 'organizations.delete',
-    ];
-
-    /** @var array<string, bool> */
-    private array $platform = [];
 
     /** @var list<int>|null */
     private ?array $headOf = null;
@@ -42,33 +35,60 @@ final class OrganizationAccess
         public readonly User $user,
         public readonly Organization $organization,
         public readonly ?OrganizationMember $membership,
+        public readonly ?SupportAccess $support,
     ) {}
 
     public static function for(User $user, Organization $organization): self
     {
-        $membership = OrganizationMember::query()->ofOrganization($organization)
-            ->where('user_id', $user->getKey())->active()->first();
-        $membership?->setRelation('organization', $organization)->setRelation('user', $user);
+        return TenantContext::current()->run($organization, function () use ($user, $organization) {
+            $membership = OrganizationMember::query()->where('user_id', $user->getKey())->active()->first();
+            $membership?->setRelation('organization', $organization)->setRelation('user', $user);
+            $support = $membership === null && $user->hasPermission('organizations.view')
+                ? SupportAccess::query()->running()->where('user_id', $user->getKey())->first() : null;
 
-        return new self($user, $organization, $membership);
+            return new self($user, $organization, $membership, $support);
+        });
+    }
+
+    /** Set by the middleware `tenant` for the rest of the request. */
+    public static function remember(Request $request, self $access): void
+    {
+        $request->attributes->set(self::REQUEST_KEY, $access);
+    }
+
+    /** Whether this person can see anything inside the organization. */
+    public function isInside(): bool
+    {
+        return $this->membership !== null || $this->support !== null;
+    }
+
+    /** Members of a suspended organization are locked out; a support visit is not. */
+    public function mayEnter(): bool
+    {
+        return $this->support !== null || ($this->membership !== null && $this->organization->status !== OrganizationStatus::Suspended);
     }
 
     /**
-     * Resolves {organization} in a route. An organization the user has no access to
-     * gives the same 404 as one that does not exist, before anything below it is
-     * looked up, so IDs cannot be probed.
+     * Resolves {organization} in a route. Behind the middleware `tenant` it is the current
+     * organization. The few routes without it (logo, and what platform administrators do
+     * from their list) are for members and platform administrators; everybody else gets
+     * the same 404 as for one that does not exist, so IDs cannot be probed.
      */
     public static function bind(Request $request, string $id): Organization
     {
+        if ($request->attributes->has(self::REQUEST_KEY)) {
+            return self::current($request)->organization;
+        }
+
         $organization = ctype_digit($id) ? Organization::query()->find($id) : null;
         $user = $request->user();
         $access = $organization === null || $user === null ? null : self::for($user, $organization);
 
-        if ($access === null || ($access->membership === null && ! $access->platform('organizations.view'))) {
+        if ($access === null || (! $access->isInside() && ! $user->hasPermission('organizations.view'))) {
             throw (new ModelNotFoundException)->setModel(Organization::class, [$id]);
         }
 
-        $request->attributes->set(self::REQUEST_KEY, $access);
+        self::remember($request, $access);
 
         return $organization;
     }
@@ -91,10 +111,8 @@ final class OrganizationAccess
 
     public function check(Permission $permission): Response
     {
-        $byPlatform = self::PLATFORM[$permission->value] ?? null;
-
-        if ($byPlatform !== null && $this->platform($byPlatform)) {
-            return Response::allow();
+        if ($this->support !== null) {
+            return $permission->isReadOnly() ? Response::allow() : self::denied();
         }
 
         return $this->role()?->has($permission) ? $this->allowUnlessReadOnly($permission) : self::denied();
@@ -106,16 +124,10 @@ final class OrganizationAccess
         return array_values(array_map(fn (Permission $p) => $p->value, array_filter(Permission::cases(), $this->can(...))));
     }
 
-    /** A right of the platform Admin, independent of any membership. */
-    public function platform(string $permission): bool
-    {
-        return $this->platform[$permission] ??= $this->user->hasPermission($permission);
-    }
-
-    /** Runs the people side (Owner, Organization Admin) or watches over it (platform Admin). */
+    /** Email addresses, former members, invitations, activity: whoever runs the people side, and a support visit. */
     public function seesMemberDetails(): bool
     {
-        return $this->role()?->has(Permission::UpdateMembers) || $this->platform('organizations.view');
+        return $this->role()?->has(Permission::UpdateMembers) || $this->support !== null;
     }
 
     /** Whether this person may change or remove that member. */
@@ -142,8 +154,8 @@ final class OrganizationAccess
         if ($role === OrganizationRole::Owner) {
             // Only ever sent by a platform Admin, for an organization without an Owner.
             return $this->organization->isActive()
-                && $this->platform('organizations.update')
-                && ! $this->organization->activeOwners()->exists();
+                && $this->user->hasPermission('organizations.update')
+                && ! $this->inside(fn () => $this->organization->activeOwners()->exists());
         }
 
         return $this->can(Permission::InviteMembers) && $this->mayGive($role);
@@ -178,8 +190,7 @@ final class OrganizationAccess
     /** @return list<int> Departments this person is the head of. */
     public function headOf(): array
     {
-        return $this->headOf ??= Department::query()->ofOrganization($this->organization)
-            ->where('head_user_id', $this->user->getKey())->pluck('id')->all();
+        return $this->headOf ??= $this->inside(fn () => Department::query()->where('head_user_id', $this->user->getKey())->pluck('id')->all());
     }
 
     /** For actions that need no permission, only membership, e.g. leaving. */
@@ -190,6 +201,11 @@ final class OrganizationAccess
             $this->organization->isActive(), $permission?->isReadOnly() === true => Response::allow(),
             default => Response::deny("This organization is {$this->organization->status->value}, so nothing in it can be changed."),
         };
+    }
+
+    private function inside(\Closure $query): mixed
+    {
+        return TenantContext::current()->run($this->organization, $query);
     }
 
     private static function denied(): Response

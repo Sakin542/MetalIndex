@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Models\HeavyMetal;
+use App\Support\Tenancy\AcrossOrganizations;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /**
@@ -41,14 +42,10 @@ class MetalRepository
         return $metal;
     }
 
-    public function hasStandardLimits(HeavyMetal $metal): bool
+    /** In any organization; the answer says no more than yes or no. */
+    public function isUsed(HeavyMetal $metal): bool
     {
-        return $metal->standardLimits()->exists();
-    }
-
-    public function hasMeasurements(HeavyMetal $metal): bool
-    {
-        return $metal->measurements()->exists();
+        return AcrossOrganizations::usesMetal($metal);
     }
 
     public function delete(HeavyMetal $metal): void

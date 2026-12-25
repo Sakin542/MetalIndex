@@ -26,7 +26,7 @@ class IsolationTest extends OrganizationTestCase
         $routes = [
             ['GET', ''], ['PUT', ''], ['GET', '/overview'], ['GET', '/activity'], ['GET', '/roles'], ['GET', '/logo'], ['POST', '/logo'], ['DELETE', '/logo'],
             ['POST', '/suspend'], ['POST', '/archive'], ['POST', '/restore'], ['POST', '/owner'], ['POST', '/transfer-ownership'], ['POST', '/leave'],
-            ['GET', '/settings'], ['PUT', '/settings'],
+            ['GET', '/settings'], ['PUT', '/settings'], ['GET', '/usage'], ['POST', '/support-access'],
             ['GET', '/members'], ['GET', "/members/{$member->id}"], ['PUT', "/members/{$member->id}/role"], ['PUT', "/members/{$member->id}/department"],
             ['POST', "/members/{$member->id}/suspend"], ['POST', "/members/{$member->id}/reactivate"], ['DELETE', "/members/{$member->id}"],
             ['GET', '/invitations'], ['POST', '/invitations'], ['POST', "/invitations/{$invitation->id}/resend"], ['POST', "/invitations/{$invitation->id}/cancel"],

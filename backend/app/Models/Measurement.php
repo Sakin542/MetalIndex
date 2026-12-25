@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\MeasurementStatus;
 use App\Enums\ValidationStatus;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use App\Models\Concerns\ProtectsScientificHistory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Measurement extends Model
 {
-    use HasFactory, ProtectsScientificHistory;
+    use BelongsToOrganization, BelongsToProject, HasFactory, ProtectsScientificHistory;
 
     protected $fillable = [
         'sample_id',
@@ -136,5 +138,15 @@ class Measurement extends Model
     protected function deletionIsLocked(): bool
     {
         return $this->historyIsLocked();
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['sample_id' => Sample::class, 'laboratory_id' => Laboratory::class, 'instrument_id' => Instrument::class, 'analytical_method_id' => AnalyticalMethod::class];
+    }
+
+    protected static function projectThrough(): array
+    {
+        return ['sample'];
     }
 }

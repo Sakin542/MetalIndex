@@ -7,12 +7,14 @@ use App\Enums\UserStatus;
 use App\Notifications\Auth\ResetPasswordNotification;
 use App\Notifications\Auth\VerifyEmailNotification;
 use Database\Factories\UserFactory;
+use App\Support\Organizations\SettingsCatalogue;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -126,6 +128,20 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsTo(self::class, 'status_changed_by');
     }
 
+    /** Own display choices; empty ones follow the organization. @return HasOne<UserPreference, $this> */
+    public function preferences(): HasOne
+    {
+        return $this->hasOne(UserPreference::class);
+    }
+
+    /** What this person chose; NULL where the organization decides. @return array<string, string|null> */
+    public function ownPreferences(): array
+    {
+        $own = $this->preferences()->first()?->only(SettingsCatalogue::PREFERENCES) ?? [];
+
+        return [...array_fill_keys(SettingsCatalogue::PREFERENCES, null), ...$own];
+    }
+
     /** @return HasMany<LoginHistory, $this> */
     public function loginHistory(): HasMany
     {
@@ -141,7 +157,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @return BelongsToMany<Project, $this> */
     public function projects(): BelongsToMany
     {
-        return $this->belongsToMany(Project::class)->withPivot(['member_role', 'joined_at'])->withTimestamps();
+        return $this->belongsToMany(Project::class)->using(ProjectMember::class)->withPivot(['member_role', 'joined_at'])->withTimestamps();
     }
 
     /** @return HasMany<Project, $this> */

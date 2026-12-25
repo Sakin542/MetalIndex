@@ -5,6 +5,7 @@ namespace App\Services\Access;
 use App\Models\ActivityLog;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
 
@@ -20,7 +21,7 @@ class ActivityLogger
      * @param  array<string, mixed>|null  $old
      * @param  array<string, mixed>|null  $new
      * @param  User|null  $actor  Defaults to the signed-in user; none = the system itself.
-     * @param  Organization|null  $organization  Whose own activity list shows the entry.
+     * @param  Organization|null  $organization  Whose activity list shows the entry. Defaults to the current one; none = the platform's.
      */
     public function log(
         string $module,
@@ -36,9 +37,8 @@ class ActivityLogger
         $request = app()->runningInConsole() && ! app()->runningUnitTests() ? null : request();
         $userAgent = $request?->userAgent();
 
-        return ActivityLog::query()->create([
+        $write = fn () => ActivityLog::query()->create([
             'user_id' => $actor?->getKey() ?? Auth::id(),
-            'organization_id' => $organization?->getKey(),
             'module' => $module,
             'action' => $action,
             'description' => $description,
@@ -50,6 +50,8 @@ class ActivityLogger
             'ip_address' => $request?->ip(),
             'user_agent' => $userAgent === null ? null : mb_substr($userAgent, 0, 512),
         ]);
+
+        return $organization === null ? $write() : TenantContext::current()->run($organization, $write);
     }
 
     /** For changes no person made, e.g. a suspension that reached its end date. */

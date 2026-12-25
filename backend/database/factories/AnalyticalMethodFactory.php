@@ -4,14 +4,13 @@ namespace Database\Factories;
 
 use App\Enums\RecordStatus;
 use App\Models\AnalyticalMethod;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<AnalyticalMethod>
+ * @extends TenantFactory<AnalyticalMethod>
  */
-class AnalyticalMethodFactory extends Factory
+class AnalyticalMethodFactory extends TenantFactory
 {
     protected $model = AnalyticalMethod::class;
 

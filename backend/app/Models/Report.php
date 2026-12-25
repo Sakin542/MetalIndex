@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\ReportStatus;
 use App\Enums\ReportType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Report extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'project_id',
@@ -87,5 +89,10 @@ class Report extends Model
     public function attachments(): MorphMany
     {
         return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class, 'analysis_id' => Analysis::class];
     }
 }

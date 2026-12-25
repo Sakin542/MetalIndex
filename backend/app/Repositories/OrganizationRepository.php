@@ -12,6 +12,8 @@ use App\Models\Team;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Support\Organizations\OrganizationAccess;
+use App\Support\Tenancy\AcrossOrganizations;
+use App\Support\Tenancy\TenantFiles;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -20,21 +22,17 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 /** Reads organizations and what belongs to them. Everything below an organization starts from it. */
 class OrganizationRepository
 {
-    /**
-     * @param  array<string, mixed>  $filters
-     * @return Builder<Organization>
-     */
-    public function organizations(array $filters): Builder
+    /** @param  array<string, mixed>  $filters */
+    public function organizations(array $filters, int $perPage): LengthAwarePaginator
     {
-        return Organization::query()
-            ->withExists('activeOwners as has_owner')
-            ->withCount(['members as members_count' => fn (Builder $q) => $q->active()])
+        $organizations = Organization::query()
             ->when($filters['search'] ?? null, fn (Builder $q, string $search) => $q->where(fn (Builder $w) => $w
                 ->where('name', 'like', $this->term($search))->orWhere('code', 'like', $this->term($search))))
             ->when($filters['type'] ?? null, fn (Builder $q, string $type) => $q->where('organization_type', $type))
             ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->where('status', $status))
-            ->when(($filters['owner'] ?? null) === 'missing', fn (Builder $q) => $q->whereDoesntHave('activeOwners'))
             ->orderBy('name')->orderBy('id');
+
+        return AcrossOrganizations::organizationList($organizations, ($filters['owner'] ?? null) === 'missing', $perPage)->withQueryString();
     }
 
     /**
@@ -44,7 +42,7 @@ class OrganizationRepository
      */
     public function membershipsOf(User $user): Collection
     {
-        return $user->memberships()->active()->whereHas('organization')->with('organization')->get()
+        return AcrossOrganizations::membershipsOf($user)
             ->sortBy(fn (OrganizationMember $m) => mb_strtolower($m->organization->name))->values();
     }
 
@@ -58,6 +56,16 @@ class OrganizationRepository
             'departments' => $organization->departments()->where('status', ActiveStatus::Active)->count(),
             'teams' => $organization->teams()->where('status', ActiveStatus::Active)->count(),
             'pending_invitations' => $access->seesMemberDetails() ? $organization->invitations()->withStatus('pending')->count() : null,
+        ];
+    }
+
+    /** @return array{members: int, projects: int, storage_bytes: int} */
+    public function usage(Organization $organization): array
+    {
+        return [
+            'members' => $organization->currentMembers()->count(),
+            'projects' => $organization->projects()->count(),
+            'storage_bytes' => TenantFiles::usedBytes(),
         ];
     }
 

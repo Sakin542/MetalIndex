@@ -39,6 +39,7 @@ return [
         'Authorization',
         'Content-Type',
         'Origin',
+        'X-Organization-Id',
         'X-Requested-With',
         'X-XSRF-TOKEN',
     ],

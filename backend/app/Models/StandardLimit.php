@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\EnvironmentalMedium;
 use App\Enums\SampleType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class StandardLimit extends Model
 {
-    use HasFactory;
+    use BelongsToOrganization, HasFactory;
 
     protected $fillable = [
         'standard_id',
@@ -50,5 +52,15 @@ class StandardLimit extends Model
     public function heavyMetal(): BelongsTo
     {
         return $this->belongsTo(HeavyMetal::class);
+    }
+
+    public static function tenancy(): Tenancy
+    {
+        return Tenancy::Shared;
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['standard_id' => Standard::class];
     }
 }

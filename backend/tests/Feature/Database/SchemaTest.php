@@ -103,6 +103,7 @@ class SchemaTest extends TestCase
         $project = Project::factory()->create();
         $site = SamplingSite::factory()->create(['project_id' => $project->id]);
 
+        $this->useOrganization($project->organization_id);
         $project->delete();
         $site->delete();
 

@@ -26,7 +26,8 @@ class OrganizationUpgradeTest extends OrganizationTestCase
         $this->convert(); // running it again changes nothing
 
         $this->assertDatabaseHas('organization_members', ['organization_id' => $old->id, 'user_id' => $linked->id, 'role' => 'member', 'status' => 'active']);
-        $this->assertSame([1, 0], [$old->members()->count(), $free->memberships()->count()]);
+        $this->assertSame(1, DB::table('organization_members')->where('organization_id', $old->id)->count());
+        $this->assertDatabaseMissing('organization_members', ['user_id' => $free->id]);
         $this->assertSame(1, DB::table('activity_logs')->where('organization_id', $old->id)->count());
 
         $this->platformAdmin();

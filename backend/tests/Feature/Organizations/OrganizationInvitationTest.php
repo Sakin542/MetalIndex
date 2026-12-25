@@ -157,7 +157,7 @@ class OrganizationInvitationTest extends OrganizationTestCase
         $this->postJson(self::API.'/invitations', ['email' => self::EMAIL, 'role' => 'viewer'])->assertCreated();
         // The platform list has only its own, and cannot cancel those of an organization.
         $this->getJson(self::API.'/invitations')->assertJsonPath('meta.total', 1);
-        $foreign = UserInvitation::query()->where('organization_id', $other->id)->sole();
+        $foreign = $this->inOrganization($other, fn () => UserInvitation::query()->sole());
         $this->postJson(self::API."/invitations/{$foreign->id}/cancel")->assertNotFound();
 
         $this->actAs($this->owner);

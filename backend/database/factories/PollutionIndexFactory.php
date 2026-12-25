@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Enums\EnvironmentalMedium;
 use App\Enums\PollutionIndexCategory;
 use App\Models\PollutionIndex;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<PollutionIndex>
+ * @extends TenantFactory<PollutionIndex>
  */
-class PollutionIndexFactory extends Factory
+class PollutionIndexFactory extends TenantFactory
 {
     protected $model = PollutionIndex::class;
 

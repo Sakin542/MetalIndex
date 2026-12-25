@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Models\Dataset;
 use App\Models\DatasetVersion;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<DatasetVersion>
+ * @extends TenantFactory<DatasetVersion>
  */
-class DatasetVersionFactory extends Factory
+class DatasetVersionFactory extends TenantFactory
 {
     protected $model = DatasetVersion::class;
 

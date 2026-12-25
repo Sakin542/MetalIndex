@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Notifications\Auth\PasswordChangedNotification;
 use Database\Factories\UserFactory;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -29,7 +31,7 @@ class ProtectedRoutesTest extends TestCase
             'samples' => ['POST', '/api/v1/samples'],
             'laboratories' => ['GET', '/api/v1/laboratories'],
             'measurements' => ['GET', '/api/v1/measurements/42'],
-            'analysis' => ['GET', '/api/v1/analysis'],
+            'analyses' => ['GET', '/api/v1/analyses'],
             'reports' => ['GET', '/api/v1/reports'],
             'create metal' => ['POST', '/api/v1/metals'],
             'delete metal' => ['DELETE', '/api/v1/metals/1'],
@@ -63,10 +65,13 @@ class ProtectedRoutesTest extends TestCase
 
     public function test_verified_users_reach_research_modules(): void
     {
-        $this->actingAs(User::factory()->create())
-            ->getJson('/api/v1/projects')
-            ->assertStatus(501)
-            ->assertJsonPath('message', 'The projects module is not available yet.');
+        $this->seed(PermissionSeeder::class);
+        $member = OrganizationMember::factory()->create();
+
+        $this->actingAs(User::query()->findOrFail($member->user_id))
+            ->getJson('/api/v1/projects', ['X-Organization-Id' => $member->organization_id])
+            ->assertOk()
+            ->assertJsonPath('data', []);
     }
 
     public function test_research_modules_require_a_verified_email(): void

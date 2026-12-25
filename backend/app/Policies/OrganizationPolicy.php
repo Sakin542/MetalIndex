@@ -16,6 +16,12 @@ class OrganizationPolicy
         return $this->check($user, $organization, Permission::View);
     }
 
+    /** The switcher shows the logos of all own organizations, so this route has no current one. */
+    public function viewLogo(User $user, Organization $organization): Response
+    {
+        return $this->allowIf($user->hasPermission('organizations.view') || OrganizationAccess::for($user, $organization)->mayEnter());
+    }
+
     public function update(User $user, Organization $organization): Response
     {
         return $this->check($user, $organization, Permission::Update);
@@ -23,7 +29,7 @@ class OrganizationPolicy
 
     public function archive(User $user, Organization $organization): Response
     {
-        return $this->check($user, $organization, Permission::Archive);
+        return $user->hasPermission('organizations.delete') ? Response::allow() : $this->check($user, $organization, Permission::Archive);
     }
 
     public function transfer(User $user, Organization $organization): Response
@@ -71,7 +77,9 @@ class OrganizationPolicy
 
     public function viewSettings(User $user, Organization $organization): Response
     {
-        return $this->allowIf((bool) OrganizationAccess::for($user, $organization)->role()?->has(Permission::ManageSettings));
+        $access = OrganizationAccess::for($user, $organization);
+
+        return $this->allowIf($access->support !== null || $access->role()?->has(Permission::ManageSettings) === true);
     }
 
     // Platform administration ---------------------------------------------------
@@ -79,6 +87,12 @@ class OrganizationPolicy
     public function suspend(User $user, Organization $organization): bool
     {
         return $user->hasPermission('organizations.update');
+    }
+
+    /** Start a support visit. */
+    public function visit(User $user, Organization $organization): bool
+    {
+        return $user->hasPermission('organizations.view');
     }
 
     public function assignOwner(User $user, Organization $organization): bool

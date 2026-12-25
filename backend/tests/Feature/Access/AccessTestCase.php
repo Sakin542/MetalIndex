@@ -57,7 +57,7 @@ abstract class AccessTestCase extends TestCase
 
     protected function lastLog(string $action): ActivityLog
     {
-        $log = ActivityLog::query()->where('action', $action)->latest('id')->first();
+        $log = ActivityLog::query()->withoutGlobalScopes()->where('action', $action)->latest('id')->first();
         $this->assertNotNull($log, "No activity log entry [{$action}].");
 
         return $log;

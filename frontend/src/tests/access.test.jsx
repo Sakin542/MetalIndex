@@ -70,9 +70,14 @@ describe('menu', () => {
     expect(await menu()).toEqual(['Dashboard', 'My Organization', 'Users', 'Invitations', 'Role Requests', 'Roles & Permissions', 'Activity Log', 'My Profile', 'Security'])
   })
 
-  test.each(['project_manager', 'researcher', 'lab_analyst', 'viewer'])('shows only the own pages to a %s', async (role) => {
-    await renderApp('/dashboard', makeUser(role, ['projects.view', 'samples.view']))
+  test('shows only the own pages to someone without permissions', async () => {
+    await renderApp('/dashboard', makeUser('viewer'))
     expect(await menu()).toEqual(OWN)
+  })
+
+  test.each(['project_manager', 'researcher', 'lab_analyst', 'viewer'])('adds the research pages a %s may open', async (role) => {
+    await renderApp('/dashboard', makeUser(role, ['projects.view', 'samples.view', 'ai.predictions.run', 'role_requests.create']))
+    expect(await menu()).toEqual(['Dashboard', 'My Organization', 'Projects', 'Tasks', 'Samples', 'Predictions', 'My Profile', 'Request a higher role', 'Security'])
   })
 
   test('follows permissions, not the role name', async () => {

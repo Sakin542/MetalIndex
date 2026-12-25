@@ -6,14 +6,13 @@ use App\Enums\ResearchNoteType;
 use App\Models\Project;
 use App\Models\ResearchNote;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<ResearchNote>
+ * @extends TenantFactory<ResearchNote>
  */
-class ResearchNoteFactory extends Factory
+class ResearchNoteFactory extends TenantFactory
 {
     protected $model = ResearchNote::class;
 

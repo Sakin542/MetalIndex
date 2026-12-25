@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ProjectStatus;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
+use App\Support\Projects\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -17,10 +20,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Project extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'organization_id',
         'project_manager_id',
         'name',
         'project_code',
@@ -49,12 +51,6 @@ class Project extends Model
         ];
     }
 
-    /** @return BelongsTo<Organization, $this> */
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
     /** @return BelongsTo<User, $this> */
     public function manager(): BelongsTo
     {
@@ -64,7 +60,7 @@ class Project extends Model
     /** @return BelongsToMany<User, $this> */
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withPivot(['member_role', 'joined_at'])->withTimestamps();
+        return $this->belongsToMany(User::class)->using(ProjectMember::class)->withPivot(['member_role', 'joined_at'])->withTimestamps();
     }
 
     /** @return HasMany<SamplingSite, $this> */
@@ -119,5 +115,16 @@ class Project extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('status', ProjectStatus::Active);
+    }
+
+    public function projectId(): ?int
+    {
+        return $this->getKey();
+    }
+
+    /** Projects this person can see now. @param  Builder<self>  $query */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        ProjectAccess::for($user)->limitProjects($query);
     }
 }

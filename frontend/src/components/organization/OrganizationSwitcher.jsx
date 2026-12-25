@@ -1,21 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Building2, Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown } from 'lucide-react'
 import { StatusBadge } from '../access/ui.jsx'
+import { OrganizationLogo } from './parts.jsx'
+import { chooseOrganization } from '../../lib/workspace.js'
 import { ORG_STATUS } from '../../lib/organizations.js'
 
-// Lists exist in every organization; records and anything else open the overview.
+// Lists exist in every organization; a single record does not, so its list opens. Filters are dropped.
 const SAME_PAGE = /^\/dashboard\/organizations\/\d+\/(members|departments|teams|roles)/
 
-/** Menu in the top bar. Opening an organization also remembers it (OrganizationLayout). */
-export default function OrganizationSwitcher({ organizations, currentId }) {
+/** Menu in the top bar: always shows the organization of this tab. */
+export default function OrganizationSwitcher({ user, organizations, current: selected }) {
   const [open, setOpen] = useState(false)
   const root = useRef(null)
   const button = useRef(null)
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const openId = Number(/^\/dashboard\/organizations\/(\d+)/.exec(pathname)?.[1])
-  const current = organizations.find((o) => o.id === openId) ?? organizations.find((o) => o.id === currentId) ?? organizations[0]
+  const current = selected ?? { id: null, name: 'Choose an organization' }
 
   useEffect(() => {
     if (!open) return undefined
@@ -46,8 +47,14 @@ export default function OrganizationSwitcher({ organizations, currentId }) {
   const choose = (id) => {
     setOpen(false)
     button.current?.focus()
-    const page = SAME_PAGE.exec(pathname)?.[1]
-    navigate(`/dashboard/organizations/${id}${page ? `/${page}` : ''}`)
+    if (id === current.id) return
+    chooseOrganization(user.id, id)
+    if (/^\/dashboard\/organizations\/\d+/.test(pathname)) {
+      const page = SAME_PAGE.exec(pathname)?.[1]
+      navigate(`/dashboard/organizations/${id}${page ? `/${page}` : ''}`)
+    } else {
+      navigate(pathname.split('/').slice(0, 3).join('/'), { replace: true })
+    }
   }
 
   return (
@@ -61,8 +68,8 @@ export default function OrganizationSwitcher({ organizations, currentId }) {
         aria-label={`Switch organization, now ${current.name}`}
         className="flex max-w-full items-center gap-2 rounded-xl px-2.5 py-2 text-ink ring-1 ring-ink/12 transition hover:bg-mint"
       >
-        <Building2 className="h-4.5 w-4.5 shrink-0 text-leaf-700" aria-hidden="true" />
-        <span className="hidden min-w-0 max-w-56 truncate text-[13.5px] font-semibold sm:block">{current.name}</span>
+        <OrganizationLogo org={current} className="h-7 w-7 text-[11px]" />
+        <span className="min-w-0 max-w-56 truncate text-[13px] font-semibold sm:text-[13.5px]">{current.name}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-ink/60 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
@@ -79,7 +86,7 @@ export default function OrganizationSwitcher({ organizations, currentId }) {
               <Check className={`h-4 w-4 shrink-0 text-leaf-600 ${o.id === current.id ? '' : 'invisible'}`} aria-hidden="true" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">{o.name}</span>
-                <span className="block text-[11.5px] text-ink/60">{o.role_label}</span>
+                <span className="block text-[11.5px] text-ink/60">{o.visit ? 'Support visit, read-only' : o.role_label}</span>
               </span>
               {o.status !== 'active' && <StatusBadge map={ORG_STATUS} value={o.status} />}
             </button>

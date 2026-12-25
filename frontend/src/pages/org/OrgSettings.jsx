@@ -1,16 +1,32 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { AlertTriangle, Building2, Camera, FlaskConical, Globe, Loader2, Settings, Trash2, UserCheck } from 'lucide-react'
+import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, Trash2, UserCheck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
 import { BTN, BTN_DANGER, BTN_GHOST, Field, PageHeader } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Notice, PasswordField, Section } from '../../components/access/ui.jsx'
 import { FormDialog, MemberField, Options, OrganizationLogo, useForm } from '../../components/organization/parts.jsx'
 import OrganizationFields, { organizationBody, organizationValues } from '../../components/organization/OrganizationFields.jsx'
-import { DATE_FORMATS, INVITE_ROLES, LANGUAGES, NUMBER_FORMATS, orgCan, runsOrganization, SOIL_UNITS, WATER_UNITS } from '../../lib/organizations.js'
+import { DATE_FORMATS, INVITE_ROLES, LANGUAGES, NUMBER_FORMATS, orgCan, runsOrganization, SOIL_UNITS, TIMEZONES, WATER_UNITS } from '../../lib/organizations.js'
+import { fmtSize } from '../../lib/research.js'
 import AccessDenied from '../dash/AccessDenied.jsx'
 
-const TIMEZONES = [...new Set(['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? ['Asia/Dhaka'])])]
+function Usage({ org }) {
+  const request = useApi(`/organizations/${org.id}/usage`)
+  return (
+    <Section icon={Database} title="Usage" className="xl:col-span-2">
+      <Loadable request={request}>
+        {(u) => (
+          <dl className="grid grid-cols-3 divide-x divide-ink/10 text-ink">
+            {[['Members', u.members], ['Projects', u.projects], ['Storage used', fmtSize(u.storage_bytes)]].map(([label, value]) => (
+              <div key={label} className="px-4 py-4 sm:px-5"><dt className="text-[13px] text-ink/70">{label}</dt><dd className="mt-1 font-display text-[24px] font-semibold tabular-nums">{value}</dd></div>
+            ))}
+          </dl>
+        )}
+      </Loadable>
+    </Section>
+  )
+}
 
 /** One group of settings with its own Save button. */
 function FormSection({ icon, title, disabled, form, saved, className, children }) {
@@ -183,19 +199,20 @@ function SettingsPage({ org }) {
                       {select(form, 'water_unit', 'Unit for water', WATER_UNITS)}
                       {select(form, 'soil_sediment_unit', 'Unit for soil and sediment', SOIL_UNITS)}
                     </div>
-                    <p className="text-[12px] text-ink/60">Saved for now. Values are converted once the unit conversion is ready.</p>
+                    <p className="text-[12px] text-ink/60">Only for showing calculated values; stored results do not change. Members can choose other units in their profile.</p>
                   </>
                 )}
               </SettingsGroup>
+              <Usage org={org} />
               <General org={org} disabled={disabled} onSaved={refresh} />
               <SettingsGroup {...group} icon={Globe} title="Regional" keys={['timezone', 'language', 'date_format', 'number_format']}>
                 {(form) => (
                   <>
-                    {select(form, 'timezone', 'Time zone', (TIMEZONES.includes(settings.timezone) ? TIMEZONES : [settings.timezone, ...TIMEZONES]).map((z) => [z, z.replaceAll('_', ' ')]))}
+                    {select(form, 'timezone', 'Time zone', TIMEZONES.some(([z]) => z === settings.timezone) ? TIMEZONES : [[settings.timezone, settings.timezone], ...TIMEZONES])}
                     {select(form, 'language', 'Language', LANGUAGES, 'Saved for now. The pages stay in English until the translation is ready.')}
                     <div className="grid gap-3.5 sm:grid-cols-2">
                       {select(form, 'date_format', 'Date format', DATE_FORMATS)}
-                      {select(form, 'number_format', 'Number format', NUMBER_FORMATS, 'Used when results are shown.')}
+                      {select(form, 'number_format', 'Number format', NUMBER_FORMATS)}
                     </div>
                   </>
                 )}

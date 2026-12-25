@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
+use App\Support\Projects\ProjectAccess;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Citation extends Model
 {
-    use HasFactory;
+    use BelongsToOrganization, BelongsToProject, HasFactory;
 
     protected $fillable = [
         'project_id',
@@ -27,6 +31,19 @@ class Citation extends Model
         'citation_style',
         'reference_text',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (self $citation) => $citation->project_id ??= $citation->researchNote()->value('project_id'));
+    }
+
+    /** Citations of visible projects, without those of somebody else's private note. @param  Builder<self>  $query */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        ProjectAccess::for($user)->limitRecords($query);
+        $query->where(fn (Builder $q) => $q->whereNull('research_note_id')
+            ->orWhereNotIn('research_note_id', ResearchNote::query()->withTrashed()->hiddenFrom($user)->select('id')));
+    }
 
     protected function casts(): array
     {
@@ -62,5 +79,10 @@ class Citation extends Model
 
             return mb_strtolower(preg_replace('#^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)#i', '', trim($value)));
         });
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class, 'research_note_id' => ResearchNote::class];
     }
 }

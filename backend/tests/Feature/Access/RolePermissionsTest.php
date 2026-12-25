@@ -73,7 +73,7 @@ class RolePermissionsTest extends AccessTestCase
     {
         $this->fromSpa()->actingAs(User::factory()->admin()->unverified()->create());
 
-        $this->getJson(self::API.'/users')->assertForbidden();
+        $this->getJson(self::API.'/roles')->assertForbidden();
     }
 
     #[DataProvider('rolesWithoutAdministration')]
@@ -116,17 +116,17 @@ class RolePermissionsTest extends AccessTestCase
     {
         $viewer = $this->user();
         $this->signIn();
-        $permissions = [...PermissionCatalogue::defaultsFor(UserRole::Viewer), 'users.view'];
+        $permissions = [...PermissionCatalogue::defaultsFor(UserRole::Viewer), 'roles.view'];
 
         $this->putJson(self::API.'/roles/viewer/permissions', ['permissions' => $permissions, 'current_password' => self::PASSWORD, 'reason' => 'Pilot'])
             ->assertOk()->assertJsonPath('data.is_default', false);
 
         $log = $this->lastLog('permissions_updated');
-        $this->assertSame(['added' => ['users.view']], $log->new_values);
+        $this->assertSame(['added' => ['roles.view']], $log->new_values);
         $this->assertSame('Pilot', $log->reason);
 
         $admin = Auth::user();
-        $this->actingAs($viewer)->getJson(self::API.'/users')->assertOk();
+        $this->actingAs($viewer)->getJson(self::API.'/roles')->assertOk();
 
         $this->actingAs($admin)->postJson(self::API.'/roles/viewer/reset', ['current_password' => self::PASSWORD])
             ->assertOk()->assertJsonPath('data.is_default', true);
@@ -171,6 +171,22 @@ class RolePermissionsTest extends AccessTestCase
             ->assertUnprocessable()->assertJsonValidationErrors('permissions');
     }
 
+    public function test_lists_of_people_from_every_organization_stay_with_the_admin_role(): void
+    {
+        $this->signIn();
+
+        foreach (['users.view', 'users.export', 'users.invite', 'activity_logs.view', 'activity_logs.export', 'login_history.view', 'role_requests.review'] as $slug) {
+            $this->travel(1)->minutes(); // stay below the rate limit
+            $this->putJson(self::API.'/roles/project_manager/permissions', ['permissions' => [$slug], 'current_password' => self::PASSWORD])
+                ->assertUnprocessable()->assertJsonValidationErrors('permissions');
+        }
+        foreach (UserRole::assignable() as $role) {
+            if ($role !== UserRole::Admin) {
+                $this->assertSame([], array_intersect(PermissionCatalogue::defaultsFor($role), PermissionCatalogue::ADMIN_ONLY));
+            }
+        }
+    }
+
     public function test_unknown_permissions_and_retired_roles_are_refused(): void
     {
         $this->signIn();
@@ -195,12 +211,12 @@ class RolePermissionsTest extends AccessTestCase
     public function test_running_the_seeder_again_keeps_the_changes_of_administrators(): void
     {
         $viewer = Role::findBySlug('viewer');
-        $viewer->permissions()->sync(Permission::query()->whereIn('slug', ['users.view'])->pluck('id'));
+        $viewer->permissions()->sync(Permission::query()->whereIn('slug', ['roles.view'])->pluck('id'));
 
         $this->seed(PermissionSeeder::class);
         $this->seed(PermissionSeeder::class);
 
-        $this->assertSame(['users.view'], $viewer->permissions()->pluck('slug')->all());
+        $this->assertSame(['roles.view'], $viewer->permissions()->pluck('slug')->all());
     }
 
     public function test_the_seeder_gives_new_permissions_to_their_default_roles_only(): void
@@ -231,10 +247,10 @@ class RolePermissionsTest extends AccessTestCase
         ]);
 
         $save(array_values(array_diff($loaded, ['reports.view'])))->assertOk();
-        $save([...$loaded, 'users.view'])->assertConflict();
+        $save([...$loaded, 'roles.view'])->assertConflict();
 
         $now = Role::query()->where('slug', 'viewer')->sole()->permissions()->pluck('slug')->all();
         $this->assertNotContains('reports.view', $now);
-        $this->assertNotContains('users.view', $now);
+        $this->assertNotContains('roles.view', $now);
     }
 }

@@ -6,14 +6,13 @@ use App\Enums\EnvironmentalMedium;
 use App\Models\HeavyMetal;
 use App\Models\Standard;
 use App\Models\StandardLimit;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<StandardLimit>
+ * @extends TenantFactory<StandardLimit>
  */
-class StandardLimitFactory extends Factory
+class StandardLimitFactory extends TenantFactory
 {
     protected $model = StandardLimit::class;
 

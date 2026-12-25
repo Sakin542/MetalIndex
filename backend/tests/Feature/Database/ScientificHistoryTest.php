@@ -11,6 +11,7 @@ use App\Models\AnalysisVersion;
 use App\Models\DatasetVersion;
 use App\Models\IndexResult;
 use App\Models\Measurement;
+use App\Models\Organization;
 use App\Models\QAQCRecord;
 use App\Models\Sample;
 use App\Models\SampleTransfer;
@@ -25,6 +26,12 @@ use Tests\TestCase;
 class ScientificHistoryTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->useOrganization(Organization::factory()->create());
+    }
 
     public function test_measurements_keep_the_reported_value_and_unit_exactly(): void
     {

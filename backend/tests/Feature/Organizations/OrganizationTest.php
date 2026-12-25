@@ -36,7 +36,11 @@ class OrganizationTest extends OrganizationTestCase
         $this->getJson(self::API.'/organizations?owner=missing')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $id);
 
-        $this->putJson(self::API."/organizations/{$id}", [...self::NEW, 'name' => 'Soil Laboratory'])->assertOk();
+        // The profile belongs to the organization: its Owner edits it.
+        $edit = [...self::NEW, 'name' => 'Soil Laboratory'];
+        $this->putJson(self::API."/organizations/{$id}", $edit)->assertNotFound();
+        $this->actAs($this->member(OrganizationRole::Owner, Organization::query()->findOrFail($id)));
+        $this->putJson(self::API."/organizations/{$id}", $edit)->assertOk();
         $log = $this->lastLog('organization_updated');
         $this->assertSame([['name' => 'Soil Lab'], ['name' => 'Soil Laboratory']], [$log->old_values, $log->new_values]);
     }
@@ -98,18 +102,19 @@ class OrganizationTest extends OrganizationTestCase
         ];
     }
 
-    public function test_a_platform_admin_edits_any_organization_but_does_not_run_its_members(): void
+    public function test_a_platform_admin_controls_the_status_without_seeing_what_is_inside(): void
     {
         $this->platformAdmin();
 
-        $this->getJson($this->url())->assertOk()->assertJsonPath('data.organization.my_role', null);
-        $this->getJson($this->url('/members'))->assertOk();
-        $this->postJson($this->url('/invitations'), ['email' => 'x@y.org', 'role' => 'member'])->assertForbidden();
-        $this->getJson($this->url('/settings'))->assertForbidden();
-        $this->deleteJson($this->url("/members/{$this->owner->id}"))->assertForbidden();
+        foreach ([['/suspend', ['reason' => 'Unpaid']], ['/restore', []], ['/archive', ['current_password' => self::PASSWORD]]] as [$path, $data]) {
+            $body = $this->postJson($this->url($path), $data)->assertOk()->json('data.organization');
+            $this->assertSame([], array_intersect(['my_role', 'permissions', 'preferences', 'head_of'], array_keys($body)));
+        }
+        $this->getJson($this->url())->assertNotFound();
+        $this->getJson($this->url('/members'))->assertNotFound();
     }
 
-    public function test_suspended_and_archived_organizations_are_read_only(): void
+    public function test_an_archived_organization_is_read_only(): void
     {
         $member = $this->member();
         $department = $this->department();
@@ -117,6 +122,7 @@ class OrganizationTest extends OrganizationTestCase
         $this->postJson($this->url('/suspend'))->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->postJson($this->url('/suspend'), ['reason' => 'Unpaid membership'])->assertOk()->assertJsonPath('data.organization.status', 'suspended');
         $this->assertSame('Unpaid membership', $this->lastLog('organization_suspended')->reason);
+        $this->postJson($this->url('/archive'), ['current_password' => self::PASSWORD])->assertOk()->assertJsonPath('data.organization.status', 'archived');
 
         $this->actAs($this->owner);
         $this->getJson($this->url())->assertOk()->assertJsonPath('data.organization.permissions', ['organization.view', 'members.view']);
@@ -135,7 +141,7 @@ class OrganizationTest extends OrganizationTestCase
             ['postJson', '/archive', ['current_password' => self::PASSWORD]],
         ] as [$method, $path, $data]) {
             $this->{$method}($this->url($path), $data)->assertForbidden()
-                ->assertJsonPath('message', 'This organization is suspended, so nothing in it can be changed.');
+                ->assertJsonPath('message', 'This organization is archived, so nothing in it can be changed.');
         }
 
         $this->platformAdmin();

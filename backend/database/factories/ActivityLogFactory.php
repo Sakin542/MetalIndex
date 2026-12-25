@@ -4,14 +4,13 @@ namespace Database\Factories;
 
 use App\Models\ActivityLog;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<ActivityLog>
+ * @extends TenantFactory<ActivityLog>
  */
-class ActivityLogFactory extends Factory
+class ActivityLogFactory extends TenantFactory
 {
     protected $model = ActivityLog::class;
 

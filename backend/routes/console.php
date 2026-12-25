@@ -11,4 +11,5 @@ Artisan::command('inspire', function () {
 
 // Needs one cron entry on the server: * * * * * php artisan schedule:run
 Schedule::command('metalindex:lift-suspensions')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('metalindex:end-support-visits')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('model:prune', ['--model' => [LoginHistory::class]])->daily();

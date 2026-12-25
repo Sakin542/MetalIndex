@@ -4,12 +4,19 @@ namespace App\Providers;
 
 use App\Models;
 use App\Models\User;
+use App\Policies\LaboratoryPolicy;
+use App\Policies\RecordPolicy;
 use App\Support\Organizations\OrganizationAccess;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobProcessed;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -19,7 +26,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // One per request and per queued job, never shared between them.
+        $this->app->scoped(TenantContext::class);
     }
 
     public function boot(): void
@@ -28,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configurePasswordRules();
         $this->configureGates();
         $this->configureMorphMap();
+        $this->configureQueue();
 
         // {organization} in a route checks access first; everything below it is looked up inside it.
         Route::bind('organization', fn (string $id) => OrganizationAccess::bind(request(), $id));
@@ -76,6 +85,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('photos', fn (Request $request) => Limit::perMinute(600)
             ->by('photos|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
 
+        // The search asks an outside service.
+        RateLimiter::for('papers', fn (Request $request) => Limit::perMinute(20)->by('papers|'.$request->user()?->getAuthIdentifier()));
+
         RateLimiter::for('sensitive', fn (Request $request) => Limit::perMinute(10)
             ->by('sensitive|'.$request->user()?->getAuthIdentifier()));
     }
@@ -103,12 +115,45 @@ class AppServiceProvider extends ServiceProvider
             'dataset' => Models\Dataset::class,
             'analysis' => Models\Analysis::class,
             'research_note' => Models\ResearchNote::class,
+            'citation' => Models\Citation::class,
+            'sample_transfer' => Models\SampleTransfer::class,
+            'instrument' => Models\Instrument::class,
+            'analytical_method' => Models\AnalyticalMethod::class,
+            'attachment' => Models\Attachment::class,
+            'project_task' => Models\ProjectTask::class,
             'role' => Models\Role::class,
             'department' => Models\Department::class,
             'team' => Models\Team::class,
             'user_invitation' => Models\UserInvitation::class,
             'role_request' => Models\RoleRequest::class,
+            'support_access' => Models\SupportAccess::class,
         ]);
+    }
+
+    /**
+     * A queued job (or queued mail, notification, listener) runs in the organization that
+     * queued it, and the context is put back afterwards, so the next job starts clean.
+     */
+    private function configureQueue(): void
+    {
+        Queue::createPayloadUsing(fn () => ['organization_id' => TenantContext::current()->id()]);
+
+        /** @var \WeakMap<object, array{TenantContext, array<int, mixed>}> $running */
+        $running = new \WeakMap;
+        $finish = function (JobProcessed|JobExceptionOccurred $event) use ($running) {
+            if (isset($running[$event->job])) {
+                [$context, $before] = $running[$event->job];
+                $context->restore($before);
+                unset($running[$event->job]);
+            }
+        };
+
+        Queue::before(function (JobProcessing $event) use ($running) {
+            $context = TenantContext::current();
+            $running[$event->job] = [$context, $context->enter($event->job->payload()['organization_id'] ?? null)];
+        });
+        Queue::after($finish);
+        Queue::exceptionOccurred($finish);
     }
 
     /**
@@ -121,6 +166,13 @@ class AppServiceProvider extends ServiceProvider
         Gate::before(fn (User $user, string $ability) => str_contains($ability, '.')
             ? $user->hasPermission($ability)
             : null);
+
+        foreach (array_keys(RecordPolicy::PERMISSIONS) as $model) {
+            Gate::policy($model, RecordPolicy::class);
+        }
+        foreach ([Models\Laboratory::class, Models\Instrument::class, Models\AnalyticalMethod::class] as $model) {
+            Gate::policy($model, LaboratoryPolicy::class);
+        }
     }
 
     /**
