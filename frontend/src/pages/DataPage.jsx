@@ -133,10 +133,10 @@ function Surveys() {
       <h2 id="surveys-title" className={HEADING}>What surveys found in Bangladesh</h2>
       <ul className="mt-4 grid gap-4 md:grid-cols-3">
         {SURVEYS.map((s) => (
-          <li key={s.title} className={`flex min-h-[21.5rem] lg:min-h-[19rem] flex-col p-5 ${BOX}`}>
+          <li key={s.title} className={`flex flex-col p-5 ${BOX}`}>
             <h3 className="text-[13.5px] font-semibold text-ink">{s.title}</h3>
             <p className="mt-2 font-display text-[34px] font-bold leading-none text-leaf-700">{s.figure}</p>
-            <p className="mt-2 flex-1 text-[13px] leading-relaxed text-ink/80">{s.text}</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink/80">{s.text}</p>
             <p className="mt-3 border-t border-ink/10 pt-3 text-[12px] leading-snug text-ink/70">{s.by}</p>
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1">{s.links.map(([label, href]) => <SourceLink key={href} href={href}>{label}</SourceLink>)}</p>
           </li>
@@ -151,10 +151,10 @@ function StandardCard({ standard: s }) {
   const url = s.reference_document?.match(/https?:\/\/\S+/)?.[0]
   const source = url ? s.reference_document.replace(url, '').trim() : s.reference_document
   return (
-    <li className={`flex min-h-[21.5rem] lg:min-h-[19rem] flex-col p-5 ${BOX}`}>
+    <li className={`flex flex-col p-5 ${BOX}`}>
       <h4 className="font-display text-[17px] font-semibold leading-tight text-ink">{s.name}</h4>
       <p className="mt-1.5 text-[12px] font-semibold text-leaf-700">{facts.join(' · ')}</p>
-      {s.description && <p className="mt-2 flex-1 text-[13px] leading-relaxed text-ink/80">{s.description}</p>}
+      {s.description && <p className="mt-2 text-[13px] leading-relaxed text-ink/80">{s.description}</p>}
       {source && <p className="mt-3 border-t border-ink/10 pt-3 text-[12px] leading-snug text-ink/70">{source}</p>}
       {url && <p className="mt-2"><SourceLink href={url}>Open the source</SourceLink></p>}
     </li>
