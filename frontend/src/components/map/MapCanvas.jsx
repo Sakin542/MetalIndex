@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Info } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import districts from '../../data/geo/districts.json'
@@ -41,12 +42,20 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
   const el = useRef(null)
   const map = useRef(null)
   const latest = useRef({})
+  // The data licences require these credits. OpenStreetMap's rules allow folding them away after
+  // five seconds or once the map is used, as long as they can be opened again.
+  const [credits, setCredits] = useState(true)
+  useEffect(() => {
+    setCredits(true)
+    const timer = setTimeout(() => setCredits(false), 5000)
+    return () => clearTimeout(timer)
+  }, [base])
   latest.current = { tool, pin, panelOpen, onPoint, onTiles, onLocated }
 
   useEffect(() => {
     const m = L.map(el.current, { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 5.5, maxZoom: 19, maxBounds: LIMITS, maxBoundsViscosity: 0.8 })
     L.control.zoom({ position: 'topright' }).addTo(m)
-    L.control.scale({ position: 'bottomright', imperial: false }).addTo(m)
+    L.control.scale({ position: 'bottomleft', imperial: false }).addTo(m)
     L.control.attribution({ position: 'bottomright', prefix: false }).addTo(m)
     map.current = m
 
@@ -154,8 +163,18 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
 
   // The inner element's classes belong to Leaflet: React must never change them.
   return (
-    <div className={tool ? '[&_.leaflet-container]:cursor-crosshair [&_.leaflet-interactive]:cursor-crosshair' : ''}>
-      <div ref={el} className="absolute inset-0 [&_path]:outline-none" role="application" aria-label="Interactive map of Bangladesh" />
+    <div className={`[&_.leaflet-control-attribution]:mr-10! ${credits ? '' : '[&_.leaflet-control-attribution]:hidden'} ${tool ? '[&_.leaflet-container]:cursor-crosshair [&_.leaflet-interactive]:cursor-crosshair' : ''}`}>
+      <button
+        type="button"
+        aria-label="Map credits"
+        title="Map credits"
+        aria-expanded={credits}
+        onClick={() => setCredits(!credits)}
+        className="absolute bottom-1.5 right-2 z-1000 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-ink/70 shadow-sm ring-1 ring-ink/10 transition hover:bg-white hover:text-ink"
+      >
+        <Info className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <div onPointerDown={(e) => { if (!e.target.closest('.leaflet-control')) setCredits(false) }} ref={el} className="absolute inset-0 [&_path]:outline-none" role="application" aria-label="Interactive map of Bangladesh" />
     </div>
   )
 }

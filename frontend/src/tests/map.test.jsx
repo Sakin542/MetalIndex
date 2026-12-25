@@ -125,6 +125,17 @@ describe('map page', () => {
     }
   })
 
+  test('map credits fold away on the first click and stay one click away', async () => {
+    await openMap()
+    const button = screen.getByRole('button', { name: 'Map credits' })
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    await userEvent.click(screen.getByRole('application'))
+    expect(button.getAttribute('aria-expanded')).toBe('false')
+    await userEvent.click(button)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('application').textContent).toMatch(/OpenStreetMap/)
+  })
+
   test('measures by adding the centre of the map', async () => {
     await openMap()
     await userEvent.click(screen.getByRole('tab', { name: 'Measure' }))

@@ -123,7 +123,7 @@ What works today:
 - Protected dashboard routes; reference data (12 metals, 2 standards with 19 limits) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
 - A public map page (`/map`): street, satellite and terrain maps, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
-- 306 automated backend tests and 44 frontend tests.
+- 306 automated backend tests and 45 frontend tests.
 
 ---
 
@@ -2882,7 +2882,8 @@ flowchart TB
 
 # Map Data
 
-The map page uses open data and free online services. Keep their credits visible on the map.
+The map page uses open data and free online services. Their credits show when the map
+opens and then fold into the ⓘ button; the licences require them, so keep that button.
 
 | Data | Source | Licence |
 |---|---|---|
