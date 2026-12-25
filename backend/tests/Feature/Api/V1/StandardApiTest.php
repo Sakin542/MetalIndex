@@ -22,10 +22,27 @@ class StandardApiTest extends TestCase
 
         $this->getJson('/api/v1/standards')
             ->assertOk()
-            ->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('meta.total', 11)
             ->assertJsonStructure(['data' => [['id', 'name', 'issuing_authority', 'standard_type', 'reference_document', 'limits_count', 'limits']]])
-            ->assertJsonPath('data.1.name', 'WHO Guidelines for Drinking-water Quality')
-            ->assertJsonPath('data.1.limits_count', 7);
+            ->assertJsonPath('data.10.name', 'WHO Guidelines for Drinking-water Quality')
+            ->assertJsonPath('data.10.limits_count', 7);
+    }
+
+    public function test_government_and_international_limits_are_seeded_as_published(): void
+    {
+        $this->seed([HeavyMetalSeeder::class, ReferenceStandardSeeder::class]);
+        $limits = StandardLimit::with(['standard', 'heavyMetal'])->get()
+            ->mapWithKeys(fn ($l) => ["{$l->standard->country} {$l->standard->standard_type->value} {$l->heavyMetal->symbol}" => $l]);
+
+        $this->assertCount(90, StandardLimit::all());
+        $this->assertSame(0.05, (float) $limits['BD drinking_water As']->limit_value);
+        $this->assertSame(1.0, (float) $limits['IN drinking_water Fe']->limit_value, 'Amendment No. 1 (2015)');
+        $this->assertSame(0.015, (float) $limits['US drinking_water Pb']->limit_value);
+        $this->assertSame([50.0, 'ug/L'], [(float) $limits['EU drinking_water Cr']->limit_value, $limits['EU drinking_water Cr']->unit]);
+        $this->assertSame(5.9, (float) $limits['CA sediment_quality As']->limit_value);
+
+        $iron = $limits['BD drinking_water Fe'];
+        $this->assertSame([0.3, 1.0], [(float) $iron->minimum_value, (float) $iron->maximum_value], 'Published as a range');
     }
 
     public function test_limits_keep_the_published_value_and_unit(): void
@@ -33,7 +50,7 @@ class StandardApiTest extends TestCase
         $this->seed([HeavyMetalSeeder::class, ReferenceStandardSeeder::class]);
         $lead = HeavyMetal::where('symbol', 'Pb')->firstOrFail();
 
-        $response = $this->getJson("/api/v1/standards?metal_id={$lead->id}&medium=water")
+        $response = $this->getJson("/api/v1/standards?metal_id={$lead->id}&medium=water&authority=WHO")
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonCount(1, 'data.0.limits');

@@ -26,6 +26,8 @@ class StandardLimitResource extends JsonResource
                 'id' => $this->standard->id,
                 'name' => $this->standard->name,
                 'issuing_authority' => $this->standard->issuing_authority,
+                'standard_type' => $this->standard->standard_type->value,
+                'country' => $this->standard->country,
             ]),
             'heavy_metal_id' => $this->heavy_metal_id,
             'metal' => $this->whenLoaded('heavyMetal', fn () => [

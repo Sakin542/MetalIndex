@@ -9,10 +9,13 @@ use App\Models\HeavyMetal;
 use App\Models\Standard;
 use App\Models\StandardLimit;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Arr;
 
 /**
- * Published reference values that MetalIndex already used in STEP 03 (and the
- * frontend's src/data/reference.js), each traceable to its source publication.
+ * Published limits and reference values: WHO and average shale (used since
+ * STEP 03, also in the frontend's src/data/reference.js), the Bangladesh
+ * government, and other governments and organisations. Every value was read in
+ * the document named as its source, in the unit used there.
  * No value here is invented. Idempotent; requires HeavyMetalSeeder.
  *
  * Matched on authority + reference document, so it also updates the records
@@ -40,6 +43,121 @@ class ReferenceStandardSeeder extends Seeder
         'Pb' => 20, 'Cd' => 0.3, 'Cr' => 90, 'As' => 13, 'Hg' => 0.4, 'Ni' => 68,
         'Cu' => 45, 'Zn' => 95, 'Fe' => 47200, 'Mn' => 850, 'Co' => 19, 'Mo' => 2.6,
     ];
+
+    private const ECR = 'Environment Conservation Rules, 2023. Bangladesh Gazette, 5 March 2023, Schedule 2 (rule 31), ';
+
+    private const ECR_URL = '. https://objectstorage.ap-dcc-gazipur-1.oraclecloud15.com/n/axvjbnqprylg/b/V2Ministry/o/office-doe/2024/12/9f58bea684b543a7b9ac5b0214a74b91.pdf';
+
+    /**
+     * Governments and organisations. A value is a number, [number, note], or
+     * ['min' => a, 'max' => b] for a published range (the upper end is the limit).
+     */
+    private function published(): array
+    {
+        return [
+            [
+                'name' => 'Environment Conservation Rules 2023: drinking water',
+                'issuing_authority' => 'Department of Environment, Bangladesh',
+                'country' => 'BD',
+                'standard_type' => StandardType::DrinkingWater,
+                'description' => 'The legal limits for drinking water in Bangladesh.',
+                'reference_document' => self::ECR.'part (kha): drinking water'.self::ECR_URL,
+                'publication_year' => 2023,
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Legal limit',
+                'values' => ['As' => 0.05, 'Cd' => 0.003, 'Cr' => [0.05, 'Total chromium'], 'Cu' => 1.5, 'Fe' => ['min' => 0.3, 'max' => 1], 'Pb' => 0.01, 'Mn' => 0.4, 'Hg' => 0.001, 'Ni' => 0.05, 'Zn' => 5],
+            ],
+            [
+                'name' => 'Environment Conservation Rules 2023: water for fish farming',
+                'issuing_authority' => 'Department of Environment, Bangladesh',
+                'country' => 'BD',
+                'standard_type' => StandardType::SurfaceWater,
+                'description' => 'Limits for rivers, lakes and ponds in Bangladesh whose water is used for fish farming.',
+                'reference_document' => self::ECR.'part (ka)(1), row 4: water for fish farming'.self::ECR_URL,
+                'publication_year' => 2023,
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Legal limit',
+                'values' => ['Cr' => [0.05, 'Total chromium'], 'Pb' => 0.1, 'Hg' => 0.004],
+            ],
+            [
+                'name' => 'Environment Conservation Rules 2023: irrigation water',
+                'issuing_authority' => 'Department of Environment, Bangladesh',
+                'country' => 'BD',
+                'standard_type' => StandardType::SurfaceWater,
+                'description' => 'Limits for rivers, lakes and ponds in Bangladesh whose water is used on fields.',
+                'reference_document' => self::ECR.'part (ka)(1), row 6: irrigation water'.self::ECR_URL,
+                'publication_year' => 2023,
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Legal limit',
+                'values' => ['Cr' => [0.1, 'Total chromium'], 'Pb' => 0.1, 'Hg' => 0.002],
+            ],
+            [
+                'name' => 'IS 10500: Drinking Water Specification',
+                'issuing_authority' => 'Bureau of Indian Standards',
+                'country' => 'IN',
+                'standard_type' => StandardType::DrinkingWater,
+                'description' => 'Acceptable limits of the Indian drinking-water standard. A few metals may be higher where there is no other source of water.',
+                'reference_document' => 'IS 10500:2012 Drinking Water, Specification (second revision), Tables 2 and 3, with Amendment No. 1 (June 2015). https://consumerhelpline.gov.in/public/assets/docs/bis/IS10500-2012.pdf',
+                'publication_year' => 2012,
+                'version' => '2nd revision + Amendment 1 (2015)',
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Acceptable limit',
+                'values' => ['As' => 0.01, 'Cd' => 0.003, 'Cr' => [0.05, 'Total chromium'], 'Cu' => [0.05, 'Up to 1.5 without another source'], 'Fe' => 1, 'Pb' => 0.01, 'Mn' => [0.1, 'Up to 0.3 without another source'], 'Hg' => 0.001, 'Mo' => 0.07, 'Ni' => 0.02, 'Zn' => [5, 'Up to 15 without another source']],
+            ],
+            [
+                'name' => 'EPA National Drinking Water Regulations',
+                'issuing_authority' => 'US Environmental Protection Agency',
+                'country' => 'US',
+                'standard_type' => StandardType::DrinkingWater,
+                'description' => 'Legal limits of the United States. Iron, manganese and zinc are advice about taste and colour, not law.',
+                'reference_document' => 'National Primary Drinking Water Regulations (40 CFR Part 141) and Secondary Drinking Water Standards. https://www.epa.gov/ground-water-and-drinking-water/national-primary-drinking-water-regulations',
+                'publication_year' => null,
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Maximum contaminant level',
+                'values' => ['As' => 0.01, 'Cd' => 0.005, 'Cr' => [0.1, 'Total chromium'], 'Cu' => [1.3, 'Action level'], 'Pb' => [0.015, 'Action level'], 'Hg' => [0.002, 'Inorganic mercury'], 'Fe' => [0.3, 'Advice: taste and colour'], 'Mn' => [0.05, 'Advice: taste and colour'], 'Zn' => [5, 'Advice: taste']],
+            ],
+            [
+                'name' => 'EU Drinking Water Directive 2020/2184',
+                'issuing_authority' => 'European Union',
+                'country' => 'EU',
+                'standard_type' => StandardType::DrinkingWater,
+                'description' => 'Limits for tap water in all countries of the European Union.',
+                'reference_document' => 'Directive (EU) 2020/2184 on the quality of water intended for human consumption, Annex I, Parts B and C. https://eur-lex.europa.eu/eli/dir/2020/2184/oj/eng',
+                'publication_year' => 2020,
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'ug/L', 'basis' => 'Parametric value',
+                'values' => ['As' => 10, 'Cd' => 5, 'Cr' => [50, '0.025 mg/L from 12 January 2036'], 'Cu' => 2000, 'Pb' => [10, '0.005 mg/L from 12 January 2036'], 'Hg' => 1, 'Ni' => 20, 'Fe' => 200, 'Mn' => 50],
+            ],
+            [
+                'name' => 'FAO water quality for agriculture',
+                'issuing_authority' => 'FAO',
+                'country' => null,
+                'standard_type' => StandardType::WaterQuality,
+                'description' => 'The most that irrigation water should contain so that crops and soil stay healthy.',
+                'reference_document' => 'Ayers, R. S. & Westcot, D. W. (1985). Water quality for agriculture. FAO Irrigation and Drainage Paper 29, Rev. 1, Table 21. https://www.fao.org/4/t0234e/T0234E06.htm',
+                'publication_year' => 1985,
+                'version' => 'Rev. 1',
+                'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Recommended maximum in irrigation water',
+                'values' => ['As' => 0.1, 'Cd' => 0.01, 'Co' => 0.05, 'Cr' => 0.1, 'Cu' => 0.2, 'Fe' => 5, 'Mn' => 0.2, 'Mo' => 0.01, 'Ni' => 0.2, 'Pb' => 5, 'Zn' => 2],
+            ],
+            [
+                'name' => 'CCME sediment quality guidelines (freshwater)',
+                'issuing_authority' => 'Canadian Council of Ministers of the Environment',
+                'country' => 'CA',
+                'standard_type' => StandardType::SedimentQuality,
+                'description' => 'Below the guideline, river and lake mud rarely harms water life. Above the probable effect level it often does.',
+                'reference_document' => 'Canadian Sediment Quality Guidelines for the Protection of Aquatic Life (1999), interim freshwater guidelines (ISQG) and probable effect levels (PEL). https://ccme.ca/en/summary-table',
+                'publication_year' => 1999,
+                'medium' => EnvironmentalMedium::Sediment, 'unit' => 'mg/kg', 'basis' => 'Interim sediment quality guideline (ISQG), dry weight',
+                'values' => ['As' => [5.9, 'Probable effects: 17'], 'Cd' => [0.6, 'Probable effects: 3.5'], 'Cr' => [37.3, 'Probable effects: 90'], 'Cu' => [35.7, 'Probable effects: 197'], 'Pb' => [35, 'Probable effects: 91.3'], 'Hg' => [0.17, 'Probable effects: 0.486'], 'Zn' => [123, 'Probable effects: 315']],
+            ],
+            [
+                'name' => 'CCME soil quality guidelines (farmland)',
+                'issuing_authority' => 'Canadian Council of Ministers of the Environment',
+                'country' => 'CA',
+                'standard_type' => StandardType::SoilQuality,
+                'description' => 'Amounts in farm soil that protect people, crops and animals.',
+                'reference_document' => 'Canadian Soil Quality Guidelines for the Protection of Environmental and Human Health, agricultural land use (1997 to 2025, one sheet for each metal). https://ccme.ca/en/summary-table',
+                'publication_year' => null,
+                'medium' => EnvironmentalMedium::Soil, 'unit' => 'mg/kg', 'basis' => 'Agricultural land use, dry weight',
+                'values' => ['As' => 12, 'Cd' => 1.4, 'Cr' => [64, 'Total chromium'], 'Cu' => 63, 'Pb' => [70, 'Provisional; 61 where lead also comes from other sources'], 'Hg' => [6.6, 'Inorganic mercury'], 'Ni' => 45, 'Zn' => 250],
+            ],
+        ];
+    }
 
     public function run(): void
     {
@@ -77,9 +195,21 @@ class ReferenceStandardSeeder extends Seeder
         foreach (self::SHALE_BACKGROUND as $symbol => $value) {
             $this->limit($shale, $metals[$symbol], EnvironmentalMedium::Solid, $value, 'mg/kg', 'Geochemical background concentration', self::SHALE_SOURCE);
         }
+
+        foreach ($this->published() as $entry) {
+            $standard = Standard::updateOrCreate(
+                Arr::only($entry, ['issuing_authority', 'reference_document']),
+                Arr::except($entry, ['issuing_authority', 'reference_document', 'medium', 'unit', 'basis', 'values']) + ['status' => StandardStatus::Active],
+            );
+            foreach ($entry['values'] as $symbol => $value) {
+                $range = isset($value['max']) ? ['minimum_value' => $value['min'], 'maximum_value' => $value['max']] : [];
+                [$number, $note] = $range ? [$value['max'], null] : array_pad((array) $value, 2, null);
+                $this->limit($standard, $metals[$symbol], $entry['medium'], $number, $entry['unit'], $entry['basis'], $entry['reference_document'], $note, $range);
+            }
+        }
     }
 
-    private function limit(Standard $standard, int $metalId, EnvironmentalMedium $medium, float|int $value, string $unit, string $basis, string $source, ?string $notes = null): void
+    private function limit(Standard $standard, int $metalId, EnvironmentalMedium $medium, float|int $value, string $unit, string $basis, string $source, ?string $notes = null, array $range = []): void
     {
         StandardLimit::updateOrCreate(
             [
@@ -94,7 +224,7 @@ class ReferenceStandardSeeder extends Seeder
                 'exposure_basis' => $basis,
                 'source_reference' => $source,
                 'notes' => $notes,
-            ],
+            ] + $range,
         );
     }
 }

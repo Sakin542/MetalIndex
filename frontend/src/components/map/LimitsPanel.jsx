@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApi } from '../../hooks/useApi.js'
-import { formatValue, legendFor } from '../../lib/geo.js'
+import { findLimit, formatValue, legendFor } from '../../lib/geo.js'
 
 const MEDIA = [
   ['water', 'Drinking water', 'No drinking-water limit is stored for this metal.'],
@@ -25,7 +25,7 @@ function Limits({ id }) {
   return (
     <div className="space-y-4">
       {MEDIA.map(([medium, title, none]) => {
-        const limit = limits.find((l) => l.environmental_medium === medium)
+        const limit = findLimit(limits, medium)
         return (
           <section key={medium}>
             <h3 className="text-[12.5px] font-semibold text-ink">{title}{limit && <span className="font-normal text-ink/65"> ({limit.unit})</span>}</h3>

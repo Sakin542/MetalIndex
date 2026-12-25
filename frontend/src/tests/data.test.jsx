@@ -9,20 +9,49 @@ const limit = (id, metal, medium, value, unit, extra = {}) => ({
 const LEAD = { id: 1, symbol: 'Pb', name: 'Lead', atomic_number: 82, chemical_group: 'Post-transition metal' }
 const CHROMIUM = { id: 3, symbol: 'Cr', name: 'Chromium', atomic_number: 24, chemical_group: 'Transition metal' }
 const ZINC = { id: 8, symbol: 'Zn', name: 'Zinc', atomic_number: 30, chemical_group: 'Transition metal' }
-const standard = (id, name, extra) => ({ id, name, issuing_authority: 'WHO', standard_type_label: 'Drinking Water', publication_year: 2022, version: null, description: 'Text.', reference_document: `${name} document`, status: 'active', limits: [], ...extra })
+const standard = (id, name, extra) => ({ id, name, issuing_authority: 'WHO', country: null, standard_type: 'drinking_water', standard_type_label: 'Drinking Water', publication_year: 2022, version: null, description: 'Text.', reference_document: `${name} document`, status: 'active', limits: [], ...extra })
 const WHO = standard(1, 'WHO water', { limits: [limit(1, LEAD, 'water', '0.0100000000', 'mg/L'), limit(2, CHROMIUM, 'water', '0.0500000000', 'mg/L', { notes: 'Total chromium' })] })
-const SHALE = standard(2, 'Average shale', { limits: [limit(3, LEAD, 'solid', '20.0000000000', 'mg/kg'), limit(4, ZINC, 'solid', '95.0000000000', 'mg/kg')] })
+const SHALE = standard(2, 'Average shale', { standard_type: 'geochemical_background', limits: [limit(3, LEAD, 'solid', '20.0000000000', 'mg/kg'), limit(4, ZINC, 'solid', '95.0000000000', 'mg/kg')] })
+const BD = standard(4, 'Rules 2023', { issuing_authority: 'Department of Environment', country: 'BD', reference_document: 'Gazette 2023. https://example.test/gazette.pdf', limits: [limit(6, LEAD, 'water', '0.0100000000', 'mg/L'), limit(7, ZINC, 'water', '1.0000000000', 'mg/L', { minimum_value: '0.3000000000', maximum_value: '1.0000000000' })] })
+const EU = standard(5, 'Directive', { issuing_authority: 'European Union', country: 'EU', limits: [limit(8, LEAD, 'water', '5.0000000000', 'ug/L')] })
+const FARM = standard(6, 'Farm water', { issuing_authority: 'FAO', standard_type: 'water_quality', limits: [limit(9, ZINC, 'water', '2.0000000000', 'mg/L')] })
 const OLD = standard(3, 'Old rules', { status: 'superseded', limits: [limit(5, ZINC, 'water', '7.0000000000', 'mg/L')] })
 
-const API = { 'GET /metals': reply.success([CHROMIUM, LEAD, ZINC]), 'GET /standards': reply.success([WHO, SHALE, OLD]) }
+const API = { 'GET /metals': reply.success([CHROMIUM, LEAD, ZINC]), 'GET /standards': reply.success([EU, WHO, SHALE, FARM, OLD, BD]) }
 const row = async (name) => (await screen.findByRole('rowheader', { name: new RegExp(name) })).closest('tr')
 
 describe('data page', () => {
-  test('lists every metal with its limits, units and notes', async () => {
+  test('compares drinking water limits in one unit, Bangladesh first', async () => {
     await renderApp('/data', null, API)
-    expect((await row('Lead')).textContent).toMatch(/0\.01 mg\/L.*20 mg\/kg/)
-    expect((await row('Chromium')).textContent).toMatch(/0\.05 mg\/L.*Total chromium/)
-    expect((await row('Zinc')).textContent).toMatch(/No limit stored.*95 mg\/kg/)
+    const cells = within(await row('Lead')).getAllByRole('cell').map((c) => c.textContent)
+    expect(cells).toEqual(['0.01', '0.01', '0.005'])
+    const heads = screen.getAllByRole('columnheader').map((h) => h.textContent)
+    expect(heads[1]).toMatch(/^Bangladesh/)
+    expect(heads[2]).toMatch(/^WHO/)
+    expect(heads[3]).toMatch(/^European Union/)
+    expect((await row('Chromium')).textContent).toMatch(/0\.05.*Total chromium/)
+    const zinc = within(await row('Zinc')).getAllByRole('cell')
+    expect(zinc[0].textContent).toBe('0.3 – 1')
+    expect(zinc[1].textContent).toMatch(/no limit/i)
+  })
+
+  test('switches to river and farm water, and to soil and sediment', async () => {
+    await renderApp('/data', null, API)
+    await row('Lead')
+    await userEvent.click(screen.getByRole('button', { name: /rivers & farming/i }))
+    expect(within(await row('Zinc')).getAllByRole('cell').map((c) => c.textContent)).toEqual(['2'])
+    await userEvent.click(screen.getByRole('button', { name: /soil & sediment/i }))
+    expect(within(await row('Zinc')).getAllByRole('cell').map((c) => c.textContent)).toEqual(['95'])
+  })
+
+  test('has the survey results with links, and no page intro', async () => {
+    await renderApp('/data', null, API)
+    await row('Lead')
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Metals and their limits')
+    expect(screen.queryByText(/heavy metal data/i)).toBeNull()
+    const surveys = screen.getByRole('region', { name: /what surveys found/i })
+    expect(surveys.textContent).toMatch(/10\.7%/)
+    for (const link of within(surveys).getAllByRole('link')) expect(link.getAttribute('href')).toMatch(/^https:/)
   })
 
   test('names the standards in use with their source, and leaves out replaced ones', async () => {
@@ -31,7 +60,9 @@ describe('data page', () => {
     expect(card.textContent).toMatch(/2 limits/)
     expect(card.textContent).toMatch(/WHO water document/)
     expect(screen.queryByText(/Old rules/)).toBeNull()
-    expect((await row('Zinc')).textContent).not.toMatch(/7 mg\/L/)
+    expect((await row('Zinc')).textContent).not.toMatch(/7/)
+    const rules = screen.getByRole('heading', { name: 'Rules 2023' }).closest('li')
+    expect(within(rules).getByRole('link', { name: /source/i }).getAttribute('href')).toBe('https://example.test/gazette.pdf')
   })
 
   test('says so when the data cannot be loaded, and can try again', async () => {

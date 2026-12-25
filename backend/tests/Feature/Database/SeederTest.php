@@ -29,7 +29,7 @@ class SeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame($counts, [Role::count(), Permission::count(), HeavyMetal::count(), PollutionIndex::count(), Standard::count(), StandardLimit::count()]);
-        $this->assertSame([7, count(PermissionCatalogue::slugs()), 12, 8, 2, 19], $counts);
+        $this->assertSame([7, count(PermissionCatalogue::slugs()), 12, 8, 11, 90], $counts);
     }
 
     public function test_the_requested_catalogues_are_seeded(): void

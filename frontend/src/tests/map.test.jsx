@@ -2,9 +2,9 @@ import { describe, expect, test, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp, reply } from './app.jsx'
-import { areaKm2, distanceKm, formatArea, formatCoords, formatDistance, formatValue, legendFor, placeName } from '../lib/geo.js'
+import { areaKm2, distanceKm, formatArea, formatCoords, formatDistance, findLimit, formatValue, legendFor, placeName } from '../lib/geo.js'
 
-const limit = (medium, value, unit, standard) => ({ id: value, environmental_medium: medium, environmental_medium_label: medium, limit_value: value, unit, exposure_basis: 'Guideline value', standard: { id: 1, name: standard } })
+const limit = (medium, value, unit, standard) => ({ id: value, environmental_medium: medium, environmental_medium_label: medium, limit_value: value, unit, exposure_basis: 'Guideline value', standard: { id: 1, standard_type: 'drinking_water', name: standard } })
 const LEAD = { id: 1, symbol: 'Pb', name: 'Lead', standard_limits: [limit('water', '0.0100000000', 'mg/L', 'WHO water'), limit('solid', '20.0000000000', 'mg/kg', 'Average shale')] }
 const ZINC = { id: 8, symbol: 'Zn', name: 'Zinc', standard_limits: [limit('solid', '95.0000000000', 'mg/kg', 'Average shale')] }
 const ROUTES = {
@@ -53,6 +53,16 @@ describe('map calculations', () => {
     expect(formatCoords({ lat: 23.7809123, lng: 90.2793 })).toBe('23.78091, 90.27930')
     expect(formatValue('0.0100000000')).toBe('0.01')
     expect(formatValue('47200.0000000000')).toBe('47,200')
+  })
+
+  test('the drinking water limit is never an irrigation limit; WHO comes first, then Bangladesh', () => {
+    const water = (value, standard) => ({ environmental_medium: 'water', limit_value: value, unit: 'mg/L', standard })
+    const farm = water('5', { standard_type: 'water_quality', issuing_authority: 'FAO', country: null })
+    const bd = water('0.05', { standard_type: 'drinking_water', issuing_authority: 'DoE', country: 'BD' })
+    const who = water('0.01', { standard_type: 'drinking_water', issuing_authority: 'WHO', country: null })
+    expect(findLimit([farm], 'water')).toBeNull()
+    expect(findLimit([farm, bd], 'water')).toBe(bd)
+    expect(findLimit([farm, bd, who], 'water')).toBe(who)
   })
 
   test('legend classes come from the limits of the metal', () => {
