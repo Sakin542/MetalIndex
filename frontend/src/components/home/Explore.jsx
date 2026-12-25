@@ -11,7 +11,7 @@ import { BOX, BOX_HOVER, BOX_LIFT } from '../box.js'
 
 const ITEMS = [
   { title: 'Dashboard', text: 'Key metrics, recent projects, alerts and quick actions.', to: '/#projects', img: dashboard },
-  { title: 'GIS Pollution Map', text: 'View sampling locations, heatmaps and hotspots.', to: '/#map', img: map },
+  { title: 'GIS Pollution Map', text: 'Explore districts, rivers and satellite images.', to: '/map', img: map },
   { title: 'Sample & Laboratory Data', text: 'Manage samples, results, CSV import and validation.', to: '/#data', img: samples },
   { title: 'Analysis & Statistics', text: 'Charts, comparison tables and index calculation.', to: '/#analysis', img: analytics },
   { title: 'QA/QC & Validation', text: 'Blanks, duplicates, CRMs, calibration and QC charts.', to: '/#data', Art: QaPreview },

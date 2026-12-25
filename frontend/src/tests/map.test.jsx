@@ -1,0 +1,139 @@
+import { describe, expect, test, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { renderApp, reply } from './app.jsx'
+import { areaKm2, distanceKm, formatArea, formatCoords, formatDistance, formatValue, legendFor, placeName } from '../lib/geo.js'
+
+const limit = (medium, value, unit, standard) => ({ id: value, environmental_medium: medium, environmental_medium_label: medium, limit_value: value, unit, exposure_basis: 'Guideline value', standard: { id: 1, name: standard } })
+const LEAD = { id: 1, symbol: 'Pb', name: 'Lead', standard_limits: [limit('water', '0.0100000000', 'mg/L', 'WHO water'), limit('solid', '20.0000000000', 'mg/kg', 'Average shale')] }
+const ZINC = { id: 8, symbol: 'Zn', name: 'Zinc', standard_limits: [limit('solid', '95.0000000000', 'mg/kg', 'Average shale')] }
+const ROUTES = {
+  'GET /metals': reply.success([{ id: 1, symbol: 'Pb', name: 'Lead' }, { id: 8, symbol: 'Zn', name: 'Zinc' }]),
+  'GET /metals/1': reply.success(LEAD),
+  'GET /metals/8': reply.success(ZINC),
+}
+const openMap = async (routes = ROUTES) => {
+  const app = await renderApp('/map', null, routes)
+  await screen.findByRole('heading', { name: 'Map of Bangladesh' }, { timeout: 5000 })
+  return app
+}
+
+describe('map calculations', () => {
+  test('distance follows the surface of the earth', () => {
+    // One degree of latitude is about 111.2 km.
+    expect(distanceKm([{ lat: 23, lng: 90 }, { lat: 24, lng: 90 }])).toBeCloseTo(111.19, 1)
+    expect(distanceKm([{ lat: 23, lng: 90 }, { lat: 24, lng: 90 }, { lat: 23, lng: 90 }])).toBeCloseTo(222.39, 1)
+    expect(distanceKm([{ lat: 23, lng: 90 }])).toBe(0)
+  })
+
+  test('area does not depend on the drawing direction', () => {
+    const square = [{ lat: 0, lng: 0 }, { lat: 0, lng: 1 }, { lat: 1, lng: 1 }, { lat: 1, lng: 0 }]
+    expect(areaKm2(square)).toBeCloseTo(12364, -1)
+    expect(areaKm2([...square].reverse())).toBeCloseTo(areaKm2(square), 6)
+    expect(areaKm2(square.slice(0, 2))).toBe(0)
+  })
+
+  test('finds the area that contains a point, holes excluded', () => {
+    const ring = (a, b) => [[a, a], [b, a], [b, b], [a, b], [a, a]]
+    const features = [
+      { properties: { name: 'With hole' }, geometry: { type: 'Polygon', coordinates: [ring(0, 10), ring(4, 6)] } },
+      { properties: { name: 'Two parts' }, geometry: { type: 'MultiPolygon', coordinates: [[ring(4, 6)], [ring(20, 21)]] } },
+    ]
+    expect(placeName(features, { lat: 1, lng: 1 })).toBe('With hole')
+    expect(placeName(features, { lat: 5, lng: 5 })).toBe('Two parts')
+    expect(placeName(features, { lat: 20.5, lng: 20.5 })).toBe('Two parts')
+    expect(placeName(features, { lat: 50, lng: 50 })).toBeNull()
+  })
+
+  test('formats values for people', () => {
+    expect(formatDistance(0.4567)).toBe('457 m')
+    expect(formatDistance(12.345)).toBe('12.35 km')
+    expect(formatArea(0.05)).toBe('5 ha')
+    expect(formatArea(78.5398)).toBe('78.54 km²')
+    expect(formatCoords({ lat: 23.7809123, lng: 90.2793 })).toBe('23.78091, 90.27930')
+    expect(formatValue('0.0100000000')).toBe('0.01')
+    expect(formatValue('47200.0000000000')).toBe('47,200')
+  })
+
+  test('legend classes come from the limits of the metal', () => {
+    const legend = legendFor(LEAD.standard_limits)
+    expect(legend.water.map((c) => [c.label, c.range])).toEqual([['Within the limit', 'up to 0.01'], ['Above the limit', 'over 0.01']])
+    expect(legend.solid.map((c) => [c.label, c.range])).toEqual([['Low', 'under 20'], ['Moderate', '20 – 60'], ['Considerable', '60 – 120'], ['Very high', '120 or more']])
+    expect(legendFor(ZINC.standard_limits).water).toBeNull()
+  })
+})
+
+describe('map page', () => {
+  test('the navbar opens the map page', async () => {
+    await renderApp('/', null, ROUTES)
+    const nav = await screen.findByRole('navigation', { name: 'Main' })
+    await userEvent.click(within(nav).getByRole('link', { name: 'Map' }))
+    await screen.findByRole('heading', { name: 'Map of Bangladesh' }, { timeout: 5000 })
+    expect(window.location.pathname).toBe('/map')
+    expect(within(nav).getByRole('link', { name: 'Map' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  test('the home page shows the metals instead of the map', async () => {
+    await renderApp('/', null)
+    expect(await screen.findByRole('heading', { name: /know your metals/i })).toBeTruthy()
+    expect(document.querySelector('.leaflet-container')).toBeNull()
+    expect(screen.getByRole('link', { name: /open the map/i }).getAttribute('href')).toBe('/map')
+  })
+
+  test('districts can be chosen without a mouse', async () => {
+    await openMap()
+    const picker = screen.getByRole('combobox', { name: /district/i })
+    expect(within(picker).getAllByRole('option')).toHaveLength(65)
+    expect(within(picker).getAllByRole('group')).toHaveLength(8)
+    await userEvent.selectOptions(picker, 'Dhaka')
+    expect(screen.getByRole('status').textContent).toMatch(/Dhaka district.*Dhaka Division/)
+  })
+
+  test('shows limits and legend of the chosen metal, also when there is no water limit', async () => {
+    await openMap()
+    await userEvent.click(screen.getByRole('tab', { name: 'Limits' }))
+    expect(await screen.findByText('WHO water')).toBeTruthy()
+    await userEvent.click(screen.getByRole('button', { name: 'Zn Zinc' }))
+    expect(await screen.findByText(/no drinking-water limit/i)).toBeTruthy()
+    expect(screen.queryByText('WHO water')).toBeNull()
+  })
+
+  test('explains when the limits cannot be loaded', async () => {
+    await openMap({ 'GET /metals': reply.failure(503, 'The service is unavailable.') })
+    await userEvent.click(screen.getByRole('tab', { name: 'Limits' }))
+    expect(await screen.findByText(/the service is unavailable/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeTruthy()
+  })
+
+  test('search asks only on submit and lists the places', async () => {
+    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [{ place_id: 5, display_name: 'Savar, Dhaka, Bangladesh', lat: '23.85', lon: '90.26', boundingbox: ['23.7', '23.9', '90.1', '90.4'] }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    try {
+      await openMap()
+      await userEvent.type(screen.getByRole('searchbox', { name: /search/i }), 'Savar')
+      expect(fetchMock).not.toHaveBeenCalled()
+      await userEvent.keyboard('{Enter}')
+      await userEvent.click(await screen.findByRole('button', { name: /Savar, Dhaka/ }))
+      expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('countrycodes')).toBe('bd')
+      expect(screen.getByRole('status').textContent).toMatch(/23\.85000, 90\.26000/)
+
+      fetchMock.mockImplementation(async () => ({ ok: true, json: async () => [] }))
+      await userEvent.type(screen.getByRole('searchbox', { name: /search/i }), 'zzz{Enter}')
+      expect(await screen.findByText(/no place found/i)).toBeTruthy()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  test('measures by adding the centre of the map', async () => {
+    await openMap()
+    await userEvent.click(screen.getByRole('tab', { name: 'Measure' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Circle' }))
+    await userEvent.click(screen.getByRole('button', { name: /add centre of map/i }))
+    await waitFor(() => expect(screen.getByText('78.54 km²')).toBeTruthy())
+    // Leaflet keeps its own classes on the element; a re-render must not remove them.
+    expect(screen.getByRole('application').classList.contains('leaflet-container')).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
+    expect(screen.queryByText('78.54 km²')).toBeNull()
+  })
+})

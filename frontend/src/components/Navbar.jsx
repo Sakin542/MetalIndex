@@ -4,18 +4,18 @@ import { Menu, X } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { useUser } from '../auth.js'
 
-// Every link scrolls to a section of the homepage.
+// Links scroll to a section of the homepage, except those with their own page (to).
 export const NAV_LINKS = [
   { id: '', label: 'Home' },
   { id: 'projects', label: 'Projects' },
-  { id: 'map', label: 'Map' },
+  { id: 'map', label: 'Map', to: '/map' },
   { id: 'data', label: 'Data' },
   { id: 'analysis', label: 'Analysis' },
   { id: 'reports', label: 'Reports' },
   { id: 'about', label: 'About' },
 ]
 
-const SECTION_IDS = NAV_LINKS.map((l) => l.id).filter(Boolean)
+const SECTION_IDS = NAV_LINKS.filter((l) => l.id && !l.to).map((l) => l.id)
 
 /** Id of the homepage section currently under the navbar ('' = top of page). */
 function useActiveSection(enabled) {
@@ -40,14 +40,15 @@ function useActiveSection(enabled) {
   return active
 }
 
-const linkTo = (id) => ({ pathname: '/', hash: id ? `#${id}` : '' })
+const linkTo = ({ id, to }) => to ?? { pathname: '/', hash: id ? `#${id}` : '' }
 
 export default function Navbar() {
   const user = useUser()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
   const location = useLocation()
-  const active = useActiveSection(location.pathname === '/')
+  const section = useActiveSection(location.pathname === '/')
+  const isCurrent = (l) => (l.to ? location.pathname === l.to : section === l.id)
 
   useEffect(() => setOpen(false), [location.key])
 
@@ -65,12 +66,12 @@ export default function Navbar() {
 
         <ul className="mx-auto hidden items-center gap-8 xl:flex 2xl:gap-11">
           {NAV_LINKS.map((l) => {
-            const isActive = active === l.id
+            const isActive = isCurrent(l)
             return (
               <li key={l.label}>
                 <Link
-                  to={linkTo(l.id)}
-                  aria-current={isActive ? 'location' : undefined}
+                  to={linkTo(l)}
+                  aria-current={isActive ? (l.to ? 'page' : 'location') : undefined}
                   className={`group relative block px-1 py-2 text-[15px] font-medium transition-colors ${isActive ? 'text-ink' : 'text-ink/80 hover:text-ink'}`}
                 >
                   {l.label}
@@ -111,8 +112,8 @@ export default function Navbar() {
             {NAV_LINKS.map((l) => (
               <li key={l.label}>
                 <Link
-                  to={linkTo(l.id)}
-                  className={`block rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${active === l.id ? 'bg-mint text-leaf-700' : 'text-ink hover:bg-mint/70'}`}
+                  to={linkTo(l)}
+                  className={`block rounded-xl px-3 py-2.5 text-[15px] font-medium transition ${isCurrent(l) ? 'bg-mint text-leaf-700' : 'text-ink hover:bg-mint/70'}`}
                 >
                   {l.label}
                 </Link>

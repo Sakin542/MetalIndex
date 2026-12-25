@@ -120,9 +120,10 @@ What works today:
 - Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
 - Five roles with permissions enforced by the API. Administrators invite, suspend and promote users, edit role permissions and read the activity log.
 - Your own profile with photo and ORCID iD, role requests, login history and signed-in devices.
-- Protected dashboard routes; reference data (12 metals, 19 standards) served by the API and editable by administrators.
+- Protected dashboard routes; reference data (12 metals, 2 standards with 19 limits) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
-- 306 automated backend tests and 32 frontend tests.
+- A public map page (`/map`): street, satellite and terrain maps, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
+- 306 automated backend tests and 44 frontend tests.
 
 ---
 
@@ -166,6 +167,7 @@ What works today:
 * [Development Roadmap](#development-roadmap)
 * [Git Workflow](#git-workflow)
 * [Contribution Workflow](#contribution-workflow)
+* [Map Data](#map-data)
 * [License](#license)
 * [Project Status](#project-status)
 * [Vision](#vision)
@@ -2005,12 +2007,13 @@ MetalIndex/
 │   ├── src/
 │   │   ├── components/           Navbar, Logo, dashboard widgets, illustrations
 │   │   ├── layouts/              MainLayout, DashboardLayout (protected)
-│   │   ├── pages/                Home, AuthPage (login, register, reset, verify), dashboard pages
+│   │   ├── pages/                Home, MapPage, AuthPage (login, register, reset, verify), dashboard pages
+│   │   ├── components/map/       Parts of the map page
 │   │   ├── components/access/    Shared parts of user and role management
 │   │   ├── tests/                Vitest tests
 │   │   ├── lib/api.js            Axios client: cookies, XSRF, 419 retry, 401 handling
 │   │   ├── auth.js               Authentication state backed by /api/v1/auth
-│   │   └── data/                 Demo data, reference values, countries
+│   │   └── data/                 Demo data, reference values, countries, map borders and rivers
 │   ├── vite.config.js            Dev proxy for /api and /sanctum
 │   └── package.json
 │
@@ -2876,6 +2879,22 @@ flowchart TB
 > **Measure Pollution. Analyze Data. Map Impact. Build Scientific Intelligence.**
 
 ---
+
+# Map Data
+
+The map page uses open data and free online services. Keep their credits visible on the map.
+
+| Data | Source | Licence |
+|---|---|---|
+| Street map, rivers, place search | [OpenStreetMap](https://www.openstreetmap.org/copyright) (tiles, Nominatim) | ODbL |
+| Terrain | [OpenTopoMap](https://opentopomap.org) | CC-BY-SA |
+| Satellite images | Esri World Imagery | Esri terms of use |
+| Division and district borders | [geoBoundaries](https://www.geoboundaries.org), BBS, OCHA | CC BY 3.0 IGO |
+
+Borders and rivers are stored in `frontend/src/data/geo/` and simplified for display, so they are not
+exact enough for legal or survey work. Rivers that have no name in OpenStreetMap, such as the
+Shitalakshya, are missing from the river layer. The free tile and search servers are meant for light
+use: a busy production site needs its own map provider.
 
 # License
 
