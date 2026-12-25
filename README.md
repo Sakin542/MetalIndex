@@ -42,7 +42,9 @@ from the first field sample to a publication-ready report.
 <a href="#screenshots"><b>Screenshots</b></a> &nbsp;·&nbsp;
 <a href="#rest-api"><b>API</b></a> &nbsp;·&nbsp;
 <a href="#development-roadmap"><b>Roadmap</b></a> &nbsp;·&nbsp;
-<a href="backend/README.md"><b>Backend Guide</b></a>
+<a href="BACKEND.md"><b>Backend Guide</b></a> &nbsp;·&nbsp;
+<a href="ACCESS.md"><b>Roles &amp; Permissions</b></a> &nbsp;·&nbsp;
+<a href="DATABASE.md"><b>Database</b></a>
 </p>
 
 <img src="docs/images/home.png" width="92%" alt="MetalIndex home page"/>
@@ -106,9 +108,9 @@ flowchart TB
 | 02 | React + Vite + Tailwind frontend: home page, dashboard, GIS map, indices, reports (demo data) | **Done** |
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
-| 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](backend/docs/database/README.md)) | **Done** |
-| 06 | Role-based access control (RBAC) enforcement | Next |
-| 07+ | Projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
+| 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
+| 06 | User and role management: 5 roles, 101 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 07+ | Organizations, projects, sampling, laboratory data, QA/QC, index engine, statistics, AI/ML, reports | Planned |
 
 </div>
 
@@ -116,9 +118,11 @@ What works today:
 
 - Register, verify your email, log in, log out, reset a forgotten password and edit your profile, all against the real API.
 - Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
+- Five roles with permissions enforced by the API. Administrators invite, suspend and promote users, edit role permissions and read the activity log.
+- Your own profile with photo and ORCID iD, role requests, login history and signed-in devices.
 - Protected dashboard routes; reference data (12 metals, 19 standards) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
-- 204 automated backend tests on the Docker MySQL test database (202 on SQLite).
+- 306 automated backend tests and 30 frontend tests.
 
 ---
 
@@ -475,11 +479,14 @@ flowchart TB
 
 # User Roles
 
+What each role is for. Which permissions exist and what is available today: **[ACCESS.md](ACCESS.md)**.
+
 ### Admin
 
 ```text
+User Management (available now)
+Activity Log and Login History (available now)
 System Configuration
-User Management
 Roles & Permissions
 Organizations
 Standards
@@ -521,16 +528,6 @@ Tasks
 Approvals
 Progress
 Reports
-```
-
-### Reviewer
-
-```text
-Review Results
-Comment
-Request Revision
-Approve Analysis
-Review Reports
 ```
 
 ### Viewer
@@ -1588,7 +1585,10 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `PUT` | `/auth/change-password` | Signed in |
 | `POST` | `/auth/email/verification-notification` | Signed in |
 | `GET` | `/metals`, `/metals/{id}`, `/standards`, `/standards/{id}` | Public |
-| `POST` `PUT` `DELETE` | `/metals`, `/standards` | Verified administrator |
+| `POST` `PUT` `DELETE` | `/metals` | `metals.manage` |
+| `POST` | `/auth/invitations/lookup`, `/auth/invitations/accept` | Public, invitation token |
+| `*` | `/auth/profile/photo`, `/auth/email`, `/auth/devices`, `/auth/login-history`, `/auth/role-requests` | Signed in, own account |
+| `*` | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | Signed in, verified, with the matching permission |
 
 </div>
 
@@ -1602,9 +1602,9 @@ These routes already require a signed-in, verified user (guests get `401`, unver
 /api/v1/reports
 ```
 
-Planned next: `/users` and role management (STEP 06), `/organizations`, `/pollution-indices`.
+Planned next: `/organizations`, `/pollution-indices`.
 
-The full endpoint reference, status codes and validation rules are in **[backend/README.md](backend/README.md)**.
+The full endpoint reference, status codes and validation rules are in **[BACKEND.md](BACKEND.md)**.
 
 ### Integrations
 
@@ -1944,7 +1944,7 @@ DB_USERNAME=root
 DB_PASSWORD=root123
 ```
 
-To make an account an administrator after registering it:
+To make the first administrator, register, open the verification link in the email, then run:
 
 ```bash
 php artisan metalindex:make-admin you@example.org
@@ -2006,6 +2006,8 @@ MetalIndex/
 │   │   ├── components/           Navbar, Logo, dashboard widgets, illustrations
 │   │   ├── layouts/              MainLayout, DashboardLayout (protected)
 │   │   ├── pages/                Home, AuthPage (login, register, reset, verify), dashboard pages
+│   │   ├── components/access/    Shared parts of user and role management
+│   │   ├── tests/                Vitest tests
 │   │   ├── lib/api.js            Axios client: cookies, XSRF, 419 retry, 401 handling
 │   │   ├── auth.js               Authentication state backed by /api/v1/auth
 │   │   └── data/                 Demo data, reference values, countries
@@ -2024,15 +2026,17 @@ MetalIndex/
 │   ├── database/                 Migrations, seeders, factories
 │   ├── resources/views/emails/   "Field Report" email templates
 │   ├── routes/api/v1.php         Versioned API routes
-│   ├── tests/                    Feature, unit and infrastructure tests
-│   └── README.md                 Full backend guide
+│   └── tests/                    Feature, unit and infrastructure tests
 │
 ├── docker/mysql/init/            Creates the metalindex_testing database
 ├── docs/images/                  Logo and screenshots
 ├── docker-compose.yml            MySQL 8.4, phpMyAdmin, Mailpit
 ├── .env.example                  Docker Compose settings
 ├── LICENSE
-└── README.md
+├── README.md
+├── ACCESS.md                     Roles, permissions and user management
+├── BACKEND.md                    Full backend guide and API reference
+└── DATABASE.md                   Database schema
 ```
 
 Planned additions: `analysis-service/` (Python, FastAPI), `.github/workflows/` (CI/CD) and `docs/api/`, `docs/formulas/`.
@@ -2147,6 +2151,9 @@ Project Approved
 | Rate limits | Login, registration, password reset, verification and all API routes |
 | Sessions | Database sessions, new ID at login, destroyed at logout, other devices signed out on password change |
 | Email links | Signed, expiring verification links; hashed, single-use reset tokens |
+| Access control | Permissions checked by the API on every request; status checked on every request; the last active administrator is protected |
+| Audit | Append-only activity log and login history; no passwords, tokens or links in it |
+| Uploads | Profile photos: JPG, PNG or WebP up to 2 MB, random file name, private storage |
 | Mass assignment | Role, status and verification fields can never be set from a request |
 | Errors | One JSON error format; no SQL, paths or stack traces outside local debug |
 | Configuration | Secrets only in git-ignored `.env` files |
@@ -2156,10 +2163,8 @@ Project Approved
 ### Planned
 
 ```text
-Role-Based Access Control enforcement (STEP 06)
-Permission Checks per Module
-Audit Logging
-Secure File Uploads
+Permission Checks per Research Module
+Two-Factor Authentication
 HTTPS-only production deployment
 ```
 
@@ -2217,19 +2222,20 @@ RUN_DOCKER_TESTS=true php artisan test --group=docker
 | Email verification | Valid, expired, tampered and wrong-address links, resend, branding |
 | Password recovery | Valid, invalid, expired, reused and cross-account tokens |
 | Protected routes | `401` for guests, `403` for unverified users and non-administrators |
+| Access control | Allowed and forbidden actions per role, users, invitations, role requests, suspension, last administrator, CSV safety, upgrade from STEP 05 |
 | API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
 
 </div>
 
 ## Frontend
 
-```text
-Component Tests
-Integration Tests
-Route Tests
-Form Tests
-API Tests
+```bash
+cd frontend
+npm test                      # Vitest + Testing Library (jsdom)
 ```
+
+The tests run the real app with a simulated API: protected routes, the menu of each role, access
+removed during a session, confirmation dialogs, the permission matrix and invitation links.
 
 ## Scientific Calculation Tests
 
@@ -2809,8 +2815,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 05 (see [Current Progress](#current-progress)) |
-| Next | STEP 06: Role-Based Access Control enforcement |
+| Completed | STEP 01 to STEP 06 (see [Current Progress](#current-progress)) |
+| Next | STEP 07: Organizations |
 | Development | Active |
 
 </div>

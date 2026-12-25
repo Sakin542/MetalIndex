@@ -40,6 +40,25 @@ class PasswordResetService
     }
 
     /**
+     * Sends the link right away and reports problems: for administrators, who
+     * already know that the account exists.
+     */
+    public function sendResetLinkNow(User $user): void
+    {
+        try {
+            $status = Password::broker()->sendResetLink(['email' => $user->email]);
+        } catch (Throwable $e) {
+            report($e);
+
+            throw new ApiException('The email could not be sent right now. Please try again in a few minutes.', 503);
+        }
+
+        if ($status === Password::RESET_THROTTLED) {
+            throw ApiException::tooManyRequests('A reset link was sent a moment ago. Please wait a minute before sending another one.', 60);
+        }
+    }
+
+    /**
      * Validates the token, stores the new password, deletes the token, signs
      * out every session of the user and sends a security notice.
      *
@@ -60,11 +79,13 @@ class PasswordResetService
                 $user->forceFill([
                     'password' => $password,
                     'remember_token' => Str::random(60),
+                    // Whoever knew the old password may have started an email change.
+                    'pending_email' => null,
                 ]);
 
                 // The reset link was delivered to this address, which proves ownership.
                 if (! $user->hasVerifiedEmail()) {
-                    $user->forceFill(['email_verified_at' => now()]);
+                    $user->markEmailAsVerified();
                 }
 
                 $user->save();

@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Models\User;
+use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
@@ -25,6 +26,7 @@ abstract class TestCase extends BaseTestCase
     /** Signs in as a verified administrator (may manage reference data). */
     protected function actingAsAdmin(): User
     {
+        $this->seed(PermissionSeeder::class);
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);
 

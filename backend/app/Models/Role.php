@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * A platform role (Super Admin, Researcher, ...). Users get roles through role_user.
+ * A platform role (Admin, Researcher, ...). Users get roles through role_user.
  */
 class Role extends Model
 {
@@ -19,6 +19,11 @@ class Role extends Model
         'slug',
         'description',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_active' => 'boolean', 'permissions_initialized_at' => 'datetime'];
+    }
 
     /** @return BelongsToMany<User, $this> */
     public function users(): BelongsToMany
@@ -36,6 +41,16 @@ class Role extends Model
     public function systemRole(): ?UserRole
     {
         return UserRole::tryFrom($this->slug);
+    }
+
+    /**
+     * Makes changes to administrators wait for each other. Must be the first
+     * query of a transaction: MySQL fixes what a transaction sees at its first
+     * plain read, which then happens after the previous change was committed.
+     */
+    public static function lockAdminChanges(): void
+    {
+        static::query()->where('slug', UserRole::Admin->value)->lockForUpdate()->first();
     }
 
     public static function findBySlug(UserRole|string $slug): ?self

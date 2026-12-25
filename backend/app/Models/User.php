@@ -25,10 +25,16 @@ use Illuminate\Support\Collection;
  * @property string $email
  * @property int|null $organization_id
  * @property string $affiliation Self-reported organization typed at registration
+ * @property string|null $pending_email New address waiting for verification
  * @property string|null $department
+ * @property string|null $research_field
+ * @property string|null $orcid
  * @property string|null $country
  * @property string|null $profile_photo_path
  * @property UserStatus $status
+ * @property string|null $status_reason
+ * @property \Illuminate\Support\Carbon|null $suspended_until
+ * @property \Illuminate\Support\Carbon|null $status_changed_at
  * @property \Illuminate\Support\Carbon|null $email_verified_at
  * @property \Illuminate\Support\Carbon|null $last_login_at
  */
@@ -39,9 +45,9 @@ class User extends Authenticatable implements MustVerifyEmail
 
     /**
      * Only profile data a user may set about themselves. Roles (role_user),
-     * `organization_id`, `status` and `email_verified_at` are deliberately
-     * absent: trusted code changes them, so a request can never grant itself
-     * access or membership.
+     * `organization_id`, `status`, `pending_email`, `profile_photo_path` and
+     * `email_verified_at` are deliberately absent: trusted code changes them, so
+     * a request can never grant itself access or membership.
      *
      * @var list<string>
      */
@@ -52,7 +58,8 @@ class User extends Authenticatable implements MustVerifyEmail
         'affiliation',
         'department',
         'country',
-        'profile_photo_path',
+        'research_field',
+        'orcid',
     ];
 
     /**
@@ -70,10 +77,17 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     protected $attributes = [
         'organization_id' => null,
+        'pending_email' => null,
         'department' => null,
+        'research_field' => null,
+        'orcid' => null,
         'country' => null,
         'profile_photo_path' => null,
         'status' => 'active',
+        'status_reason' => null,
+        'suspended_until' => null,
+        'status_changed_at' => null,
+        'status_changed_by' => null,
         'last_login_at' => null,
     ];
 
@@ -85,6 +99,8 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
+            'suspended_until' => 'datetime',
+            'status_changed_at' => 'datetime',
             'password' => 'hashed',
             'status' => UserStatus::class,
         ];
@@ -96,6 +112,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id');
+    }
+
+    /** The administrator who last changed the status. @return BelongsTo<User, $this> */
+    public function statusChanger(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'status_changed_by');
+    }
+
+    /** @return HasMany<LoginHistory, $this> */
+    public function loginHistory(): HasMany
+    {
+        return $this->hasMany(LoginHistory::class);
     }
 
     /** @return BelongsToMany<Role, $this> */
@@ -189,6 +217,18 @@ class User extends Authenticatable implements MustVerifyEmail
         $this->unsetRelation('roles');
     }
 
+    /** Gives the user this platform role and no other. Trusted code only. */
+    public function setRole(UserRole $role): void
+    {
+        $this->roles()->sync([Role::query()->where('slug', $role->value)->valueOrFail('id')]);
+        $this->unsetRelation('roles');
+    }
+
+    /**
+     * The single place where permissions are decided (Gate, middleware and
+     * policies all end here). Read from the database every time, never cached,
+     * so a change applies to the user's next request.
+     */
     public function hasPermission(string $slug): bool
     {
         return Permission::query()
@@ -197,14 +237,62 @@ class User extends Authenticatable implements MustVerifyEmail
             ->exists();
     }
 
+    /** @return Collection<int, string> Names of everything the user may do. */
+    public function permissionSlugs(): Collection
+    {
+        return Permission::query()
+            ->whereHas('roles', fn (Builder $q) => $q->whereIn('roles.id', $this->roles()->select('roles.id')))
+            ->orderBy('slug')
+            ->pluck('slug');
+    }
+
+    /** Only for the Admin protection rules. Everything else checks a permission. */
     public function isAdmin(): bool
     {
-        return $this->hasRole(UserRole::SuperAdmin, UserRole::Admin);
+        return $this->hasRole(UserRole::Admin);
+    }
+
+    /** Path of the photo below the API base URL. It changes with every upload, so caches never show an old one. */
+    public function photoUrl(): ?string
+    {
+        return $this->profile_photo_path === null
+            ? null
+            : "/users/{$this->id}/photo?v=".substr(sha1($this->profile_photo_path), 0, 8);
     }
 
     public function isActive(): bool
     {
         return $this->status === UserStatus::Active;
+    }
+
+    /** Suspended or deactivated: may not sign in or use a session. */
+    public function isBlocked(): bool
+    {
+        return in_array($this->status, [UserStatus::Suspended, UserStatus::Deactivated], true);
+    }
+
+    public function suspensionHasEnded(): bool
+    {
+        return $this->status === UserStatus::Suspended && $this->suspended_until?->isPast() === true;
+    }
+
+    /** What a blocked user is told, only ever after a correct password or with a valid session. */
+    public function blockedMessage(): string
+    {
+        return match (true) {
+            $this->status === UserStatus::Deactivated => 'This account has been deactivated. Please contact your MetalIndex administrator.',
+            $this->suspended_until !== null => 'This account is suspended until '.$this->suspended_until->format('j F Y, H:i T').'. Please contact your MetalIndex administrator.',
+            default => 'This account has been suspended. Please contact your MetalIndex administrator.',
+        };
+    }
+
+    /** A verified address turns a pending registration into an active account. */
+    public function markEmailAsVerified(): bool
+    {
+        return $this->forceFill([
+            'email_verified_at' => $this->freshTimestamp(),
+            'status' => $this->status === UserStatus::Pending ? UserStatus::Active : $this->status,
+        ])->save();
     }
 
     /** @param  Builder<self>  $query */

@@ -1,6 +1,6 @@
 # MetalIndex Backend (Laravel REST API)
 
-The REST API for **MetalIndex**. The React + Vite frontend in `../frontend` reaches it at
+The REST API for **MetalIndex**. The React + Vite frontend in `frontend/` reaches it at
 `/api/v1` through the Vite dev-server proxy (`http://localhost:5173/api/v1`), which forwards to
 Laravel on `http://127.0.0.1:8000`.
 
@@ -10,12 +10,16 @@ Built so far:
   the metals / standards reference data.
 - **STEP 05:** the full database foundation: 28 models and 31 migrations for organizations,
   projects, sampling, laboratory measurements, QA/QC, standards, pollution indices, datasets,
-  analyses, research notes, reports and audit logs. See **[docs/database/README.md](docs/database/README.md)**.
+  analyses, research notes, reports and audit logs. See **[DATABASE.md](DATABASE.md)**.
 - **STEP 04:** MySQL 8.4 and phpMyAdmin in Docker, and Laravel Sanctum authentication:
   registration, login, logout, email verification, password reset, profile and password
   changes, server-side sessions, and protected routes.
 
-Roles and permissions are stored in `roles`, `permissions` and their pivots; enforcing them per route arrives with the RBAC step.
+- **STEP 06:** user and role management: permissions enforced on every route, invitations, role
+  requests, account status, login history, devices, activity log and CSV exports. See
+  **[ACCESS.md](ACCESS.md)**.
+
+Paths in this guide are relative to `backend/` unless they start with another folder.
 
 | | |
 |---|---|
@@ -37,7 +41,7 @@ Roles and permissions are stored in `roles`, `permissions` and their pivots; enf
 
 ### Local services (Docker)
 
-`../docker-compose.yml` runs the database infrastructure. From the repository root:
+`docker-compose.yml` in the repository root runs the database infrastructure. From there:
 
 ```bash
 cp .env.example .env              # PowerShell: Copy-Item .env.example .env
@@ -120,12 +124,38 @@ and `"database": {"status": "down"}`.
 
 ### Creating an administrator
 
-Public registration always creates a **Researcher**, and no request can choose its role.
-To make someone an administrator, register the account and then promote it on the server:
+Public registration always creates a **Viewer**. An optional `requested_role` only opens a role
+request for the administrators, and `admin` is refused. Register the
+first account, open the link in the verification email, then promote it on the server:
 
 ```bash
 php artisan metalindex:make-admin someone@example.org
 ```
+
+After that, administrators invite and promote people in the web app.
+
+### Scheduler
+
+Two jobs run on a schedule: lifting ended suspensions (every 5 minutes) and deleting old login
+history (daily). In development run `php artisan schedule:work`. On a server add one cron entry:
+
+```cron
+* * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
+```
+
+Without the scheduler, an ended suspension is still lifted when the user logs in.
+
+### Upgrading from STEP 05
+
+```bash
+php artisan migrate
+php artisan db:seed --class=PermissionSeeder
+php artisan db:seed --class=RoleSeeder
+```
+
+Existing users stay active and keep exactly one role: `super_admin` becomes `admin`, `reviewer`
+becomes `viewer`, users without a role become `viewer`, and of several roles the most powerful one
+is kept. The previous roles are written to the activity log.
 
 ### Useful commands
 
@@ -137,7 +167,8 @@ php artisan metalindex:make-admin someone@example.org
 | `php artisan db:seed` | Re-run seeders (idempotent) |
 | `php artisan route:list --path=api` | Show registered API routes |
 | `php artisan test` | Run the automated tests |
-| `php artisan metalindex:make-admin {email}` | Promote an existing account to administrator |
+| `php artisan metalindex:make-admin {email}` | Promote an existing, verified account to administrator |
+| `php artisan metalindex:lift-suspensions` | Reactivate accounts whose suspension has ended (scheduled) |
 | `php artisan config:clear` | Reload `.env` after editing it if config was cached |
 
 ---
@@ -145,7 +176,7 @@ php artisan metalindex:make-admin someone@example.org
 ## 2. Environment variables
 
 All configuration lives in `.env`, which is never committed. `.env.example` documents every
-key, and `../.env.example` holds the Docker Compose settings.
+key, and `.env.example` in the repository root holds the Docker Compose settings.
 
 | Key | Default (`.env.example`) | Meaning |
 |---|---|---|
@@ -160,6 +191,8 @@ key, and `../.env.example` holds the Docker Compose settings.
 | `AUTH_LOGIN_MAX_ATTEMPTS` / `AUTH_LOGIN_DECAY_SECONDS` | `5` / `60` | Failed logins per email + IP before a temporary lockout |
 | `AUTH_VERIFICATION_EXPIRE` | `60` | Minutes a verification link is valid |
 | `AUTH_PASSWORD_RESET_EXPIRE` | `60` | Minutes a password-reset link is valid |
+| `AUTH_INVITATION_EXPIRE_DAYS` | `7` | Days an invitation link is valid |
+| `AUTH_LOGIN_HISTORY_MONTHS` | `12` | Months the login history is kept |
 | `SESSION_DRIVER` | `database` | Server-side sessions in the `sessions` table |
 | `SESSION_LIFETIME` | `120` | Minutes of inactivity before a session expires |
 | `SESSION_SECURE_COOKIE` | `false` | `true` on HTTPS; defaults to `true` when `APP_ENV=production` |
@@ -192,16 +225,26 @@ Base URL: `/api/v1`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
-| POST | `/auth/register` | public | Create an account (Researcher role). Sends the verification email and signs in, unless the login policy requires verification first |
+| POST | `/auth/register` | public | Create an account (Viewer role, `pending` until verified). Optional `requested_role` (`viewer`, `lab_analyst`, `researcher`, `project_manager`) opens a role request. Sends the verification email and signs in, unless the login policy requires verification first |
 | POST | `/auth/login` | public | `email`, `password`, `remember`. Returns the user |
 | POST | `/auth/forgot-password` | public | `email`. Always the same 200 answer (no account enumeration). The email is sent after the response |
 | POST | `/auth/reset-password` | public | `token`, `email`, `password`, `password_confirmation` |
 | GET | `/auth/email/verify/{id}/{hash}?expires=..&signature=..` | public (signed link) | Verifies the email address |
 | POST | `/auth/logout` | signed in | Ends the session and issues a new CSRF token |
 | GET | `/auth/me` | signed in | Current user |
-| PUT | `/auth/profile` | signed in | `name`, `organization`, `department`, `country` |
+| PUT | `/auth/profile` | signed in | `name`, `organization`, `department`, `country`, `research_field`, `orcid` |
 | PUT | `/auth/change-password` | signed in | `current_password`, `password`, `password_confirmation`. Signs out all other sessions |
 | POST | `/auth/email/verification-notification` | signed in | Resends the verification email |
+| POST / DELETE | `/auth/email` | signed in | `email`, `current_password`: request a new address / cancel the request |
+| GET | `/auth/email/change/{id}/{hash}?expires=..&signature=..` | public (signed link) | Confirms the new address |
+| POST / DELETE | `/auth/profile/photo` | signed in | `photo` (multipart; JPG, PNG or WebP up to 2 MB) / remove it |
+| GET | `/auth/access` | signed in | Own role and its permissions, grouped |
+| GET | `/auth/login-history` | signed in | Own sign-ins |
+| GET / DELETE | `/auth/devices` | signed in | Signed-in devices / sign out all others |
+| DELETE | `/auth/devices/{device}` | signed in | Sign out one other device |
+| GET / POST | `/auth/role-requests` | signed in | Own requests and the roles that can be requested / `role`, `reason` |
+| POST | `/auth/invitations/lookup` | public | `token`. Returns the invited email address and role; **410** if the link is not valid |
+| POST | `/auth/invitations/accept` | public | `token`, `name`, `password`, `password_confirmation`, `organization`, `department`, `country`. Creates the account and signs in |
 
 Registration example:
 
@@ -220,8 +263,9 @@ Registration example:
 `country` is an ISO 3166-1 alpha-2 code (`BD`, `NP`, `IN`, ...). `department` is optional.
 
 The user object returned by `/auth/me`, `/auth/login` and `/auth/register` contains `id`,
-`name`, `email`, `organization`, `department`, `country`, `role`, `role_label`, `status`,
-`email_verified`, `email_verified_at`, `last_login_at` and `created_at`. It never contains the
+`name`, `email`, `organization`, `department`, `country`, `research_field`, `orcid`, `photo_url`,
+`pending_email`, `role`, `role_label`, `permissions`, `status`, `email_verified`,
+`email_verified_at`, `last_login_at` and `created_at`. It never contains the
 password hash, the remember token or any session data.
 
 ### Email flows
@@ -230,6 +274,9 @@ password hash, the remember token or any session data.
 |---|---|---|
 | Verify your email address | `FRONTEND_URL/verify-email?id&hash&expires&signature` | `GET /auth/email/verify/{id}/{hash}?expires&signature` |
 | Reset your password | `FRONTEND_URL/reset-password?token&email` | `POST /auth/reset-password` |
+| You are invited to MetalIndex | `FRONTEND_URL/accept-invitation#token=..` (the part after `#` never reaches a server log) | `POST /auth/invitations/lookup`, then `/accept` |
+| Confirm your new email address | `FRONTEND_URL/verify-email?change=1&id&hash&expires&signature` | `GET /auth/email/change/{id}/{hash}?expires&signature` |
+| Your email address was changed | (security notice to the old address) | |
 | Your password was changed | (security notice after a change or reset) | |
 
 - **Verification links** are signed: the signature covers the path, user ID, email hash and
@@ -248,20 +295,22 @@ password hash, the remember token or any session data.
 |---|---|---|
 | `GET /health`, `GET /metals`, `GET /standards` | none | |
 | `/auth/*` (signed-in endpoints above) | `auth:sanctum` | 401 |
+| `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | `auth:sanctum` + `verified` + the permission in [section 4](#user-and-role-management) | 401 / 403 |
 | `/projects`, `/sampling-sites`, `/samples`, `/laboratories`, `/measurements`, `/analysis`, `/reports` | `auth:sanctum` + `verified` | 401 / 403. Signed-in, verified users get 501 until each module is built |
-| `POST/PUT/PATCH/DELETE /metals` | `auth:sanctum` + `verified` + `can:manage-reference-data` (administrators) | 401 / 403 |
+| `POST/PUT/PATCH/DELETE /metals` | `auth:sanctum` + `verified` + `can:metals.manage` | 401 / 403 |
 
-Authentication (who you are) and authorization (what you may do) stay separate. The single
-`manage-reference-data` gate in `AppServiceProvider` is a placeholder that the RBAC step replaces with
-role-based permissions.
+Authentication (who you are) and authorization (what you may do) stay separate. The roles, every
+permission and the protection rules are described in [ACCESS.md](ACCESS.md).
 
 ### Security measures
 
 | Area | Implementation |
 |---|---|
 | Passwords | Bcrypt (12 rounds). Policy: 12+ characters, mixed case, number, symbol; production also rejects breached passwords (HaveIBeenPwned k-anonymity) |
-| Login | Generic error for wrong email *and* wrong password. Dummy hash check so response time does not reveal accounts. Lockout after 5 failures per email + IP (429 with `Retry-After`). Suspended accounts refused |
-| Rate limits | `auth` 10/min per IP; `password-reset` 5/min per IP and 10/hour per email; `verification` 6/min per user; all API routes 60/min |
+| Login | Generic error for wrong email *and* wrong password. Dummy hash check so response time does not reveal accounts. Lockout after 5 failures per email + IP (429 with `Retry-After`). Suspended and deactivated accounts refused, with the reason shown only after the correct password |
+| Account status | Checked on every signed-in request; blocking an account ends all its sessions and tokens |
+| Administrator changes | Current password needed to change role permissions, or to give or remove the administrator role |
+| Rate limits | `auth` 10/min per IP; `password-reset` 5/min per IP and 10/hour per email; `verification` 6/min per user; invitations 20/min; role requests 5/hour; actions that ask for the password 10/min; profile photos 600/min; all API routes 60/min |
 | Sessions | Database sessions; ID regenerated at login (prevents session fixation); invalidated at logout; other sessions ended on password change and reset; `HttpOnly`, `SameSite=Lax`, `Secure` in production |
 | CSRF | Sanctum + `ValidateCsrfToken` on every stateful state-changing request |
 | Mass assignment | `role`, `status` and `email_verified_at` are not fillable; unknown request fields are dropped by Form Requests |
@@ -286,7 +335,34 @@ Since STEP 05 a standard is a source document (WHO guidelines, a background-valu
 values are `limits`; limit values are decimal strings exactly as stored. Standards are read-only
 until the Standards Database phase adds management endpoints.
 
-Reserved for later steps: `users/` and role management (RBAC step), `organizations/`, `pollution-indices/`.
+Reserved for later steps: `organizations/`, `pollution-indices/`.
+
+### User and role management
+
+| Method | Endpoint | Permission | Description |
+|---|---|---|---|
+| GET | `/users` | `users.view` | `?search=`, `?role=`, `?status=`, `?sort=name\|email\|status\|created_at\|last_login_at`, `?direction=`, `?page=`, `?per_page=` |
+| GET | `/users/summary` | `users.view` | Users by role and status, open requests and invitations, failed logins in 24 hours |
+| GET | `/users/export` | `users.export` | CSV with the filters of the list |
+| GET | `/users/{id}` | `users.view` | One user, with `abilities`: what the caller may do with this account |
+| GET | `/users/{id}/photo` | own photo or `users.view` | Profile photo |
+| PUT | `/users/{id}` | `users.update` | Profile fields |
+| PUT | `/users/{id}/role` | `users.assign_role` | `role`, `reason`, `current_password` (when the administrator role is involved) |
+| POST | `/users/{id}/activate` | `users.activate` | `reason` (optional) |
+| POST | `/users/{id}/suspend` | `users.suspend` | `reason`, `suspended_until` (optional) |
+| POST | `/users/{id}/deactivate` | `users.deactivate` | `reason` |
+| POST | `/users/{id}/force-logout` | `users.force_logout` | `reason` (optional) |
+| POST | `/users/{id}/password-reset` | `users.send_password_reset` | Emails a reset link |
+| GET | `/roles` | `roles.view` | Roles, permissions and locked cells of the matrix |
+| PUT | `/roles/{slug}/permissions` | `roles.update` | `permissions[]`, `reason`, `current_password`, `loaded_permissions[]` (optional: **409** if the role changed since it was loaded) |
+| POST | `/roles/{slug}/reset` | `roles.update` | Default permissions. `reason`, `current_password` |
+| GET / POST | `/invitations` | `users.invite` | List (`?search=`, `?status=`) / `email`, `role`, `current_password` (for administrators) |
+| POST | `/invitations/{id}/resend`, `/invitations/{id}/cancel` | `users.invite` | New link / cancel |
+| GET | `/role-requests` | `role_requests.review` | `?status=` |
+| POST | `/role-requests/{id}/approve`, `/role-requests/{id}/reject` | `role_requests.review` | `note` (needed to reject) |
+| GET | `/activity-logs`, `/activity-logs/actions` | `activity_logs.view` | `?user=`, `?user_id=`, `?subject_user_id=`, `?action=`, `?from=`, `?to=` |
+| GET | `/activity-logs/export` | `activity_logs.export` | CSV with the same filters |
+| GET | `/login-history` | `login_history.view` | `?user=`, `?user_id=`, `?result=success\|failed`, `?from=`, `?to=` |
 
 ### Response format
 
@@ -311,11 +387,12 @@ Error:
 | Status | When |
 |---|---|
 | 400 | Malformed JSON body; login/registration from a non-SPA origin |
-| 401 | Not signed in (`"Unauthenticated. Please log in to continue."`) |
+| 401 | Not signed in (`"Unauthenticated. Please log in to continue."`), or the account was blocked during the session |
 | 403 | Signed in but not allowed: unverified email, not an administrator, suspended account, invalid or expired verification link |
 | 404 | Unknown endpoint, or the resource does not exist (`"Metal not found."`) |
 | 405 | HTTP method not supported by the endpoint |
 | 409 | Duplicate record, or the record is still referenced by others |
+| 410 | Invitation link expired, used, cancelled or replaced |
 | 419 | CSRF token missing or expired (refresh `/sanctum/csrf-cookie` and retry) |
 | 422 | Validation failed (per-field `errors`), wrong credentials, invalid reset token |
 | 429 | Rate limit exceeded (`Retry-After` header) |
@@ -352,22 +429,25 @@ everywhere:
 ```text
 backend/
 ├── app/
-│   ├── Console/Commands/           MakeAdminCommand (metalindex:make-admin)
+│   ├── Console/Commands/           MakeAdminCommand, LiftEndedSuspensionsCommand
 │   ├── Enums/                      UserRole, UserStatus, ConcentrationUnit, EnvironmentalMedium, ReferenceType
 │   ├── Exceptions/                 ApiException, ApiExceptionRenderer (every exception -> JSON)
 │   ├── Http/
 │   │   ├── Controllers/Api/V1/     Health, Metal, Standard, ModuleNotAvailable
-│   │   │   └── Auth/               AuthController, EmailVerificationController, PasswordResetController
-│   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload, SecurityHeaders
+│   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
+│   │   │   └── Auth/               AuthController, AccountController, EmailVerificationController, PasswordResetController
+│   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload, SecurityHeaders, EnsureAccountIsActive
 │   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
 │   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     28 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (docs/database)
+│   ├── Models/                     28 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
 │   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
-│   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, gate, strict models
+│   ├── Policies/UserPolicy.php     What may be done to which account
+│   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, permission gate, strict models
 │   ├── Repositories/               Database queries
 │   ├── Services/Auth/              AuthService, EmailVerificationService, PasswordResetService, SessionService
-│   └── Support/                    CommonRules, FrontendUrl
+│   ├── Services/Access/            Users, invitations, role requests, role permissions, profile
+│   └── Support/                    CommonRules, FrontendUrl, Access/ (PermissionCatalogue, Csv, ...)
 ├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php
 ├── database/
 │   ├── factories/                  One factory per model (test data only)
@@ -377,6 +457,7 @@ backend/
 ├── routes/api/v1.php               /api/v1 routes
 └── tests/
     ├── Feature/Auth/               Registration, Login, ProtectedRoutes, EmailVerification, PasswordReset, SessionSecurity
+    ├── Feature/Access/             Permissions, users, invitations, role requests, account, logs, first admin, upgrade
     ├── Feature/Api/V1/             Endpoints, errors, CORS, database outage
     ├── Feature/Database/           Transactions, constraints, seeders
     ├── Feature/Infrastructure/     Docker services (opt-in)
@@ -397,7 +478,7 @@ Repository (queries) and the Model. The answer goes back out through an API Reso
 | `password_reset_tokens` | `email`, `token` (hashed), `created_at` | Single-use reset tokens |
 
 The complete schema (31 tables, ER diagrams, indexes and integrity rules) is documented in
-**[docs/database/README.md](docs/database/README.md)**.
+**[DATABASE.md](DATABASE.md)**.
 
 ---
 
@@ -443,7 +524,7 @@ What the authentication tests cover:
 
 ### Postman
 
-Import `docs/postman/MetalIndex-API-v1.postman_collection.json`. Read requests work as they
+Import `backend/docs/postman/MetalIndex-API-v1.postman_collection.json`. Read requests work as they
 are. Write requests need a signed-in, verified administrator session; see the collection
 description for the cookie and CSRF steps.
 

@@ -4,17 +4,17 @@ import Home from './pages/Home.jsx'
 import AuthPage from './pages/AuthPage.jsx'
 import NotFound from './pages/NotFound.jsx'
 import DashboardLayout from './layouts/DashboardLayout.jsx'
-import Dashboard from './pages/Dashboard.jsx'
-import Projects from './pages/dash/Projects.jsx'
-import Sites from './pages/dash/Sites.jsx'
-import Samples from './pages/dash/Samples.jsx'
-import LabData from './pages/dash/LabData.jsx'
-import Analysis from './pages/dash/Analysis.jsx'
-import Gis from './pages/dash/Gis.jsx'
-import Indices from './pages/dash/Indices.jsx'
-import Reports from './pages/dash/Reports.jsx'
+import RequirePermission from './components/access/RequirePermission.jsx'
+import Overview from './pages/dash/Overview.jsx'
 import UsersPage from './pages/dash/UsersPage.jsx'
-import Settings from './pages/dash/Settings.jsx'
+import UserDetails from './pages/dash/UserDetails.jsx'
+import InvitationsPage from './pages/dash/InvitationsPage.jsx'
+import RoleRequestsPage from './pages/dash/RoleRequestsPage.jsx'
+import RolesPage from './pages/dash/RolesPage.jsx'
+import ActivityLogPage from './pages/dash/ActivityLogPage.jsx'
+import ProfilePage from './pages/dash/ProfilePage.jsx'
+import SecurityPage from './pages/dash/SecurityPage.jsx'
+import AccessDenied from './pages/dash/AccessDenied.jsx'
 
 export default function App() {
   return (
@@ -26,20 +26,33 @@ export default function App() {
         <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
         <Route path="reset-password" element={<AuthPage mode="reset" />} />
         <Route path="verify-email" element={<AuthPage mode="verify" />} />
+        <Route path="accept-invitation" element={<AuthPage mode="invite" />} />
         <Route path="*" element={<NotFound />} />
       </Route>
       <Route path="dashboard" element={<DashboardLayout />}>
-        <Route index element={<Dashboard />} />
-        <Route path="projects" element={<Projects />} />
-        <Route path="sites" element={<Sites />} />
-        <Route path="samples" element={<Samples />} />
-        <Route path="lab-data" element={<LabData />} />
-        <Route path="analysis" element={<Analysis />} />
-        <Route path="gis" element={<Gis />} />
-        <Route path="indices" element={<Indices />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="users" element={<UsersPage />} />
-        <Route path="settings" element={<Settings />} />
+        <Route index element={<Overview />} />
+        <Route path="profile" element={<ProfilePage />} />
+        <Route path="security" element={<SecurityPage />} />
+        <Route path="access-denied" element={<AccessDenied />} />
+        <Route element={<RequirePermission any={['users.view']} />}>
+          <Route path="users" element={<UsersPage />} />
+          <Route path="users/:id" element={<UserDetails />} />
+        </Route>
+        <Route element={<RequirePermission any={['users.invite']} />}>
+          <Route path="invitations" element={<InvitationsPage />} />
+        </Route>
+        <Route element={<RequirePermission any={['role_requests.review']} />}>
+          <Route path="role-requests" element={<RoleRequestsPage />} />
+        </Route>
+        <Route element={<RequirePermission any={['roles.view']} />}>
+          <Route path="roles" element={<RolesPage />} />
+        </Route>
+        <Route element={<RequirePermission any={['activity_logs.view', 'login_history.view']} />}>
+          <Route path="activity" element={<ActivityLogPage />} />
+        </Route>
+        <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
+        {/* The research pages in pages/dash (projects, samples, ...) are browser-only
+            demos. They get their routes back when their step connects them to the API. */}
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

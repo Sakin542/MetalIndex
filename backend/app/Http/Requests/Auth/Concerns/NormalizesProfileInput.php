@@ -12,10 +12,10 @@ trait NormalizesProfileInput
     {
         $normalized = [];
 
-        foreach (['name', 'organization', 'department'] as $field) {
+        foreach (['name', 'organization', 'department', 'research_field', 'orcid'] as $field) {
             if (is_string($this->input($field))) {
                 $value = trim((string) preg_replace('/\s+/u', ' ', $this->input($field)));
-                $normalized[$field] = $value === '' && $field === 'department' ? null : $value;
+                $normalized[$field] = $value === '' && in_array($field, ['department', 'research_field', 'orcid'], true) ? null : $value;
             }
         }
 
@@ -25,6 +25,11 @@ trait NormalizesProfileInput
 
         if (is_string($this->input('country'))) {
             $normalized['country'] = strtoupper(trim($this->input('country')));
+        }
+
+        // People paste the whole https://orcid.org/... link.
+        if (isset($normalized['orcid'])) {
+            $normalized['orcid'] = strtoupper((string) preg_replace('#^https?://orcid\.org/#i', '', $normalized['orcid']));
         }
 
         $this->merge($normalized);
@@ -39,6 +44,7 @@ trait NormalizesProfileInput
     public function userAttributes(): array
     {
         $data = $this->validated();
+        unset($data['requested_role']); // not a User column, see RegisterRequest::requestedRole()
 
         if (array_key_exists('organization', $data)) {
             $data['affiliation'] = $data['organization'];

@@ -1,6 +1,6 @@
 # MetalIndex Database
 
-The relational foundation of MetalIndex (STEP 05): 31 tables on **MySQL 8.4** (InnoDB,
+The relational foundation of MetalIndex: the 31 tables of STEP 05 and the 3 access tables of STEP 06, on **MySQL 8.4** (InnoDB,
 `utf8mb4_unicode_ci`), managed with Laravel migrations and Eloquent models.
 
 | | |
@@ -33,7 +33,7 @@ The schema is normalised to third normal form and grouped into eight areas:
 
 | Area | Tables |
 |---|---|
-| Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role` |
+| Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories` |
 | Organizations and projects | `organizations`, `projects`, `project_user` |
 | Sampling | `sampling_sites`, `samples`, `sample_transfers` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
@@ -314,9 +314,12 @@ truth and carry column comments.
 
 | Table | Purpose | Notable columns and constraints |
 |---|---|---|
-| users | Accounts | `email` unique; `organization_id` → organizations (verified membership); `affiliation` (self-reported, from registration); `country` CHAR(2) nullable; `profile_photo_path`; soft deletes |
-| roles | Roles | `slug` unique; the 7 system roles are inserted by the migration |
+| users | Accounts | `email` unique; `organization_id` → organizations (verified membership); `affiliation` (self-reported, from registration); `country` CHAR(2) nullable; `profile_photo_path`, `research_field`, `orcid`; `pending_email` until a new address is confirmed; status reason, end date, time and administrator; soft deletes |
+| roles | Roles | `slug` unique. Five roles are in use; the STEP 05 roles `super_admin` and `reviewer` stay in the table but are no longer assigned or shown |
 | permissions | Abilities | `slug` unique (`module.action`); `module` indexed |
+| user_invitations | Invitations | hash of the token only; one open invitation per email (unique `open_email`) |
+| role_requests | Requests for a higher role | one open request per user |
+| login_histories | Sign-in attempts | deleted after 12 months (`AUTH_LOGIN_HISTORY_MONTHS`) |
 | role_user, permission_role | Pivots | unique (role, user) / (permission, role); cascade with their parents |
 | organizations | Organizations | `slug` unique; `organization_type`; `status`; soft deletes |
 | projects | Projects | unique (`organization_id`, `project_code`); `project_manager_id` → users; soft deletes |
@@ -364,7 +367,7 @@ truth and carry column comments.
 |---|---|---|---|---|
 | Organization | User | 1 to many | users.organization_id | optional |
 | Organization | Project, Laboratory | 1 to many | organization_id | |
-| User | Role | many to many | role_user | a user can hold several roles |
+| User | Role | many to many | role_user | one platform role per user since STEP 06, enforced by the application |
 | Role | Permission | many to many | permission_role | |
 | User | Project | many to many | project_user | with `member_role` |
 | User | Project (as manager) | 1 to many | projects.project_manager_id | |
@@ -473,7 +476,12 @@ held data, so they are **altered, not recreated**:
 | 000017 | splits the old `standards` rows into `standards` (one per source document) and `standard_limits` (one per value), keeping every value, unit and source |
 | 000031 | creates `notifications` only if it does not exist |
 
-Every migration has a working `down()`. The full rollback restores the STEP 04 shape and data.
+STEP 06 adds 6 migrations (`2026_12_25_000001` to `000006`). They only add columns and tables, and
+give every existing user exactly one of the five roles (see [ACCESS.md](ACCESS.md) and
+[Upgrading from STEP 05](BACKEND.md#upgrading-from-step-05)). Rolling back `000006` does not restore
+the previous roles; they are recorded in the activity log.
+
+Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash
 cd backend
@@ -499,8 +507,8 @@ php artisan db:seed
 
 | Seeder | Inserts | Key |
 |---|---|---|
-| RoleSeeder | 7 system roles | `slug` |
-| PermissionSeeder | 56 permissions in 13 modules, plus each system role's permissions | `slug`; role permissions synced |
+| RoleSeeder | The five platform roles | `slug` |
+| PermissionSeeder | 101 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
 | HeavyMetalSeeder | Pb, Cd, Cr, As, Hg, Ni, Cu, Zn, Fe, Mn (+ Co, Mo already present) with IUPAC atomic data | `symbol` |
 | PollutionIndexSeeder | HPI, HEI, CF, PLI, EF, Igeo, Nemerow, Custom: formula text and original reference, version 1.0 | `code` + `version` |
 | ReferenceStandardSeeder | WHO drinking-water guideline values (7) and Turekian & Wedepohl (1961) average shale background (12) | authority + document; limit scope |
@@ -509,8 +517,9 @@ All seeders are idempotent. They create no users, projects, samples or measureme
 classification thresholds. The index references are the commonly cited original sources; the
 research team should verify them against the editions they follow.
 
-Re-running PermissionSeeder restores the documented permissions of the **system** roles. Edit
-`PermissionSeeder::rolePermissions()` to change the defaults.
+Re-running PermissionSeeder adds permissions that are new and never overwrites what an administrator
+changed. The defaults live in `app/Support/Access/PermissionCatalogue.php`; the Roles & Permissions
+page can reset a role to them.
 
 ---
 

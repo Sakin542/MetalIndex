@@ -2,6 +2,7 @@
 
 use App\Exceptions\ApiException;
 use App\Exceptions\ApiExceptionRenderer;
+use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureValidJsonPayload;
 use App\Http\Middleware\ForceJsonResponse;
 use App\Http\Middleware\SecurityHeaders;
@@ -34,6 +35,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 SecurityHeaders::class,
             ],
         );
+
+        $middleware->alias(['active' => EnsureAccountIsActive::class]);
 
         // Rate limit every API route with the "api" limiter (AppServiceProvider).
         $middleware->throttleApi();

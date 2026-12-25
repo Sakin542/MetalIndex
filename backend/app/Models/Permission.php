@@ -18,7 +18,14 @@ class Permission extends Model
         'slug',
         'module',
         'description',
+        'is_available',
+        'available_in_step',
     ];
+
+    protected function casts(): array
+    {
+        return ['is_available' => 'boolean', 'available_in_step' => 'integer'];
+    }
 
     /** @return BelongsToMany<Role, $this> */
     public function roles(): BelongsToMany

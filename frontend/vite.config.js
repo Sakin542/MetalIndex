@@ -8,6 +8,11 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react(), tailwindcss()],
+    test: {
+      environment: 'jsdom',
+      setupFiles: './src/tests/setup.js',
+      css: false,
+    },
     server: {
       port: 5173,
       // The SPA calls /api and /sanctum on its own origin and Vite forwards them to

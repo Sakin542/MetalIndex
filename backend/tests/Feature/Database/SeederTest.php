@@ -11,6 +11,7 @@ use App\Models\Sample;
 use App\Models\Standard;
 use App\Models\StandardLimit;
 use App\Models\User;
+use App\Support\Access\PermissionCatalogue;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -28,7 +29,7 @@ class SeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame($counts, [Role::count(), Permission::count(), HeavyMetal::count(), PollutionIndex::count(), Standard::count(), StandardLimit::count()]);
-        $this->assertSame([7, 56, 12, 8, 2, 19], $counts);
+        $this->assertSame([7, count(PermissionCatalogue::slugs()), 12, 8, 2, 19], $counts);
     }
 
     public function test_the_requested_catalogues_are_seeded(): void
@@ -63,11 +64,11 @@ class SeederTest extends TestCase
 
         $viewer = Role::where('slug', 'viewer')->first();
         $admin = Role::where('slug', 'admin')->first();
-        $superAdmin = Role::where('slug', 'super_admin')->first();
 
         $this->assertFalse($viewer->permissions->pluck('slug')->contains('measurements.create'));
         $this->assertTrue($viewer->permissions->pluck('slug')->contains('projects.view'));
-        $this->assertSame(Permission::count(), $superAdmin->permissions()->count());
-        $this->assertFalse($admin->permissions->pluck('slug')->contains('settings.manage'));
+        $this->assertSame(Permission::count(), $admin->permissions()->count());
+        // Retired in STEP 06: kept in the table, but without any permission.
+        $this->assertSame(0, Role::where('slug', 'super_admin')->first()->permissions()->count());
     }
 }

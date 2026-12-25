@@ -3,10 +3,12 @@
 // The signed-in user lives in memory only. On page load it is restored with
 // GET /auth/me, which succeeds while the HttpOnly session cookie is valid.
 import { useSyncExternalStore } from 'react'
-import { api, ensureCsrfCookie, onUnauthenticated } from './lib/api.js'
+import { api, ensureCsrfCookie, onForbidden, onUnauthenticated } from './lib/api.js'
+import { clearPhotos } from './lib/photos.js'
 
 // status: 'loading' until the first /auth/me answer, then 'ready'.
-let state = { status: 'loading', user: null }
+// ended: why the API ended a running session, shown on the login page.
+let state = { status: 'loading', user: null, ended: null }
 const listeners = new Set()
 
 function set(patch) {
@@ -25,11 +27,26 @@ function toUser(u) {
   }
 }
 
-const setUser = (u) => set({ status: 'ready', user: toUser(u) })
+// Counts sign-ins, sign-outs and profile changes, so that a slower, older answer
+// of /auth/me cannot bring back a user who has logged out.
+let changes = 0
 
-onUnauthenticated(() => {
-  if (state.user) set({ user: null })
+function setUser(u) {
+  changes += 1
+  if (!u) clearPhotos()
+  set({ status: 'ready', user: toUser(u), ended: null })
+}
+
+onUnauthenticated((message) => {
+  // The generic message says "log in to continue"; a blocked account gets its own.
+  if (!state.user) return
+  changes += 1
+  clearPhotos()
+  set({ user: null, ended: /account/.test(message ?? '') ? message : 'Your session has ended. Please log in again.' })
 })
+
+// 403: an administrator may have changed the role or its permissions.
+onForbidden(() => refreshAccess())
 
 export function useAuth() {
   return useSyncExternalStore(
@@ -69,6 +86,7 @@ export async function login({ email, password, remember = false }) {
 }
 
 export async function logout() {
+  changes += 1
   try {
     await api.post('/auth/logout', null, { skipAuthRedirect: true })
   } finally {
@@ -79,15 +97,49 @@ export async function logout() {
 }
 
 export async function refreshUser() {
+  const started = changes
   const { data } = await api.get('/auth/me')
-  setUser(data.data.user)
+  if (changes === started) setUser(data.data.user)
   return state.user
+}
+
+let lastRefresh = 0
+
+/** Picks up role and permission changes, at most every few seconds. */
+export function refreshAccess(minInterval = 5000) {
+  if (!state.user || Date.now() - lastRefresh < minInterval) return
+  lastRefresh = Date.now()
+  refreshUser().catch(() => {}) // a 401 is handled by onUnauthenticated
 }
 
 export async function updateProfile(values) {
   const { data } = await api.put('/auth/profile', values)
   setUser(data.data.user)
   return data
+}
+
+const updatesUser = (request) => request.then(({ data }) => {
+  setUser(data.data.user)
+  return data
+})
+
+export function uploadPhoto(file) {
+  const form = new FormData()
+  form.append('photo', file)
+  return updatesUser(api.post('/auth/profile/photo', form))
+}
+export const removePhoto = () => updatesUser(api.delete('/auth/profile/photo'))
+export const changeEmail = (values) => updatesUser(api.post('/auth/email', values))
+export const cancelEmailChange = () => updatesUser(api.delete('/auth/email'))
+
+export async function lookupInvitation(token) {
+  const { data } = await api.post('/auth/invitations/lookup', { token }, { skipAuthRedirect: true })
+  return data.data
+}
+
+export async function acceptInvitation(values) {
+  await ensureCsrfCookie()
+  return updatesUser(api.post('/auth/invitations/accept', values, { skipAuthRedirect: true }))
 }
 
 export async function changePassword(values) {
@@ -100,9 +152,9 @@ export async function resendVerification() {
   return data
 }
 
-/** Verifies the signed link from the email ({ id, hash, expires, signature }). */
-export async function verifyEmail({ id, hash, expires, signature }) {
-  const { data } = await api.get(`/auth/email/verify/${encodeURIComponent(id)}/${encodeURIComponent(hash)}`, {
+/** Opens the signed link from the email ({ id, hash, expires, signature }); change: it confirms a new address. */
+export async function verifyEmail({ id, hash, expires, signature }, change = false) {
+  const { data } = await api.get(`/auth/email/${change ? 'change' : 'verify'}/${encodeURIComponent(id)}/${encodeURIComponent(hash)}`, {
     params: { expires, signature },
     skipAuthRedirect: true,
   })

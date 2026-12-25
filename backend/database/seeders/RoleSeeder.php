@@ -7,7 +7,7 @@ use App\Models\Role;
 use Illuminate\Database\Seeder;
 
 /**
- * The seven system roles. Idempotent: matched on slug, so it can run any time.
+ * The five platform roles and the two retired ones. Idempotent: matched on slug, so it can run any time.
  * (The roles migration already inserts them; this keeps names and descriptions current.)
  */
 class RoleSeeder extends Seeder

@@ -19,9 +19,9 @@ import {
   MailCheck,
   ShieldAlert,
 } from 'lucide-react'
-import { LeafSprig } from '../components/illustrations/Leaf.jsx'
-import { forgotPassword, login, register, resendVerification, resetPassword, useAuth, verifyEmail } from '../auth.js'
+import { acceptInvitation, forgotPassword, login, lookupInvitation, register, resendVerification, resetPassword, useAuth, verifyEmail } from '../auth.js'
 import { apiError } from '../lib/api.js'
+import { passwordProblem } from '../lib/password.js'
 import { useCountries } from '../data/countries.js'
 
 const DEPARTMENTS = [
@@ -175,19 +175,17 @@ const STRENGTH = [
   ['Strong', 'bg-leaf-600'],
 ]
 
+// Every role a visitor may ask for. Administrator is given by administrators only.
+const ROLES = [
+  ['viewer', 'Viewer', 'Reads approved projects, results, maps and reports.'],
+  ['lab_analyst', 'Laboratory Analyst', 'Enters laboratory results and QA/QC.'],
+  ['researcher', 'Researcher', 'Records sampling, runs analyses and writes reports.'],
+  ['project_manager', 'Project Manager', 'Plans projects and approves data and reports.'],
+]
+
 const EMPTY = { name: '', email: '', password: '', confirm: '', organization: '', department: '', country: '' }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-
-/** Same policy as the API (Password::defaults in AppServiceProvider). */
-function passwordProblem(pw) {
-  if (!pw) return 'Create a password.'
-  if (pw.length < 12) return 'Use at least 12 characters.'
-  if (!/[a-z]/.test(pw) || !/[A-Z]/.test(pw)) return 'Use both upper- and lower-case letters.'
-  if (!/\d/.test(pw)) return 'Add at least one number.'
-  if (!/[^A-Za-z0-9]/.test(pw)) return 'Add at least one symbol.'
-  return null
-}
 
 function validate(v) {
   const e = {}
@@ -209,7 +207,7 @@ const fromServer = (errors) => Object.fromEntries(Object.entries(errors).map(([k
 
 function RegisterForm() {
   const countries = useCountries()
-  const [values, setValues] = useState(EMPTY)
+  const [values, setValues] = useState({ ...EMPTY, requested_role: '' })
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [serverErrors, setServerErrors] = useState({})
@@ -217,7 +215,9 @@ function RegisterForm() {
   const [busy, setBusy] = useState(false)
   const navigate = useNavigate()
 
-  const errors = { ...serverErrors, ...validate(values) }
+  const role = ROLES.find(([value]) => value === values.requested_role)
+  const check = () => ({ ...validate(values), ...(role ? {} : { requested_role: 'Select your role.' }) })
+  const errors = { ...serverErrors, ...check() }
   const show = (k) => (touched[k] || submitted ? errors[k] : undefined)
   const bind = (k) => ({
     id: k,
@@ -241,15 +241,15 @@ function RegisterForm() {
         e.preventDefault()
         setSubmitted(true)
         setFailure('')
-        const clientErrors = validate(values)
+        const clientErrors = check()
         if (Object.keys(clientErrors).length) {
           document.getElementById(Object.keys(clientErrors)[0])?.focus()
           return
         }
         setBusy(true)
         try {
-          const { name, email, password, confirm, organization, department, country } = values
-          const result = await register({ name, email, password, password_confirmation: confirm, organization, department, country })
+          const { name, email, password, confirm, organization, department, country, requested_role } = values
+          const result = await register({ name, email, password, password_confirmation: confirm, organization, department, country, requested_role })
           navigate(result.data.authenticated ? '/dashboard' : '/login', {
             replace: true,
             state: { notice: result.message },
@@ -317,12 +317,19 @@ function RegisterForm() {
             {countries.map(([code, name]) => <option key={code} value={code} className="text-ink">{name}</option>)}
           </Select>
         </Field>
-      </div>
 
-      <p className="mt-4 flex items-start gap-2 rounded-xl bg-mint/70 px-3.5 py-2.5 text-[11.5px] text-ink/70 sm:text-[12px]">
-        <UserCog className="mt-px h-4 w-4 shrink-0 text-leaf-700" aria-hidden="true" />
-        New accounts start with the Researcher role. An administrator can grant other roles later.
-      </p>
+        <Field
+          id="requested_role"
+          label="Role"
+          icon={UserCog}
+          error={show('requested_role')}
+          hint={role && `${role[2]}${role[0] === 'viewer' ? '' : ' An administrator approves this role.'}`}
+        >
+          <Select error={show('requested_role')} placeholder="Select your role" filled={!!role} {...bind('requested_role')}>
+            {ROLES.map(([value, label]) => <option key={value} value={value} className="text-ink">{label}</option>)}
+          </Select>
+        </Field>
+      </div>
 
       <SubmitButton loading={busy}>Create Account</SubmitButton>
 
@@ -338,6 +345,7 @@ function LoginForm() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [busy, setBusy] = useState(false)
   const notice = location.state?.notice
+  const warning = location.state?.warning
 
   const change = (k) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value
@@ -374,7 +382,7 @@ function LoginForm() {
       }}
     >
       {notice && !failure && <Alert kind="success">{notice}</Alert>}
-      <Alert>{failure}</Alert>
+      <Alert>{failure || warning}</Alert>
       <Field id="email" label="Email Address" icon={Mail} error={fieldErrors.email}>
         <input
           id="email"
@@ -550,7 +558,7 @@ function VerifyEmailPanel() {
       setState({ phase: 'error', message: 'This verification link is incomplete. Request a new verification email.' })
       return
     }
-    verifyEmail(link)
+    verifyEmail(link, params.get('change') === '1')
       .then((r) => setState({ phase: 'done', message: r.message }))
       .catch((err) => setState({ phase: 'error', message: apiError(err).message }))
   }, [params])
@@ -599,11 +607,116 @@ function VerifyEmailPanel() {
   )
 }
 
+function AcceptInvitationForm() {
+  // The token sits in the #fragment, which browsers never send to a server.
+  // Read it once, then remove it from the address bar and history.
+  const { hash } = useLocation()
+  const [token] = useState(() => new URLSearchParams(hash.slice(1)).get('token') || '')
+  const navigate = useNavigate()
+  const countries = useCountries()
+  const [invitation, setInvitation] = useState(null)
+  const [invalid, setInvalid] = useState(token ? '' : 'This invitation link is incomplete. Copy the whole link from the email.')
+  const [values, setValues] = useState({ ...EMPTY })
+  const [errors, setErrors] = useState({})
+  const [failure, setFailure] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (!token) return
+    window.history.replaceState(window.history.state, '', window.location.pathname)
+    lookupInvitation(token)
+      .then(setInvitation)
+      .catch((err) => setInvalid(apiError(err).message))
+  }, [token])
+
+  if (invalid) {
+    return (
+      <>
+        <Alert>{invalid}</Alert>
+        <Link to="/login" className="mt-5 block text-center font-semibold text-leaf-700 hover:underline">Go to login</Link>
+      </>
+    )
+  }
+  if (!invitation) {
+    return (
+      <p className="mt-6 flex items-center justify-center gap-2 text-[14px] text-ink-soft" role="status">
+        <Loader2 className="h-5 w-5 animate-spin text-leaf-600" aria-hidden="true" /> Checking your invitation...
+      </p>
+    )
+  }
+
+  const bind = (k) => ({
+    id: k,
+    name: k,
+    value: values[k],
+    onChange: (e) => {
+      setValues((v) => ({ ...v, [k]: e.target.value }))
+      setErrors(({ [k]: _drop, ...rest }) => rest)
+    },
+    'aria-invalid': !!errors[k],
+  })
+
+  return (
+    <form
+      noValidate
+      className="mt-5 space-y-3 sm:space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        setFailure('')
+        const errs = validate({ ...values, email: invitation.email })
+        setErrors(errs)
+        if (Object.keys(errs).length) {
+          document.getElementById(Object.keys(errs)[0])?.focus()
+          return
+        }
+        setBusy(true)
+        try {
+          const { name, password, confirm, organization, department, country } = values
+          await acceptInvitation({ token, name, password, password_confirmation: confirm, organization, department, country })
+          navigate('/dashboard', { replace: true })
+        } catch (err) {
+          const { message, errors: fieldErrors } = apiError(err)
+          setErrors(fromServer(fieldErrors))
+          setFailure(Object.keys(fieldErrors).length ? 'Please correct the highlighted fields.' : message)
+          setBusy(false)
+        }
+      }}
+    >
+      <Alert>{failure}</Alert>
+      <p className="rounded-xl bg-mint/70 px-3.5 py-2.5 text-[12.5px] text-ink/75">
+        <strong className="break-all text-ink">{invitation.email}</strong> joins as <strong className="text-ink">{invitation.role_label}</strong>.
+      </p>
+      <Field id="name" label="Full Name" icon={User} error={errors.name}>
+        <input type="text" autoComplete="name" className={inputClass(errors.name)} {...bind('name')} />
+      </Field>
+      <Field id="password" label="Password" icon={Lock} error={errors.password} hint="At least 12 characters with upper- and lower-case letters, a number and a symbol.">
+        <PasswordInput {...bind('password')} error={errors.password} autoComplete="new-password" />
+      </Field>
+      <Field id="confirm" label="Confirm Password" icon={LockKeyhole} error={errors.confirm}>
+        <PasswordInput {...bind('confirm')} error={errors.confirm} autoComplete="new-password" />
+      </Field>
+      <Field id="organization" label="Organization / Institution" icon={Building2} error={errors.organization}>
+        <input type="text" autoComplete="organization" className={inputClass(errors.organization)} {...bind('organization')} />
+      </Field>
+      <Field id="department" label="Department" icon={FlaskConical} optional error={errors.department}>
+        <input type="text" className={inputClass(errors.department)} {...bind('department')} />
+      </Field>
+      <Field id="country" label="Country" icon={Globe} error={errors.country}>
+        <Select error={errors.country} placeholder="Select your country" filled={!!values.country} autoComplete="country" {...bind('country')}>
+          {countries.map(([code, name]) => <option key={code} value={code} className="text-ink">{name}</option>)}
+        </Select>
+      </Field>
+      <SubmitButton loading={busy}>Create Account</SubmitButton>
+    </form>
+  )
+}
+
 const COPY = {
   login: ['Welcome back', 'Log in to continue your environmental research.'],
   register: ['Create your account', 'Join MetalIndex and start analyzing heavy-metal pollution data.'],
   forgot: ['Forgot your password?', "Enter your account's email address and we'll send you a link to choose a new password."],
   reset: ['Choose a new password', 'Your new password replaces the old one and signs out your other sessions.'],
+  invite: ['Accept your invitation', 'Choose a password and complete your profile to join MetalIndex.'],
   verify: ['Email verification', 'Confirming the email address of your MetalIndex account.'],
 }
 
@@ -623,8 +736,6 @@ export default function AuthPage({ mode }) {
       {/* extra glows so the space around the card feels designed on small screens */}
       <div className="pointer-events-none absolute -left-16 top-1/3 -z-10 h-56 w-56 animate-glow rounded-full bg-[#cfe8b8] blur-3xl" aria-hidden="true" />
       <div className="pointer-events-none absolute -right-16 bottom-1/4 -z-10 h-56 w-56 animate-glow rounded-full bg-[#bfe3f2] blur-3xl [animation-delay:-2.5s]" aria-hidden="true" />
-      <LeafSprig className="pointer-events-none absolute -bottom-4 -left-6 hidden h-64 w-52 origin-bottom-left sm:block rotate-12 animate-sway opacity-80" />
-      <LeafSprig className="pointer-events-none absolute -bottom-4 -right-6 hidden h-64 w-52 origin-bottom-right sm:block -rotate-12 animate-sway opacity-80 [animation-delay:-2s]" flip />
 
       <div className={`mx-auto w-full px-4 pb-20 pt-8 sm:px-4 sm:py-16 sm:pb-24 ${compact ? 'max-w-md' : 'max-w-2xl'}`}>
         {/* gradient border */}
@@ -639,9 +750,10 @@ export default function AuthPage({ mode }) {
               {mode === 'register' && <RegisterForm />}
               {mode === 'forgot' && <ForgotPasswordForm />}
               {mode === 'reset' && <ResetPasswordForm />}
+              {mode === 'invite' && <AcceptInvitationForm />}
               {mode === 'verify' && <VerifyEmailPanel />}
 
-              {mode !== 'verify' && (
+              {mode !== 'verify' && mode !== 'invite' && (
                 <p className="mt-4 text-center text-[12px] text-ink-soft sm:mt-5 sm:text-[13px]">
                   {isLogin ? "Don't have an account? " : mode === 'register' ? 'Already registered? ' : 'Remembered it? '}
                   <Link to={isLogin ? '/register' : '/login'} className="font-semibold text-leaf-700 hover:underline">

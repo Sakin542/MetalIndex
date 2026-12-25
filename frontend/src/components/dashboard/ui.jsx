@@ -64,12 +64,34 @@ export function PageHeader({ icon: Icon, title, desc, children }) {
 export function Modal({ title, onClose, children, footer, wide = false }) {
   const titleId = useId()
   const ref = useRef(null)
+  const close = useRef(onClose)
+  close.current = onClose
+
+  // Keyboard: Escape closes, Tab stays inside, focus returns to where it was.
   useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && onClose()
+    const opener = document.activeElement
+    const focusable = () => [...(ref.current?.querySelectorAll('input,select,textarea,button,a[href]') ?? [])].filter((el) => !el.disabled)
+    const onKey = (e) => {
+      if (e.key === 'Escape') close.current()
+      if (e.key !== 'Tab') return
+      const items = focusable()
+      const [first, last] = [items[0], items[items.length - 1]]
+      const outside = !ref.current?.contains(document.activeElement)
+      if (e.shiftKey && (outside || document.activeElement === first)) {
+        e.preventDefault()
+        last?.focus()
+      } else if (!e.shiftKey && (outside || document.activeElement === last)) {
+        e.preventDefault()
+        first?.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
-    ref.current?.querySelector('input,select,textarea,button')?.focus()
-    return () => document.removeEventListener('keydown', onKey)
-  }, [onClose])
+    ;(ref.current?.querySelector('form input,form select,form textarea') ?? focusable()[1] ?? focusable()[0])?.focus()
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      opener?.focus?.()
+    }
+  }, [])
 
   return (
     <div className="fixed inset-0 z-60 flex items-start justify-center overflow-y-auto p-4 sm:items-center">

@@ -1,0 +1,65 @@
+import { StrictMode } from 'react'
+import { render } from '@testing-library/react'
+
+const success = (data, meta) => ({ status: 200, body: { success: true, message: 'OK', data, ...(meta ? { meta } : {}) } })
+const failure = (status, message, errors = {}) => ({ status, body: { success: false, message, errors } })
+export const reply = { success, failure }
+
+const page = (rows) => success(rows, { current_page: 1, last_page: 1, per_page: 15, total: rows.length, from: 1, to: rows.length })
+
+export const ADMIN_PERMISSIONS = [
+  'users.view', 'users.invite', 'users.update', 'users.export', 'roles.view', 'roles.update', 'role_requests.review', 'activity_logs.view', 'login_history.view',
+]
+
+export function makeUser(role, permissions = [], extra = {}) {
+  return { id: 1, name: 'Rahim Uddin', email: 'rahim@example.test', role, role_label: role, permissions, status: 'active', email_verified: true, ...extra }
+}
+
+const DEFAULTS = {
+  'GET /users': page([]),
+  'GET /users/summary': success({ users: { total: 3, by_role: {}, by_status: { active: 2 } }, pending_role_requests: 0, open_invitations: 0, failed_logins_24h: 0 }),
+  'GET /activity-logs': page([]),
+  'GET /auth/access': success({ groups: [] }),
+  'GET /auth/login-history': page([]),
+  'GET /auth/role-requests': success({ requests: [], requestable_roles: [] }),
+}
+
+/**
+ * Renders the real app at a path. Only the network is replaced: `api.on` sets the
+ * answer of "METHOD /path", `api.calls` lists what the app requested.
+ * user = null: nobody is signed in.
+ */
+export async function renderApp(path, user, routes = {}) {
+  const answers = { ...DEFAULTS, 'GET /auth/me': user ? success({ user }) : failure(401, 'Please log in to continue.'), ...routes }
+  const calls = []
+  const held = {}
+  document.cookie = 'XSRF-TOKEN=test'
+
+  const { api } = await import('../lib/api.js')
+  const axios = (await import('axios')).default
+  const adapter = async (config) => {
+    const key = `${config.method.toUpperCase()} ${config.url.replace(/\?.*/, '')}`
+    calls.push({ key, params: config.params, data: typeof config.data === 'string' ? JSON.parse(config.data) : config.data })
+    if (config.url.includes('csrf-cookie')) return { status: 204, data: null, headers: {}, config }
+    await held[key]
+    const { status, body } = answers[key] ?? failure(404, `No test answer for ${key}`)
+    const response = { status, data: body, headers: {}, config }
+    if (status >= 400) throw new axios.AxiosError(body.message, 'ERR', config, null, response)
+    return response
+  }
+  api.defaults.adapter = adapter
+  axios.defaults.adapter = adapter
+
+  window.history.replaceState(null, '', path)
+  const [{ BrowserRouter }, { default: App }] = await Promise.all([import('react-router-dom'), import('../App.jsx')])
+  const { restoreSession } = await import('../auth.js')
+  restoreSession() // like main.jsx
+  render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)
+  /** Keeps answers of a request back until the returned function is called. */
+  const hold = (key) => {
+    let release
+    held[key] = new Promise((resolve) => { release = resolve })
+    return release
+  }
+  return { calls, hold, on: (key, answer) => { answers[key] = answer } }
+}

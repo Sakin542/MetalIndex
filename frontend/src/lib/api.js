@@ -38,10 +38,18 @@ export function ensureCsrfCookie(force = false) {
 
 const listeners = new Set()
 
-/** Called with no arguments whenever the API answers 401 (session gone). */
+/** Called with the API's message whenever it answers 401 (session gone or account blocked). */
 export function onUnauthenticated(fn) {
   listeners.add(fn)
   return () => listeners.delete(fn)
+}
+
+const forbiddenListeners = new Set()
+
+/** Called whenever the API answers 403 to a signed-in user. */
+export function onForbidden(fn) {
+  forbiddenListeners.add(fn)
+  return () => forbiddenListeners.delete(fn)
 }
 
 api.interceptors.request.use(async (config) => {
@@ -60,7 +68,8 @@ api.interceptors.response.use(
       await ensureCsrfCookie(true)
       return api(config)
     }
-    if (response?.status === 401 && !config?.skipAuthRedirect) listeners.forEach((fn) => fn())
+    if (response?.status === 401 && !config?.skipAuthRedirect) listeners.forEach((fn) => fn(response.data?.message))
+    if (response?.status === 403) forbiddenListeners.forEach((fn) => fn())
     return Promise.reject(error)
   },
 )
