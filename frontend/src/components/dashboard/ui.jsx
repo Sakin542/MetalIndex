@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { X, Search } from 'lucide-react'
+import CountUp from './CountUp.jsx'
 
 // Shared building blocks for the dashboard pages.
 
@@ -25,20 +26,6 @@ export const TONE = {
   blue: 'bg-[#e3f0fb] text-[#1d6fa8]',
   purple: 'bg-[#f1eafb] text-[#6a3fb0]',
   gray: 'bg-ink/6 text-ink/70',
-}
-
-export const STATUS_TONE = {
-  Planning: 'orange',
-  'In Progress': 'blue',
-  'Under Review': 'purple',
-  Completed: 'green',
-  Collected: 'gray',
-  Packaged: 'gray',
-  Transferred: 'yellow',
-  'Received by Laboratory': 'blue',
-  Analyzed: 'green',
-  Stored: 'purple',
-  Archived: 'gray',
 }
 
 export function Badge({ tone = 'gray', children }) {
@@ -88,9 +75,9 @@ export function StatRow({ items }) {
     <ul className={`grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ink/12 bg-ink/12 ${items.length === 3 ? 'max-sm:[&>li:last-child]:col-span-2 sm:grid-cols-3' : 'lg:grid-cols-4'}`}>
       {items.map(({ icon: Icon, label, value, note, to }) => (
         <li key={label} className="bg-white">
-          <Link to={to} className="block h-full px-4 py-3.5 transition-colors hover:bg-mint focus-visible:-outline-offset-2 sm:px-5">
-            <span className="flex items-center gap-1.5 text-[13px] text-ink/70"><Icon className="h-4 w-4 shrink-0" aria-hidden="true" /> {label}</span>
-            <span className="mt-1 block font-display text-[30px] font-semibold leading-none tabular-nums text-ink">{value ?? '…'}</span>
+          <Link to={to} className="group block h-full px-4 py-4 transition-colors hover:bg-mint focus-visible:-outline-offset-2 sm:px-5">
+            <span className="flex items-center gap-1.5 text-[13px] text-ink/70"><Icon className="h-4 w-4 shrink-0 transition-[transform,color] duration-200 group-hover:-translate-y-0.5 group-hover:text-leaf-700" aria-hidden="true" /> {label}</span>
+            <span className="mt-1 block font-display text-[30px] font-semibold leading-none tabular-nums text-ink">{value == null ? '…' : <CountUp value={value} />}</span>
             {note && <span className="mt-1.5 block text-[12px] text-ink/65">{note}</span>}
           </Link>
         </li>
@@ -188,37 +175,8 @@ export function Empty({ icon: Icon, title, children }) {
   )
 }
 
-export function SampleDataNote({ show }) {
-  if (!show) return null
-  return (
-    <p className="rounded-xl bg-[#fdf6e6] px-3.5 py-2 text-[12px] text-[#8a5a1e] ring-1 ring-[#f2a12f]/25 print:hidden">
-      Showing the built-in <strong>sample dataset</strong>, saved in this browser. Clear or restore it in Settings.
-    </p>
-  )
-}
-
-export const today = () => new Date().toISOString().slice(0,10)
-
-export const confirmDelete = (what) => window.confirm(`Delete ${what}? This cannot be undone.`)
+/** The day where the person is, as YYYY-MM-DD. */
+export const today = () => new Date().toLocaleDateString('en-CA')
 
 /** Escape text for HTML strings (e.g. Leaflet popups). */
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c])
-
-/** CSV with quoting, plus protection against spreadsheet formula injection. */
-export function toCSV(rows, columns) {
-  const cell = (v) => {
-    let s = String(v ?? '')
-    if (/^[=+\-@]/.test(s) && !/^-?\d/.test(s)) s = `'${s}`
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-  }
-  return [columns.map(([, label]) => cell(label)).join(','), ...rows.map((r) => columns.map(([key]) => cell(typeof key === 'function' ? key(r) : r[key])).join(','))].join('\n')
-}
-
-export function download(filename, content, type = 'text/csv') {
-  const url = URL.createObjectURL(new Blob([content], { type: `${type};charset=utf-8` }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}

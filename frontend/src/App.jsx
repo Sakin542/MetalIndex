@@ -29,9 +29,39 @@ import OrgTeams from './pages/org/OrgTeams.jsx'
 import OrgTeam from './pages/org/OrgTeam.jsx'
 import OrgSettings from './pages/org/OrgSettings.jsx'
 import OrgRoles from './pages/org/OrgRoles.jsx'
+import RequestRolePage from './pages/dash/RequestRolePage.jsx'
+import WorkspaceGate from './components/organization/WorkspaceGate.jsx'
+import { permissionsOf } from './layouts/nav.js'
 
 // Loaded on demand: the map library and its borders are large.
 const MapPage = lazy(() => import('./pages/MapPage.jsx'))
+const page = (load, name = 'default') => lazy(() => load().then((module) => ({ default: module[name] })))
+const ListPage = page(() => import('./pages/research/ListPages.jsx'), 'ListPage')
+const inbox = () => import('./pages/research/InboxPages.jsx')
+const reports = () => import('./pages/research/ReportPages.jsx')
+const analyses = () => import('./pages/research/AnalysesPages.jsx')
+const lists = () => import('./pages/research/ListPages.jsx')
+
+/** Page in the sidebar -> { its address: component }. Who may open it stands in layouts/nav.js. */
+const RESEARCH = {
+  projects: { projects: () => <ListPage page="projects" />, 'projects/:id': page(() => import('./pages/research/ProjectPage.jsx')) },
+  ...Object.fromEntries(['tasks', 'sampling-sites', 'measurements', 'qaqc', 'research-notes', 'citations', 'datasets'].map((path) => [path, { [path]: () => <ListPage page={path} /> }])),
+  samples: { samples: page(lists, 'SamplesPage') },
+  laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
+  anomalies: { anomalies: page(inbox, 'AnomaliesPage') },
+  reviews: { reviews: page(inbox, 'ReviewsPage') },
+  notifications: { notifications: page(inbox, 'NotificationsPage') },
+  indices: { indices: page(analyses, 'IndicesPage') },
+  predictions: { predictions: page(analyses, 'PredictionsPage') },
+  analyses: { analyses: page(analyses, 'AnalysesPage'), 'analyses/:id': page(() => import('./pages/research/AnalysisPage.jsx')) },
+  gis: { gis: page(() => import('./pages/research/GisPage.jsx')) },
+  compare: { compare: page(() => import('./pages/research/ComparePage.jsx')) },
+  standards: { standards: page(() => import('./pages/research/StandardsPage.jsx')) },
+  papers: { papers: page(() => import('./pages/research/PapersPage.jsx')) },
+  reports: { reports: page(reports, 'ReportsPage'), 'reports/:id': page(reports, 'ReportPage') },
+  ai: { ai: page(() => import('./pages/research/AiPage.jsx')) },
+}
+const SampleLabels = page(() => import('./pages/research/SampleLabels.jsx'))
 
 export default function App() {
   return (
@@ -88,8 +118,19 @@ export default function App() {
           <Route path="organizations" element={<OrganizationsPage />} />
         </Route>
         <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
-        {/* The research pages in pages/dash (projects, samples, ...) are browser-only
-            demos. They get their routes back when their step connects them to the API. */}
+        <Route element={<RequirePermission any={permissionsOf('request-role')} />}>
+          <Route path="request-role" element={<RequestRolePage />} />
+        </Route>
+        {Object.entries(RESEARCH).map(([path, pages]) => (
+          <Route key={path} element={<RequirePermission any={permissionsOf(path)} />}>
+            <Route element={<WorkspaceGate />}>
+              {Object.entries(pages).map(([address, Page]) => <Route key={address} path={address} element={<Page />} />)}
+            </Route>
+          </Route>
+        ))}
+        <Route element={<RequirePermission any={['samples.print_labels']} />}>
+          <Route element={<WorkspaceGate />}><Route path="samples/labels" element={<SampleLabels />} /></Route>
+        </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>
     </Routes>

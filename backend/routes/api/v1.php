@@ -5,21 +5,29 @@ use App\Http\Controllers\Api\V1\Access\InvitationController;
 use App\Http\Controllers\Api\V1\Access\RoleController;
 use App\Http\Controllers\Api\V1\Access\RoleRequestController;
 use App\Http\Controllers\Api\V1\Access\UserController;
+use App\Http\Controllers\Api\V1\AttachmentController;
 use App\Http\Controllers\Api\V1\Auth\AccountController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\MetalController;
-use App\Http\Controllers\Api\V1\ModuleNotAvailableController;
 use App\Http\Controllers\Api\V1\Organization\DepartmentController;
 use App\Http\Controllers\Api\V1\Organization\MemberController;
 use App\Http\Controllers\Api\V1\Organization\MyOrganizationController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationInvitationController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationSettingController;
+use App\Http\Controllers\Api\V1\Organization\SupportAccessController;
 use App\Http\Controllers\Api\V1\Organization\TeamController;
+use App\Http\Controllers\Api\V1\Research\AnalysisController;
+use App\Http\Controllers\Api\V1\Research\ImportController;
+use App\Http\Controllers\Api\V1\Research\ProjectMemberController;
+use App\Http\Controllers\Api\V1\Research\RecordController;
+use App\Http\Controllers\Api\V1\Research\WorkflowController;
+use App\Http\Controllers\Api\V1\Research\WorkspaceController;
 use App\Http\Controllers\Api\V1\StandardController;
+use App\Support\Research\ResearchModules;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -33,7 +41,9 @@ use Illuminate\Support\Facades\Route;
 |   verified       email verified       (otherwise 403)
 |   can:x.y        permission           (otherwise 403), see App\Support\Access\PermissionCatalogue
 |   can:x,user     policy on that user  (otherwise 403), see App\Policies\UserPolicy
-|   {organization}  must be one the user belongs to (otherwise 404), see OrganizationAccess::bind()
+|   tenant         works in the organization of the header X-Organization-Id (otherwise 400, 403 or
+|                  404 with a `code`), see ResolveOrganization. Every route that reads or changes
+|                  data of an organization needs it; a test asks for a decision on every new route.
 |   throttle:...   rate limiters defined in AppServiceProvider (429)
 |
 */
@@ -90,6 +100,12 @@ Route::prefix('auth')->name('auth.')->group(function () {
         Route::delete('email', [AccountController::class, 'cancelEmailChange'])->name('email.cancel');
 
         Route::get('access', [AccountController::class, 'access'])->name('access');
+        Route::get('preferences', [AccountController::class, 'preferences'])->name('preferences.show');
+        Route::put('preferences', [AccountController::class, 'updatePreferences'])->name('preferences.update');
+        Route::get('notification-preferences', [WorkspaceController::class, 'notificationPreferences'])
+            ->middleware('can:notifications.update_preferences')->name('notification-preferences.show');
+        Route::put('notification-preferences', [WorkspaceController::class, 'updateNotificationPreferences'])
+            ->middleware('can:notifications.update_preferences')->name('notification-preferences.update');
         Route::get('login-history', [AccountController::class, 'loginHistory'])->name('login-history');
         Route::get('devices', [AccountController::class, 'devices'])->name('devices.index');
         Route::delete('devices', [AccountController::class, 'endOtherDevices'])->name('devices.destroy-others');
@@ -176,33 +192,40 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
 // Organizations -------------------------------------------------------------
 // {organization} answers 404 to everybody without access; records below it are looked
 // up inside it. can:x,organization asks App\Policies\OrganizationPolicy.
+// Without `tenant`: the logo (the switcher shows those of all own organizations) and what
+// a platform administrator does from the list, without a look inside.
 Route::get('organizations/{organization}/logo', [OrganizationController::class, 'logo'])
     ->withoutMiddleware('throttle:api')
-    ->middleware(['auth:sanctum', 'throttle:photos', 'active', 'verified', 'can:view,organization'])
+    ->middleware(['auth:sanctum', 'throttle:photos', 'active', 'verified', 'can:viewLogo,organization'])
     ->whereNumber('organization')->name('organizations.logo');
 
 Route::middleware(['auth:sanctum', 'active', 'verified'])->prefix('organizations')->name('organizations.')->group(function () {
     Route::controller(OrganizationController::class)->group(function () {
         Route::get('/', 'index')->middleware('can:organizations.view')->name('index');
         Route::post('/', 'store')->middleware('can:organizations.create')->name('store');
-    });
 
-    Route::prefix('{organization}')->whereNumber(['organization', 'member', 'invitation', 'department', 'team'])->scopeBindings()->group(function () {
+        Route::prefix('{organization}')->whereNumber('organization')->group(function () {
+            Route::post('suspend', 'suspend')->middleware('can:suspend,organization')->name('suspend');
+            Route::post('archive', 'archive')->middleware(['can:archive,organization', 'throttle:sensitive'])->name('archive'); // also its Owner
+            Route::post('restore', 'restore')->middleware('can:restore,organization')->name('restore');
+            Route::post('owner', 'assignOwner')->middleware(['can:assignOwner,organization', 'throttle:invitations'])->name('owner');
+        });
+    });
+    Route::post('{organization}/support-access', [SupportAccessController::class, 'store'])->whereNumber('organization')
+        ->middleware(['can:visit,organization', 'throttle:sensitive'])->name('support-access.store');
+
+    Route::prefix('{organization}')->middleware('tenant')->whereNumber(['organization', 'member', 'invitation', 'department', 'team'])->scopeBindings()->group(function () {
         Route::controller(OrganizationController::class)->group(function () {
             Route::get('/', 'show')->middleware('can:view,organization')->name('show');
             Route::put('/', 'update')->middleware('can:update,organization')->name('update');
             Route::get('overview', 'overview')->middleware('can:view,organization')->name('overview');
             Route::get('roles', 'roles')->middleware('can:view,organization')->name('roles');
+            Route::get('usage', 'usage')->middleware('can:viewSettings,organization')->name('usage');
             Route::get('activity', 'activity')->middleware('can:supervise,organization')->name('activity');
             Route::post('logo', 'uploadLogo')->middleware('can:update,organization')->name('logo.update');
             Route::delete('logo', 'deleteLogo')->middleware('can:update,organization')->name('logo.destroy');
             Route::post('leave', 'leave')->middleware('can:leave,organization')->name('leave');
-            Route::post('archive', 'archive')->middleware(['can:archive,organization', 'throttle:sensitive'])->name('archive');
             Route::post('transfer-ownership', 'transferOwnership')->middleware(['can:transfer,organization', 'throttle:sensitive'])->name('transfer');
-            // Platform administrators only
-            Route::post('suspend', 'suspend')->middleware('can:suspend,organization')->name('suspend');
-            Route::post('restore', 'restore')->middleware('can:restore,organization')->name('restore');
-            Route::post('owner', 'assignOwner')->middleware(['can:assignOwner,organization', 'throttle:invitations'])->name('owner');
         });
 
         Route::controller(OrganizationSettingController::class)->prefix('settings')->name('settings.')->group(function () {
@@ -255,19 +278,81 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->prefix('organizations
     });
 });
 
-// Research modules -----------------------------------------------------------
-// Already protected (guests 401, unverified 403); implemented in later steps.
-Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
-    Route::any('{module}/{path?}', ModuleNotAvailableController::class)
-        ->where('module', 'projects|sampling-sites|samples|laboratories|measurements|analysis|reports')
-        ->where('path', '.*')
-        ->name('modules.pending');
+Route::delete('support-access', [SupportAccessController::class, 'destroy'])
+    ->middleware(['auth:sanctum', 'active', 'verified', 'can:organizations.view'])->name('support-access.destroy');
+
+// Files ---------------------------------------------------------------------
+Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->controller(AttachmentController::class)->prefix('attachments')->name('attachments.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::post('/', 'store')->name('store');
+    Route::get('{attachment}/link', 'link')->whereNumber('attachment')->name('link');
+    Route::delete('{attachment}', 'destroy')->whereNumber('attachment')->name('destroy');
+});
+Route::get('files/{organizationId}/{userId}/{attachmentId}', [AttachmentController::class, 'download'])
+    ->middleware('signed:relative')->whereNumber(['organizationId', 'userId', 'attachmentId'])->name('attachments.download');
+
+// Research ------------------------------------------------------------------
+// Records are looked up among those the person can see, so all others answer 404.
+// Permissions: RecordPolicy, LaboratoryPolicy and Workflow, not the route.
+Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber(['id', 'userId'])->group(function () {
+    foreach (ResearchModules::NAMES as $module) {
+        Route::controller(RecordController::class)->prefix($module)->name("{$module}.")->group(function () use ($module) {
+            Route::get('/', 'index')->defaults('module', $module)->name('index');
+            Route::get('export', 'export')->defaults('module', $module)->name('export');
+            Route::get('{id}', 'show')->defaults('module', $module)->name('show');
+            Route::put('{id}', 'update')->defaults('module', $module)->name('update');
+            Route::delete('{id}', 'destroy')->defaults('module', $module)->name('destroy');
+            if (! in_array($module, ResearchModules::CREATED_ELSEWHERE, true)) {
+                Route::post('/', 'store')->defaults('module', $module)->name('store');
+            }
+        });
+    }
+
+    Route::controller(ProjectMemberController::class)->prefix('projects/{id}')->name('projects.')->group(function () {
+        Route::get('members', 'index')->name('members.index');
+        Route::post('members', 'store')->name('members.store');
+        Route::delete('members/{userId}', 'destroy')->name('members.destroy');
+        Route::get('candidates', 'candidates')->name('candidates');
+        Route::get('progress', 'progress')->name('progress');
+    });
+
+    Route::post('samples/import', [ImportController::class, 'samples'])->name('samples.import');
+    Route::post('measurements/import', [ImportController::class, 'measurements'])->name('measurements.import');
+
+    Route::controller(WorkflowController::class)->group(function () {
+        Route::post('sample-transfers/{id}/receive', 'receive')->name('sample-transfers.receive');
+        Route::post('measurements/{id}/sign-off', 'signOff')->name('measurements.sign-off');
+        Route::post('measurements/{id}/review', 'reviewMeasurement')->name('measurements.review');
+        Route::post('qaqc-records/{id}/review', 'reviewQuality')->name('qaqc-records.review');
+        Route::post('tasks/{id}/done', 'completeTask')->name('tasks.done');
+        Route::post('reports', 'storeReport')->name('reports.store');
+        Route::post('reports/{id}/refresh', 'refreshReport')->name('reports.refresh');
+        Route::post('reports/{id}/submit', 'submitReport')->name('reports.submit');
+        Route::post('reports/{id}/review', 'reviewReport')->name('reports.review');
+        Route::get('reports/{id}/export', 'exportReport')->name('reports.download');
+        Route::post('datasets', 'storeDataset')->name('datasets.store');
+        Route::post('datasets/{id}/versions', 'storeVersion')->name('datasets.versions.store');
+        Route::get('datasets/{id}/download', 'download')->name('datasets.download');
+    });
+
+    Route::controller(AnalysisController::class)->group(function () {
+        Route::post('analyses', 'store')->name('analyses.store');
+        Route::post('analyses/{id}/run', 'run')->name('analyses.run');
+        Route::post('index-runs', 'indices')->name('index-runs.store');
+        Route::get('compare', 'compare')->name('compare');
+        Route::get('gis', 'map')->name('gis.show');
+        Route::get('gis/export', 'exportMap')->name('gis.export');
+    });
+
+    Route::controller(WorkspaceController::class)->group(function () {
+        Route::get('research/summary', 'summary')->name('research.summary');
+        Route::get('research/overview', 'overview')->name('research.overview');
+        Route::get('reviews', 'reviews')->name('reviews.index');
+        Route::get('anomalies', 'anomalies')->name('anomalies.index');
+        Route::get('notifications', 'notifications')->name('notifications.index');
+        Route::post('notifications/read', 'readNotifications')->name('notifications.read');
+        Route::get('papers', 'papers')->middleware('throttle:papers')->name('papers.index');
+    });
 });
 
-/*
-| Reserved for later steps:
-|
-|   pollution-indices/  Pollution index engine
-|
-| Unknown paths under /api/v1 return a JSON 404 from the exception renderer.
-*/
+// Unknown paths under /api/v1 return a JSON 404 from the exception renderer.

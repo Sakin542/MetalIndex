@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Api\V1\Organization;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\Organization\SupportVisitResource;
 use App\Http\Responses\ApiResponse;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Repositories\OrganizationRepository;
+use App\Support\Organizations\OrganizationAccess;
+use App\Support\Tenancy\AcrossOrganizations;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,6 +24,7 @@ class MyOrganizationController extends Controller
         $user = $request->user();
         $memberships = $this->repository->membershipsOf($user);
         $current = $memberships->firstWhere('organization_id', $user->organization_id) ?? $memberships->first();
+        $visit = $user->hasPermission('organizations.view') ? AcrossOrganizations::supportVisitOf($user) : null;
 
         return ApiResponse::success([
             'current_organization_id' => $current?->organization_id,
@@ -33,6 +37,7 @@ class MyOrganizationController extends Controller
                 'role' => $m->role->value,
                 'role_label' => $m->role->label(),
             ])->all(),
+            'support_visit' => $visit === null ? null : (new SupportVisitResource($visit))->resolve(),
         ], 'Your organizations were retrieved successfully');
     }
 
@@ -41,7 +46,9 @@ class MyOrganizationController extends Controller
     {
         $id = (int) $request->validate(['organization_id' => ['required', 'integer', 'min:1']])['organization_id'];
 
-        if (! $request->user()->memberships()->active()->where('organization_id', $id)->exists()) {
+        $organization = Organization::query()->find($id);
+
+        if ($organization === null || OrganizationAccess::for($request->user(), $organization)->membership === null) {
             throw (new ModelNotFoundException)->setModel(Organization::class, [$id]);
         }
 

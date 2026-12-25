@@ -52,7 +52,7 @@ class UserController extends Controller
             'pending_role_requests' => $user->can('role_requests.review')
                 ? RoleRequest::query()->whereNotNull('open_user_id')->count() : null,
             'open_invitations' => $user->can('users.invite')
-                ? UserInvitation::query()->toPlatform()->withStatus('pending')->count() : null,
+                ? UserInvitation::query()->withStatus('pending')->count() : null,
             'failed_logins_24h' => $user->can('login_history.view')
                 ? LoginHistory::query()->where('successful', false)->where('created_at', '>=', now()->subDay())->count() : null,
         ], 'Summary retrieved successfully');

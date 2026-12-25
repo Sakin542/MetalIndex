@@ -20,7 +20,7 @@ return [
         'version' => 'v1',
 
         // Requests per minute per client (user id once authenticated, IP before that).
-        'rate_limit' => (int) env('API_RATE_LIMIT', 120),
+        'rate_limit' => (int) env('API_RATE_LIMIT', 240),
 
         // Pagination defaults for list endpoints.
         'per_page' => 15,
@@ -52,6 +52,12 @@ return [
     'organizations' => [
         // Invitations one organization may send per hour, resending included.
         'invitations_per_hour' => max(1, (int) env('ORGANIZATION_INVITATIONS_PER_HOUR', 30)),
+
+        // Minutes until a visit of a platform administrator ends by itself.
+        'support_minutes' => min(480, max(5, (int) env('ORGANIZATION_SUPPORT_MINUTES', 60))),
+
+        // Minutes a link to a private file works. It is bound to one person.
+        'file_link_minutes' => min(60, max(1, (int) env('ORGANIZATION_FILE_LINK_MINUTES', 5))),
     ],
 
     'validation' => [

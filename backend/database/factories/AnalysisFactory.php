@@ -7,14 +7,13 @@ use App\Enums\AnalysisType;
 use App\Models\Analysis;
 use App\Models\Project;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Analysis>
+ * @extends TenantFactory<Analysis>
  */
-class AnalysisFactory extends Factory
+class AnalysisFactory extends TenantFactory
 {
     protected $model = Analysis::class;
 

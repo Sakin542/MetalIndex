@@ -5,11 +5,14 @@ use App\Exceptions\ApiExceptionRenderer;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureValidJsonPayload;
 use App\Http\Middleware\ForceJsonResponse;
+use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\SecurityHeaders;
+use Illuminate\Auth\Middleware\EnsureEmailIsVerified;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -36,7 +39,12 @@ return Application::configure(basePath: dirname(__DIR__))
             ],
         );
 
-        $middleware->alias(['active' => EnsureAccountIsActive::class]);
+        $middleware->alias(['active' => EnsureAccountIsActive::class, 'tenant' => ResolveOrganization::class]);
+
+        // Signed in, not blocked, verified, then the organization, and only then the records in the address.
+        foreach ([EnsureAccountIsActive::class, EnsureEmailIsVerified::class, ResolveOrganization::class] as $check) {
+            $middleware->prependToPriorityList(SubstituteBindings::class, $check);
+        }
 
         // Rate limit every API route with the "api" limiter (AppServiceProvider).
         $middleware->throttleApi();

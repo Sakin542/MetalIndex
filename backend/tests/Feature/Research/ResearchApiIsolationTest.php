@@ -1,0 +1,265 @@
+<?php
+
+namespace Tests\Feature\Research;
+
+use App\Models;
+use App\Models\Organization;
+use App\Models\Project;
+use App\Support\Tenancy\TenantFiles;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * Every endpoint of the research modules, called by a person of organization A with the
+ * IDs of organization B and of a project of A that is not theirs.
+ */
+class ResearchApiIsolationTest extends ResearchTestCase
+{
+    /** module => [model, text column] */
+    private const MODULES = [
+        'projects' => [Project::class, 'name'], 'sampling-sites' => [Models\SamplingSite::class, 'site_name'], 'samples' => [Models\Sample::class, 'sample_code'],
+        'sample-transfers' => [Models\SampleTransfer::class, 'to_location'], 'measurements' => [Models\Measurement::class, 'remarks'], 'qaqc-records' => [Models\QAQCRecord::class, 'parameter'],
+        'datasets' => [Models\Dataset::class, 'name'], 'analyses' => [Models\Analysis::class, 'name'], 'index-results' => [Models\IndexResult::class, 'classification'],
+        'reports' => [Models\Report::class, 'title'], 'research-notes' => [Models\ResearchNote::class, 'title'], 'citations' => [Models\Citation::class, 'title'], 'tasks' => [Models\ProjectTask::class, 'title'],
+    ];
+
+    private const LABORATORY = ['laboratories' => [Models\Laboratory::class, 'name'], 'instruments' => [Models\Instrument::class, 'name'], 'analytical-methods' => [Models\AnalyticalMethod::class, 'name']];
+
+    /** Actions on one record, besides GET, PUT and DELETE. */
+    private const ACTIONS = [
+        'projects' => [['GET', '/members'], ['POST', '/members'], ['DELETE', '/members/1'], ['GET', '/candidates'], ['GET', '/progress']],
+        'sample-transfers' => [['POST', '/receive']], 'measurements' => [['POST', '/sign-off'], ['POST', '/review']], 'qaqc-records' => [['POST', '/review']],
+        'datasets' => [['GET', '/download'], ['POST', '/versions']], 'analyses' => [['POST', '/run']],
+        'reports' => [['POST', '/submit'], ['POST', '/review'], ['POST', '/refresh'], ['GET', '/export']], 'tasks' => [['POST', '/done']],
+    ];
+
+    private Organization $b;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->b = Organization::factory()->create();
+        Models\Role::findBySlug('researcher')->permissions()->sync(Models\Permission::query()->where('slug', '!=', 'projects.view_all')->pluck('id'));
+    }
+
+    public static function modules(): array
+    {
+        $names = [...array_keys(self::MODULES), ...array_keys(self::LABORATORY)];
+
+        return array_combine($names, array_map(fn ($name) => [$name], $names));
+    }
+
+    private function record(string $module, Organization $organization, string $text): Model
+    {
+        [$class, $column] = self::MODULES[$module] ?? self::LABORATORY[$module];
+
+        return $this->inOrganization($organization, fn () => $class::factory()->create([$column => $text, ...($module === 'qaqc-records' ? ['sample_id' => Models\Sample::factory()->create()->id] : [])]));
+    }
+
+    #[DataProvider('modules')]
+    public function test_records_of_others_cannot_be_listed_found_opened_changed_or_used(string $module): void
+    {
+        $foreign = $this->record($module, $this->b, 'foreign secret');
+        $others = [$foreign, ...(isset(self::MODULES[$module]) ? [$this->record($module, $this->org, 'hidden secret')] : [])];
+        $this->actAs($this->researcher);
+        $total = $this->ask('GET', "/{$module}")->assertOk()->assertDontSee('secret')->json('meta.total');
+        $this->ask('GET', "/{$module}?search=secret")->assertOk()->assertJsonCount(0, 'data')->assertJsonPath('meta.total', 0);
+        $this->assertSame($module === 'projects' ? 1 : 0, $total);
+        $this->assertStringNotContainsString('secret', $this->ask('GET', "/{$module}/export")->assertOk()->streamedContent());
+        $missing = $this->ask('GET', "/{$module}/999999")->assertNotFound()->json();
+        $before = DB::table($foreign->getTable())->orderBy('id')->get();
+
+        foreach ($others as $record) {
+            foreach ([['GET', ''], ['PUT', ''], ['DELETE', ''], ...(self::ACTIONS[$module] ?? [])] as [$method, $path]) {
+                $answer = $this->ask($method, "/{$module}/{$record->id}{$path}", ['title' => 'x', 'name' => 'x', 'reason' => 'x', 'decision' => 'approved'])->assertNotFound();
+                $this->assertSame($missing, $answer->json(), "{$method} {$path}");
+            }
+            if ($module !== 'projects' && isset(self::MODULES[$module])) {
+                $this->ask('GET', "/{$module}?project_id={$record->projectId()}")->assertJsonCount(0, 'data');
+            }
+        }
+        $this->assertEquals($before, DB::table($foreign->getTable())->orderBy('id')->get());
+        // The same address in the other organization: no membership there.
+        $this->ask('GET', "/{$module}/{$foreign->id}", organization: $this->b->id)->assertNotFound()->assertJsonPath('code', 'organization_not_found');
+    }
+
+    public function test_ids_of_others_in_the_body_are_refused_everywhere(): void
+    {
+        $hidden = Models\Sample::factory()->create();
+        $foreign = Models\Sample::factory()->create(['organization_id' => $this->b->id]);
+        $foreignLab = Models\Laboratory::factory()->create(['organization_id' => $this->b->id]);
+        $foreignMethod = Models\AnalyticalMethod::factory()->create(['organization_id' => $this->b->id]);
+        $sample = $this->sample();
+        $counts = fn () => collect(['sampling_sites', 'samples', 'sample_transfers', 'measurements', 'qaqc_records', 'datasets', 'analyses', 'reports', 'research_notes', 'citations', 'attachments', 'project_tasks', 'instruments', 'projects', 'laboratories', 'analytical_methods'])->mapWithKeys(fn ($t) => [$t => DB::table($t)->count()])->all();
+        $standard = DB::table('standards')->value('id');
+        $metal = DB::table('heavy_metals')->value('id');
+        $before = $counts();
+        $this->actAs($this->researcher);
+
+        foreach ([$hidden, $foreign] as $record) {
+            $project = $record->project_id;
+            $site = ['site_name' => 'x', 'site_type' => 'river', 'latitude' => 1, 'longitude' => 1, 'country' => 'BD', 'sampling_environment' => 'water'];
+            $result = ['heavy_metal_id' => $metal, 'measured_value' => 1, 'unit' => 'mg/L', 'measurement_date' => '2026-01-01', 'laboratory_id' => $foreignLab->id, 'analytical_method_id' => $foreignMethod->id];
+            foreach ([
+                ['/sampling-sites', ['project_id' => $project, ...$site]],
+                ['/samples', ['project_id' => $project, 'sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01']],
+                ['/samples', ['project_id' => $this->project->id, 'sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01']],
+                ['/sample-transfers', ['sample_id' => $record->id, 'to_location' => 'x', 'transfer_date' => '2026-01-01']],
+                ['/measurements', ['sample_id' => $record->id, ...$result]],
+                ['/measurements', ['sample_id' => $sample->id, ...$result]],
+                ['/qaqc-records', ['sample_id' => $record->id, 'laboratory_id' => $foreignLab->id, 'record_type' => 'blank', 'parameter' => 'Pb']],
+                ['/analyses', ['project_id' => $project, 'medium' => 'water', 'analysis_type' => 'correlation', 'name' => 'x']],
+                ['/index-runs', ['project_id' => $project, 'medium' => 'water', 'standard_id' => $standard]],
+                ['/reports', ['project_id' => $project, 'title' => 'x', 'report_type' => 'project_report']],
+                ['/research-notes', ['project_id' => $project, 'title' => 'x', 'content' => 'x']],
+                ['/citations', ['project_id' => $project, 'title' => 'x']],
+                ['/tasks', ['project_id' => $project, 'kind' => 'task', 'title' => 'x']],
+                ['/datasets', ['project_id' => $project, 'name' => 'x', 'source_type' => 'upload', 'file' => UploadedFile::fake()->createWithContent('a.csv', "a,b\n1,2\n")]],
+                ['/instruments', ['laboratory_id' => $foreignLab->id, 'name' => 'x', 'instrument_type' => 'icp_ms']],
+                ['/attachments', ['type' => 'sample', 'id' => $record->id]],
+            ] as [$path, $body]) {
+                $answer = $this->ask('POST', $path, $body);
+                $this->assertContains($answer->status(), [403, 404, 422], $path);
+                // Refused because of the ID, not because something else in the body is wrong.
+                $this->assertSame([], array_diff(array_keys($answer->json('errors') ?? []), ['project_id', 'sampling_site_id', 'sample_id', 'laboratory_id', 'analytical_method_id']), $path);
+            }
+        }
+        $this->assertSame($before, $counts());
+    }
+
+    public function test_new_records_belong_to_the_organization_of_the_header_whatever_the_body_says(): void
+    {
+        Models\Role::findBySlug('project_manager')->permissions()->sync(Models\Permission::query()->pluck('id'));
+        $this->actAs($this->manager);
+        foreach ([
+            'projects' => ['name' => 'Mine', 'description' => 'x', 'start_date' => '2026-01-01'],
+            'laboratories' => ['name' => 'Mine', 'laboratory_code' => 'MINE', 'country' => 'BD'],
+            'analytical-methods' => ['name' => 'Mine', 'method_code' => 'MINE', 'technique' => 'ICP-MS'],
+        ] as $module => $body) {
+            $id = $this->ask('POST', "/{$module}", [...$body, 'organization_id' => $this->b->id])->assertCreated()->json('data.id');
+            $this->assertSame($this->org->id, DB::table(str_replace('-', '_', $module))->where('id', $id)->value('organization_id'), $module);
+        }
+    }
+
+    public function test_calculations_maps_reviews_and_notifications_stay_inside(): void
+    {
+        foreach ([$this->org, $this->b] as $organization) {
+            $this->inOrganization($organization, function () {
+                $this->results(Models\Sample::factory()->create(['sample_type' => 'surface_water']), ['Pb' => 9.0]);
+                Models\Measurement::factory()->create(['measurement_status' => 'completed', 'validation_status' => 'pending', 'remarks' => 'secret']);
+            });
+        }
+        $this->inOrganization($this->b, fn () => $this->researcher->notifications()->create(['id' => fake()->uuid(), 'type' => 'exceedance', 'data' => ['title' => 'secret', 'message' => 'secret']]));
+        $this->results($this->sample(), ['Pb' => 0.02]);
+        $this->actAs($this->researcher);
+
+        $this->assertSame([0.02], array_column($this->ask('GET', '/gis?metal=Pb&medium=water')->json('data.sites'), 'mean'));
+        $this->ask('GET', '/reviews')->assertOk()->assertDontSee('secret');
+        $this->ask('GET', '/notifications')->assertOk()->assertDontSee('secret');
+        $this->ask('GET', '/anomalies')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertEqualsWithDelta(0.02, $this->ask('GET', '/compare?medium=water&group_by=none')->json('data.groups.0.metals.0.max'), 1e-9);
+        $this->ask('GET', '/research/summary')->assertJsonPath('data.measurements', 1);
+        $this->ask('GET', '/research/overview')->assertJsonPath('data.results.approved', 1)->assertJsonPath('data.results.review', 0)->assertJsonPath('data.metals.rows.0.n', 1)->assertJsonCount(1, 'data.projects');
+        $output = $this->ask('POST', '/analyses', ['project_id' => $this->project->id, 'medium' => 'water', 'analysis_type' => 'descriptive_statistics', 'name' => 'x'])->assertCreated()->json('data.output');
+        $this->assertEqualsWithDelta(0.02, $output['groups'][0]['metals'][0]['max'], 1e-9);
+    }
+
+    public function test_files_and_imports_of_others_are_refused(): void
+    {
+        Storage::fake('local');
+        $own = $this->sample(['sample_code' => 'OWN-1']);
+        $file = fn (string $text) => UploadedFile::fake()->createWithContent('data.csv', $text);
+        $samples = "site_code,sample_code,sample_type,collection_date\n%s,NEW-1,soil,2026-02-01\n";
+        $results = "sample_code,metal,value,unit,date,laboratory_code,method_code\n%s,Pb,1,mg/kg,2026-02-05,%s,%s\n";
+        $this->actAs($this->researcher);
+
+        foreach ([$this->org, $this->b] as $organization) {
+            // B, or a project of A that is not theirs.
+            [$sample, $attachment, $laboratory, $method] = $this->inOrganization($organization, function () {
+                $sample = Models\Sample::factory()->create();
+                $path = TenantFiles::store(UploadedFile::fake()->createWithContent('secret.csv', 'secret'), 'attachments');
+
+                return [$sample->load('samplingSite'), Models\Attachment::factory()->create(['project_id' => $sample->project_id, 'attachable_type' => 'sample', 'attachable_id' => $sample->id, 'file_path' => $path]),
+                    Models\Laboratory::factory()->create(), Models\AnalyticalMethod::factory()->create()];
+            });
+            $counts = fn () => [DB::table('samples')->count(), DB::table('measurements')->count(), DB::table('attachments')->count()];
+            $before = $counts();
+
+            $this->ask('GET', "/attachments?type=sample&id={$sample->id}")->assertNotFound();
+            $this->ask('GET', "/attachments/{$attachment->id}/link")->assertNotFound();
+            $this->ask('DELETE', "/attachments/{$attachment->id}")->assertNotFound();
+            Storage::disk('local')->assertExists($attachment->file_path);
+
+            $import = fn (string $path, int $project, string $text) => $this->post(self::API.$path, ['project_id' => $project, 'file' => $file($text)], ['X-Organization-Id' => $this->org->id, 'Accept' => 'application/json']);
+            foreach ([['/samples/import', sprintf($samples, $sample->samplingSite->site_code)], ['/measurements/import', sprintf($results, $sample->sample_code, $laboratory->laboratory_code, $method->method_code)]] as [$path, $text]) {
+                $import($path, $sample->project_id, $text)->assertNotFound();
+                $import($path, 999999, $text)->assertNotFound();
+                // Codes of others in a file for the own project.
+                $import($path, $this->project->id, $text)->assertUnprocessable();
+            }
+            if ($organization->is($this->b)) {
+                $import('/measurements/import', $this->project->id, sprintf($results, $own->sample_code, $laboratory->laboratory_code, $method->method_code))
+                    ->assertUnprocessable()->assertJsonPath('errors.file.0', "Row 2: There is no laboratory \"{$laboratory->laboratory_code}\".");
+            }
+            $this->assertSame($before, $counts());
+        }
+    }
+
+    /** A new endpoint fails here until a test proves that it stays inside the organization. */
+    public function test_every_research_endpoint_is_proven(): void
+    {
+        $proven = [
+            // test_calculations_maps_reviews_and_notifications_stay_inside
+            'GET gis', 'GET reviews', 'GET notifications', 'GET anomalies', 'GET compare', 'GET research/summary', 'GET research/overview',
+            // test_ids_of_others_in_the_body_are_refused_everywhere
+            'POST index-runs', 'POST attachments',
+            // test_files_and_imports_of_others_are_refused
+            'GET attachments', 'GET attachments/{}/link', 'DELETE attachments/{}', 'POST samples/import', 'POST measurements/import',
+            // test_exports_and_marking_as_read_stay_inside
+            'GET gis/export', 'POST notifications/read',
+            // Reads nothing of any organization: test_paper_search_sends_only_the_words_and_mutes_work
+            'GET papers',
+        ];
+        foreach (array_keys(self::modules()) as $module) {
+            array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");
+            foreach (self::ACTIONS[$module] ?? [] as [$method, $path]) {
+                $proven[] = "{$method} {$module}/{}".preg_replace('/\d+/', '{}', $path);
+            }
+        }
+        $routes = collect(app('router')->getRoutes())
+            ->filter(fn ($route) => in_array('tenant', $route->gatherMiddleware(), true) && ! str_starts_with($route->uri(), 'api/v1/organizations/'))
+            ->map(fn ($route) => $route->methods()[0].' '.preg_replace('/\{\w+\}/', '{}', substr($route->uri(), strlen('api/v1/'))));
+
+        $this->assertGreaterThan(100, $routes->count());
+        $this->assertSame([], $routes->diff($proven)->values()->all());
+    }
+
+    public function test_exports_and_marking_as_read_stay_inside(): void
+    {
+        $note = fn () => $this->researcher->notifications()->create(['id' => fake()->uuid(), 'type' => 'exceedance', 'data' => ['title' => 'x', 'message' => 'x']])->id;
+        $theirs = $this->inOrganization($this->b, function () use ($note) {
+            $sample = Models\Sample::factory()->create(['sample_type' => 'surface_water']);
+            $sample->samplingSite->update(['site_name' => 'secret']);
+            $this->results($sample, ['Pb' => 9.0]);
+
+            return $note();
+        });
+        $ours = $note();
+        $this->results($this->sample(), ['Pb' => 0.02]);
+        $this->actAs($this->researcher);
+
+        $export = $this->ask('GET', '/gis/export?metal=Pb&medium=water')->assertOk();
+        $content = $export->baseResponse instanceof StreamedResponse ? $export->streamedContent() : $export->getContent();
+        $this->assertStringContainsString('0.02', $content);
+        $this->assertStringNotContainsString('secret', $content);
+
+        $this->ask('POST', '/notifications/read', ['id' => $theirs]);
+        $this->ask('POST', '/notifications/read');
+        $this->assertNotNull(DB::table('notifications')->where('id', $ours)->value('read_at'));
+        $this->assertNull(DB::table('notifications')->where('id', $theirs)->value('read_at'));
+    }
+}

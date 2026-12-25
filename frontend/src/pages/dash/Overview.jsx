@@ -1,10 +1,11 @@
 import { Link, useOutletContext } from 'react-router-dom'
-import { Activity, ArrowRight, CheckCircle2, History, KeyRound, LogIn, MailPlus, ShieldCheck, UserCheck, Users, XCircle } from 'lucide-react'
+import { Activity, ArrowRight, CheckCircle2, ChevronDown, History, KeyRound, LogIn, MailPlus, ShieldCheck, UserCheck, Users, XCircle } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { can, formatDate, LOGIN_FAILURE, REQUEST_STATUS, ROLES, USER_STATUS } from '../../lib/access.js'
-import { Empty, StatRow } from '../../components/dashboard/ui.jsx'
+import { Empty, PANEL, StatRow } from '../../components/dashboard/ui.jsx'
+import Spectrum from '../../components/dashboard/Spectrum.jsx'
 import { Loadable, Section, StatusBadge, Timeline } from '../../components/access/ui.jsx'
-import heroArt from '../../assets/dashboard/d-hero.jpg'
+import ResearchOverview from '../../components/research/Overview.jsx'
 
 const LINK = 'inline-flex items-center gap-1 text-[12.5px] font-semibold text-[#0b7a86] hover:text-leaf-700 hover:underline'
 
@@ -18,12 +19,11 @@ function More({ to, children }) {
 
 function Welcome({ user }) {
   return (
-    <section className="relative overflow-hidden rounded-xl border border-ink/12 bg-[#fbf8ec]">
-      <img src={heroArt} alt="" className="absolute bottom-0 right-0 hidden h-full w-auto mask-[linear-gradient(to_right,transparent,#000_18%)] md:block" />
-      <div className="relative px-5 py-6 sm:px-7 sm:py-8 md:max-w-[64%]">
-        <h1 className="font-display text-[26px] font-semibold leading-tight text-ink sm:text-[32px]">Welcome back, {user.name.split(/\s+/)[0]}</h1>
-        <p className="mt-1.5 text-[14px] text-ink/75 sm:text-[15px]">{user.roleKey === 'admin' ? 'Manage who can use MetalIndex and what they may do.' : `You are signed in as ${user.role ?? 'a user without a role'}.`}</p>
-      </div>
+    <section className="relative isolate overflow-hidden rounded-xl bg-[#023749] px-5 py-6 text-white sm:px-7">
+      <Spectrum className="max-xl:bottom-0 xl:left-[30rem]" />
+      <p className="text-[13px] text-white/80">{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+      <h1 className="mt-0.5 font-display text-[26px] font-semibold leading-tight sm:text-[32px]">Welcome back, {user.name.split(/\s+/)[0]}</h1>
+      <p className="mt-1 text-[14px] text-white/80">{user.roleKey === 'admin' ? 'Manage people, organizations and research data.' : `You are signed in as ${user.role ?? 'a user without a role'}.`}</p>
     </section>
   )
 }
@@ -38,7 +38,7 @@ function CountList({ rows, total, param }) {
               <span>{label}</span> <strong className="tabular-nums">{count}</strong>
             </span>
             <span className="mt-1 block h-2 overflow-hidden rounded-full bg-ink/8" aria-hidden="true">
-              <span className="block h-full rounded-full bg-leaf-600" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
+              <span className="grow-x block h-full rounded-full bg-leaf-600" style={{ width: `${total ? (count / total) * 100 : 0}%` }} />
             </span>
           </Link>
         </li>
@@ -95,23 +95,31 @@ function AreaList({ title, groups }) {
   )
 }
 
+/** Long, and read once: closed until asked for. */
 function MyAccess() {
   const request = useApi('/auth/access')
   return (
-    <Section icon={ShieldCheck} title="What your role includes">
-      <Loadable request={request}>
-        {({ groups }) => {
-          if (groups.length === 0) return <Empty icon={ShieldCheck} title="No permissions yet">Ask an administrator for access.</Empty>
-          const only = (ready) => groups.map((g) => ({ ...g, permissions: g.permissions.filter((p) => p.is_available === ready) })).filter((g) => g.permissions.length)
-          return (
-            <>
-              <AreaList title="Available now" groups={only(true)} />
-              <AreaList title="Coming later" groups={only(false)} />
-            </>
-          )
-        }}
-      </Loadable>
-    </Section>
+    <details className={`${PANEL} group overflow-hidden`}>
+      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2.5 px-4 py-2.5 transition-colors hover:bg-mint sm:px-5 [&::-webkit-details-marker]:hidden">
+        <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-ink/60" aria-hidden="true" />
+        <h2 className="flex-1 font-display text-[16px] font-semibold text-ink">What your role includes</h2>
+        <ChevronDown className="h-4.5 w-4.5 shrink-0 text-ink/60 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="border-t border-ink/10">
+        <Loadable request={request}>
+          {({ groups }) => {
+            if (groups.length === 0) return <Empty icon={ShieldCheck} title="No permissions yet">Ask an administrator for access.</Empty>
+            const only = (ready) => groups.map((g) => ({ ...g, permissions: g.permissions.filter((p) => p.is_available === ready) })).filter((g) => g.permissions.length)
+            return (
+              <>
+                <AreaList title="Available now" groups={only(true)} />
+                <AreaList title="Coming later" groups={only(false)} />
+              </>
+            )
+          }}
+        </Loadable>
+      </div>
+    </details>
   )
 }
 
@@ -141,13 +149,13 @@ function MyRole({ user }) {
   const latest = request.data?.requests[0]
   const canAsk = request.data?.requestable_roles.length > 0
   return (
-    <Section icon={KeyRound} title="Your role" action={<More to="/dashboard/profile#role">Details</More>}>
+    <Section icon={KeyRound} title="Your role" action={<More to={can(user, 'role_requests.create') ? '/dashboard/request-role' : '/dashboard/profile#role'}>Details</More>}>
       <div className="flex flex-1 flex-col justify-center gap-1.5 px-4 py-5 text-[13.5px] text-ink/75 sm:px-5">
         <p className="font-display text-[28px] font-semibold leading-tight text-ink">{user.role}</p>
         <p>
           {request.error?.message}
           {latest && <>Request for {latest.requested_role_label}: <StatusBadge map={REQUEST_STATUS} value={latest.status} /></>}
-          {request.data && !latest && (canAsk ? 'Need to do more? You can request a higher role in your profile.' : 'An administrator can change your role.')}
+          {request.data && !latest && (canAsk ? 'Need to do more? You can request a higher role.' : 'An administrator can change your role.')}
         </p>
       </div>
     </Section>
@@ -168,10 +176,11 @@ export default function Overview() {
   ].filter(Boolean)
 
   return (
-    <div className="space-y-5 p-4 sm:p-6">
+    <div className="dash-boxes space-y-5 p-4 sm:p-6">
       <Welcome user={user} />
       {manages && !summary.error && <StatRow items={stats} />}
       {manages && <UserOverview user={user} request={summary} />}
+      <ResearchOverview />
       {user.roleKey === 'admin' ? (
         <MySignIns />
       ) : (

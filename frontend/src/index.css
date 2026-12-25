@@ -314,6 +314,21 @@ body {
 .spectrum-metal { fill: #8fd05f; opacity: 0.75; animation: spectrum-glow 10s linear infinite; }
 .spectrum-scan { opacity: 0; animation: spectrum-scan 10s linear infinite; }
 
+/* Dashboard: a page fades in; the boxes of the overview follow one after another; bars and rings grow. */
+@keyframes dash-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes grow-y { from { transform: scaleY(0); } }
+@keyframes grow-x { from { transform: scaleX(0); } }
+@keyframes draw-arc { from { stroke-dasharray: 0 100; } }
+.dash-page > * { animation: dash-in 0.28s ease-out backwards; }
+.dash-boxes > * { animation: dash-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.dash-boxes > :nth-child(2) { animation-delay: 70ms; }
+.dash-boxes > :nth-child(3) { animation-delay: 140ms; }
+.dash-boxes > :nth-child(4) { animation-delay: 210ms; }
+.dash-boxes > :nth-child(n + 5) { animation-delay: 280ms; }
+.grow-y { transform-origin: bottom; animation: grow-y 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.grow-x { transform-origin: left; animation: grow-x 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.draw-arc { animation: draw-arc 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal, .animate-fade-up, .animate-pop { opacity: 1; transform: none; }

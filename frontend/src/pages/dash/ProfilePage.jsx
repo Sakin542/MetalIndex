@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { useOutletContext } from 'react-router-dom'
-import { Camera, KeyRound, Loader2, Mail, Trash2, UserRound } from 'lucide-react'
+import { Camera, Loader2, Mail, SlidersHorizontal, Trash2, UserRound } from 'lucide-react'
 import { cancelEmailChange, changeEmail, removePhoto, updateProfile, uploadPhoto } from '../../auth.js'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
-import { formatDate, REQUEST_STATUS } from '../../lib/access.js'
 import { Badge, BTN, BTN_GHOST, Field, INPUT, PageHeader } from '../../components/dashboard/ui.jsx'
-import { Avatar, Loadable, Notice, PasswordField, Section, StatusBadge } from '../../components/access/ui.jsx'
+import { Avatar, Loadable, Notice, PasswordField, Section } from '../../components/access/ui.jsx'
+import RoleCard from '../../components/access/RoleCard.jsx'
+import { Options, useForm } from '../../components/organization/parts.jsx'
+import { DATE_FORMATS, LANGUAGES, NUMBER_FORMATS, SOIL_UNITS, TIMEZONES, WATER_UNITS } from '../../lib/organizations.js'
 import ProfileForm from '../../components/access/ProfileForm.jsx'
 
 const IDLE = { ok: false, message: '' }
@@ -113,73 +115,38 @@ function EmailCard({ user }) {
   )
 }
 
-function RoleCard({ user }) {
-  const request = useApi('/auth/role-requests')
-  const [role, setRole] = useState('')
-  const [reason, setReason] = useState('')
-  const [errors, setErrors] = useState({})
-  const [result, setResult] = useState(IDLE)
-  const [busy, setBusy] = useState(false)
+const DISPLAY = [
+  ['timezone', 'Time zone', TIMEZONES], ['language', 'Language', LANGUAGES, 'The pages stay in English until the translation is ready.'], ['date_format', 'Date format', DATE_FORMATS], ['number_format', 'Number format', NUMBER_FORMATS],
+  ['water_unit', 'Unit for water', WATER_UNITS], ['soil_sediment_unit', 'Unit for soil and sediment', SOIL_UNITS],
+]
 
-  const submit = async (e) => {
-    e.preventDefault()
-    setBusy(true)
-    setErrors({})
-    setResult(IDLE)
-    try {
-      const { data } = await api.post('/auth/role-requests', { role, reason })
-      setResult({ ok: true, message: data.message })
-      setReason('')
-      request.reload()
-    } catch (err) {
-      const { message, errors: fields } = apiError(err)
-      setErrors(fields)
-      if (!Object.keys(fields).length) setResult({ ok: false, message })
-    } finally {
-      setBusy(false)
-    }
-  }
-
+function DisplayForm({ preferences, onSaved }) {
+  const [saved, setSaved] = useState('')
+  const form = useForm(Object.fromEntries(DISPLAY.map(([key]) => [key, preferences[key] ?? ''])), (values) => {
+    setSaved('')
+    return api.put('/auth/preferences', Object.fromEntries(Object.entries(values).map(([key, value]) => [key, value || null])))
+  }, ({ message }) => { setSaved(message); onSaved() })
   return (
-    <Section icon={KeyRound} title="Role">
-      <div id="role" className="space-y-3.5 p-5 pt-3 text-[13px] text-ink">
-        <p>Your role is <strong>{user.role ?? 'not set'}</strong>. Only an administrator can change it.</p>
-        <Notice ok={result.ok}>{result.message}</Notice>
-        <Loadable request={request}>
-          {({ requests, requestable_roles: roles }) => {
-            const waiting = requests.some((r) => r.status === 'pending')
-            return (
-              <>
-                {roles.length > 0 && !waiting && (
-                  <form onSubmit={submit} noValidate className="space-y-3.5">
-                    <Field label="Request a higher role" error={errors.role} hint={roles.find((r) => r.value === role)?.description}>
-                      <select value={role} onChange={(e) => setRole(e.target.value)} className={INPUT}>
-                        <option value="">Choose a role</option>
-                        {roles.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
-                      </select>
-                    </Field>
-                    <Field label="Why do you need it?" error={errors.reason} hint="At least 10 characters. Administrators read this.">
-                      <textarea rows={3} maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} className={INPUT} />
-                    </Field>
-                    <button type="submit" className={BTN} disabled={busy || !role || reason.trim().length < 10 || !user.emailVerified}>Send request</button>
-                    {!user.emailVerified && <p className="text-[12px] text-ink/60">Verify your email address first.</p>}
-                  </form>
-                )}
-                {requests.length > 0 && (
-                  <ul className="mt-3 divide-y divide-ink/6 border-t border-ink/6">
-                    {requests.map((r) => (
-                      <li key={r.id} className="py-2.5">
-                        <StatusBadge map={REQUEST_STATUS} value={r.status} /> {r.requested_role_label} <span className="text-ink/55">· {formatDate(r.created_at, false)}</span>
-                        {r.review_note && <span className="mt-1 block text-ink/70">Answer: {r.review_note}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </>
-            )
-          }}
-        </Loadable>
+    <form aria-label="Display" noValidate onSubmit={form.submit} className="space-y-3.5 p-5 pt-3">
+      <div className="grid gap-3.5 sm:grid-cols-2">
+        {DISPLAY.map(([key, label, list, hint]) => (
+          <Field key={key} label={label} error={form.errors[key]} hint={hint}><select {...form.bind(key)}><option value="">As the organization</option><Options list={list} /></select></Field>
+        ))}
       </div>
+      <Notice>{form.failure}</Notice>
+      <Notice ok>{saved}</Notice>
+      <button type="submit" className={BTN} disabled={form.busy}>Save</button>
+    </form>
+  )
+}
+
+/** How dates, numbers and units are shown to this person, in every organization. */
+function DisplayCard() {
+  const request = useApi('/auth/preferences')
+  const { workspace } = useOutletContext()
+  return (
+    <Section icon={SlidersHorizontal} title="Display" className="xl:col-span-2">
+      <Loadable request={request}>{(preferences) => <DisplayForm preferences={preferences} onSaved={workspace.reload} />}</Loadable>
     </Section>
   )
 }
@@ -196,6 +163,7 @@ export default function ProfilePage() {
           <div className="p-5 pt-3"><ProfileForm profile={user} onSave={updateProfile} /></div>
         </Section>
         <RoleCard user={user} />
+        {user.emailVerified && <DisplayCard />}
       </div>
     </div>
   )

@@ -7,14 +7,13 @@ use App\Enums\ReportType;
 use App\Models\Project;
 use App\Models\Report;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Report>
+ * @extends TenantFactory<Report>
  */
-class ReportFactory extends Factory
+class ReportFactory extends TenantFactory
 {
     protected $model = Report::class;
 

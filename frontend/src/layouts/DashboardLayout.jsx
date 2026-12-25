@@ -1,60 +1,21 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import {
-  Home,
-  Building2,
-  Landmark,
-  Users,
-  MailPlus,
-  KeyRound,
-  ShieldCheck,
-  Activity,
-  UserRound,
-  Lock,
-  ChevronDown,
-  LogOut,
-  Globe,
-  Menu,
-  X,
-  Loader2,
-  MailWarning,
-} from 'lucide-react'
+import { ChevronDown, Eye, Globe, Loader2, LogOut, MailWarning, Menu, UserRound, X } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
 import { logout, refreshAccess, resendVerification, useAuth } from '../auth.js'
-import { apiError } from '../lib/api.js'
+import { api, apiError, onOrganizationProblem } from '../lib/api.js'
 import { can } from '../lib/access.js'
+import { chooseOrganization, clearWorkspace, rememberedOrganization, useCurrentOrganization } from '../lib/workspace.js'
+import { orgDate } from '../lib/organizations.js'
 import { Avatar } from '../components/access/ui.jsx'
 import OrganizationSwitcher from '../components/organization/OrganizationSwitcher.jsx'
 import { useApi } from '../hooks/useApi.js'
+import { NAV } from './nav.js'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
 
-// Section -> [label, icon, path, permissions (any of them)]. Features of later
-// steps add their link when they are built.
-const NAV = [
-  [null, [['Dashboard', Home, ''], ['My Organization', Building2, 'organization']]],
-  [
-    'Administration',
-    [
-      ['Users', Users, 'users', ['users.view']],
-      ['Organizations', Landmark, 'organizations', ['organizations.view']],
-      ['Invitations', MailPlus, 'invitations', ['users.invite']],
-      ['Role Requests', KeyRound, 'role-requests', ['role_requests.review']],
-      ['Roles & Permissions', ShieldCheck, 'roles', ['roles.view']],
-      ['Activity Log', Activity, 'activity', ['activity_logs.view', 'login_history.view']],
-    ],
-  ],
-  [
-    'My account',
-    [
-      ['My Profile', UserRound, 'profile'],
-      ['Security', Lock, 'security'],
-    ],
-  ],
-]
-
-function Sidebar({ user, onNavigate }) {
+function Sidebar({ user, unread, onNavigate }) {
   // Administration needs a verified email address, like in the API.
-  const visible = ([, , , permissions = []]) => can(user, ...permissions) && (permissions.length === 0 || user.emailVerified)
+  const visible = ([, , path, permissions = []]) => !(path === 'request-role' && user.roleKey === 'admin') && can(user, ...permissions) && (permissions.length === 0 || user.emailVerified)
   const sections = NAV.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length)
 
   return (
@@ -66,7 +27,7 @@ function Sidebar({ user, onNavigate }) {
         {sections.map(([title, items]) => (
           <div key={title ?? 'main'} className="mb-4">
             {title && <h2 className="px-3.5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/60">{title}</h2>}
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {items.map(([label, Icon, path]) => (
                 <li key={label}>
                   <NavLink
@@ -74,13 +35,16 @@ function Sidebar({ user, onNavigate }) {
                     end={!path}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14.5px] font-medium transition ${
+                      `group flex w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left text-[14px] font-medium transition ${
                         isActive ? 'bg-leaf-600 text-white' : 'text-white/85 hover:bg-white/8 hover:text-white'
                       }`
                     }
                   >
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    {label}
+                    <Icon className="h-4.5 w-4.5 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
+                    <span className="min-w-0 flex-1">{label}</span>
+                    {path === 'notifications' && unread > 0 && (
+                      <span className="rounded-full bg-[#f2702f] px-1.5 text-[11.5px] font-semibold tabular-nums text-[#0a2c39]">{unread > 99 ? '99+' : unread}<span className="sr-only"> unread</span></span>
+                    )}
                   </NavLink>
                 </li>
               ))}
@@ -188,13 +152,96 @@ function VerifyEmailBanner({ email }) {
   )
 }
 
+/** A platform administrator is inside an organization they do not belong to. */
+function VisitBanner({ visit, onEnd }) {
+  const [state, setState] = useState({ busy: false, message: '' })
+  const end = async () => {
+    setState({ busy: true, message: '' })
+    try {
+      await api.delete('/support-access')
+      onEnd()
+    } catch (err) {
+      setState({ busy: false, message: apiError(err).message })
+    }
+  }
+  return (
+    <div role="status" className="relative z-30 flex flex-wrap items-center gap-x-3 gap-y-1.5 bg-[#8a3a0c] px-4 py-2.5 text-[13px] text-white sm:px-6 lg:ml-58 print:hidden">
+      <Eye className="h-4.5 w-4.5 shrink-0" aria-hidden="true" />
+      <span className="min-w-0 flex-1 basis-60 wrap-anywhere">
+        You are visiting <strong>{visit.organization.name}</strong> as a MetalIndex administrator, read-only, until {orgDate(visit.expires_at, { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }, true)}. Reason: {visit.reason}
+        {state.message && <span className="ml-1 font-semibold">{state.message}</span>}
+      </span>
+      <button type="button" onClick={end} disabled={state.busy} className="rounded-lg bg-white px-3.5 py-1 text-[12.5px] font-semibold text-[#8a3a0c] hover:bg-white/90 disabled:opacity-60">End visit</button>
+    </div>
+  )
+}
+
+/**
+ * Which organization this tab works in: the one in the address, else the one of this tab, else the one last
+ * worked in. lost: the tab had one that this person cannot use any more.
+ */
+function useWorkspace(user, organizations, pathname) {
+  const chosen = useCurrentOrganization()
+  const { data: mine, reload } = organizations
+  const visit = mine?.support_visit ?? null
+  const rows = mine ? [...mine.organizations, ...(visit ? [{ ...visit.organization, visit: true }] : [])] : []
+  const find = (id) => rows.find((o) => o.id === id)
+  const inAddress = Number(/^\/dashboard\/organizations\/(\d+)/.exec(pathname)?.[1])
+  const kept = user ? (chosen ?? rememberedOrganization(user.id)) : null
+  const wasVisit = useRef(false)
+
+  const current = find(inAddress) ?? (kept ? find(kept) : (find(mine?.current_organization_id) ?? rows[0])) ?? null
+  const lost = mine && !current && kept ? { id: kept, visit: wasVisit.current } : null
+  const id = current?.id ?? null
+
+  useLayoutEffect(() => {
+    if (id && user) chooseOrganization(user.id, id)
+    if (id) wasVisit.current = !!current.visit
+  }, [id, user?.id, current?.visit]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The API refused the organization: ask again which ones there are.
+  useEffect(() => onOrganizationProblem(reload), [reload])
+  const expires = visit?.expires_at
+  useEffect(() => {
+    if (!expires) return undefined
+    const timer = setTimeout(reload, Math.max(0, new Date(expires) - Date.now()) + 1000)
+    return () => clearTimeout(timer)
+  }, [expires, reload])
+
+  // Remember a membership for the next visit.
+  const saved = useRef(null)
+  const loaded = !!mine
+  useEffect(() => {
+    if (!loaded || !id || current.visit || (saved.current ?? mine.current_organization_id) === id) return
+    saved.current = id
+    api.put('/auth/organizations/current', { organization_id: id }).catch(() => {})
+  }, [loaded, id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Pages may ask for data only after every request carries the right organization.
+  const ready = id !== null && chosen === id && current.status !== 'suspended'
+  return { rows, visit, current, lost, ready }
+}
+
 export default function DashboardLayout() {
   const { status, user, ended } = useAuth()
   const [drawer, setDrawer] = useState(false)
   const { pathname } = useLocation()
   // The API needs a verified email address for organizations.
   const organizations = useApi(user?.emailVerified ? '/auth/organizations' : null)
-  const mine = organizations.data
+  const { rows, visit, current, lost, ready } = useWorkspace(user, organizations, pathname)
+  const workspace = useApi(ready ? `/organizations/${current.id}` : null, {}, current?.id)
+  const summary = useApi(ready ? '/research/summary' : null, {}, current?.id)
+  const navigate = useNavigate()
+
+  // A new key builds the page again for another organization: no rows, forms or filters stay.
+  const shown = useRef({ id: null, key: 0 })
+  if (current && shown.current.id !== current.id) shown.current = { id: current.id, key: shown.current.key + (shown.current.id === null ? 0 : 1) }
+
+  const endVisit = () => {
+    organizations.mutate((data) => ({ ...data, support_visit: null }))
+    clearWorkspace()
+    navigate('/dashboard/organizations')
+  }
 
   useEffect(() => {
     setDrawer(false)
@@ -222,6 +269,8 @@ export default function DashboardLayout() {
   // Protected route: guests are sent to login and brought back afterwards.
   if (!user) return <Navigate to="/login" replace state={{ from: pathname, warning: ended }} />
 
+  const unread = summary.data?.unread_notifications ?? 0
+
   return (
     <div className="relative isolate min-h-screen bg-[#f7f9f4]">
       {/* top bar */}
@@ -239,15 +288,16 @@ export default function DashboardLayout() {
         </div>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
-          {mine?.organizations.length > 0 && <OrganizationSwitcher organizations={mine.organizations} currentId={mine.current_organization_id} />}
+          {rows.length > 0 && <OrganizationSwitcher user={user} organizations={rows} current={current} />}
           <UserMenu user={user} />
         </div>
       </header>
+      {visit && <VisitBanner visit={visit} onEnd={endVisit} />}
       {!user.emailVerified && <VerifyEmailBanner email={user.email} />}
 
       {/* sidebar: fixed on desktop, drawer on smaller screens */}
       <aside className="fixed inset-y-0 left-0 z-50 hidden w-58 overflow-y-auto lg:block print:hidden">
-        <Sidebar user={user} />
+        <Sidebar user={user} unread={unread} />
       </aside>
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden">
@@ -261,13 +311,13 @@ export default function DashboardLayout() {
             >
               <X className="h-5 w-5" />
             </button>
-            <Sidebar user={user} onNavigate={() => setDrawer(false)} />
+            <Sidebar user={user} unread={unread} onNavigate={() => setDrawer(false)} />
           </div>
         </div>
       )}
 
-      <main className="lg:pl-58 print:pl-0">
-        <Outlet context={{ user, organizations }} />
+      <main className="dash-page lg:pl-58 print:pl-0">
+        <Outlet key={shown.current.key} context={{ user, organizations, current, lost, workspace, summary, ready }} />
       </main>
     </div>
   )

@@ -45,7 +45,7 @@ final class ApiExceptionRenderer
         }
 
         $response = match (true) {
-            $e instanceof ApiException => ApiResponse::error($e->getMessage(), $e->status(), $e->errors(), $e->headers()),
+            $e instanceof ApiException => ApiResponse::error($e->getMessage(), $e->status(), $e->errors(), $e->headers(), code: $e->errorCode()),
 
             // Messages are written for clients (no internals).
             $e instanceof ImmutableRecordException => ApiResponse::error($e->getMessage(), 409),

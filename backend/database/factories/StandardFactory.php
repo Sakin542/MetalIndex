@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Enums\StandardStatus;
 use App\Enums\StandardType;
 use App\Models\Standard;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Standard>
+ * @extends TenantFactory<Standard>
  */
-class StandardFactory extends Factory
+class StandardFactory extends TenantFactory
 {
     protected $model = Standard::class;
 

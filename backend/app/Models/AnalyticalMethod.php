@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\RecordStatus;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class AnalyticalMethod extends Model
 {
-    use HasFactory;
+    use BelongsToOrganization, HasFactory;
 
     protected $fillable = [
         'name',
@@ -49,5 +51,10 @@ class AnalyticalMethod extends Model
     public function measurements(): HasMany
     {
         return $this->hasMany(Measurement::class);
+    }
+
+    public static function tenancy(): Tenancy
+    {
+        return Tenancy::Shared;
     }
 }

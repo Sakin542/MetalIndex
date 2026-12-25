@@ -27,6 +27,8 @@ export const MEMBER_STATUS = { active: ['Active', 'green'], suspended: ['Suspend
 export const ROLE_TONE = { owner: 'purple', admin: 'blue', department_head: 'yellow', member: 'gray' }
 
 export const LANGUAGES = [['en', 'English'], ['bn', 'বাংলা (Bangla)']]
+const ZONES = [...new Set(['UTC', ...(Intl.supportedValuesOf?.('timeZone') ?? ['Asia/Dhaka'])])]
+export const TIMEZONES = ZONES.map((zone) => [zone, zone.replaceAll('_', ' ')])
 export const DATE_FORMATS = [['DD/MM/YYYY', '25/12/2026'], ['YYYY-MM-DD', '2026-12-25'], ['MM/DD/YYYY', '12/25/2026'], ['DD MMM YYYY', '25 Dec 2026']]
 export const NUMBER_FORMATS = [['comma_dot', '1,234,567.89'], ['dot_comma', '1.234.567,89'], ['space_dot', '1 234 567.89'], ['south_asian', '12,34,567.89']]
 export const WATER_UNITS = [['mg/L', 'mg/L'], ['ug/L', 'µg/L']]

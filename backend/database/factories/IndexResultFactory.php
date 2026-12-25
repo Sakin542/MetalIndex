@@ -6,14 +6,13 @@ use App\Enums\CalculationStatus;
 use App\Models\Analysis;
 use App\Models\IndexResult;
 use App\Models\PollutionIndex;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<IndexResult>
+ * @extends TenantFactory<IndexResult>
  */
-class IndexResultFactory extends Factory
+class IndexResultFactory extends TenantFactory
 {
     protected $model = IndexResult::class;
 

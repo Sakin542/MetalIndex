@@ -1,4 +1,4 @@
-// Background of the organization header: the peaks of a laboratory measurement
+// Background of the welcome banner and of the organization header: the peaks of a laboratory measurement
 // (X-ray fluorescence), in the order in which the metals appear. The curve is
 // drawn once; then a scan line passes and lights up one metal after another.
 // Decoration only. The animations are in index.css (.spectrum-*).
@@ -23,10 +23,10 @@ const GRID = [
   ...[20, 50, 80, 110].map((y) => `M0,${y}H${WIDTH}`),
 ].join('')
 
-/** Wide screens: right of the tabs. Smaller ones: faint, above the tabs, without the names of the metals. */
-export default function Spectrum() {
+/** Wide screens: right of the text. Smaller ones: faint behind it, without the names of the metals. className: where it lies. */
+export default function Spectrum({ className }) {
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute right-0 top-0 -z-10 overflow-hidden mask-[linear-gradient(to_right,transparent,#000_4rem)] max-xl:bottom-11 max-xl:left-0 max-xl:opacity-30 xl:bottom-0 xl:left-[46rem]">
+    <div aria-hidden="true" className={`pointer-events-none absolute right-0 top-0 -z-10 overflow-hidden mask-[linear-gradient(to_right,transparent,#000_4rem)] max-xl:left-0 max-xl:opacity-30 xl:bottom-0 ${className}`}>
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         preserveAspectRatio="xMaxYMax meet"

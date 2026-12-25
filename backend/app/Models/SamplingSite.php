@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\EnvironmentalMedium;
 use App\Enums\SiteStatus;
 use App\Enums\SiteType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,7 +23,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class SamplingSite extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'project_id',
@@ -97,5 +99,10 @@ class SamplingSite extends Model
     public function scopeWithinBounds(Builder $query, float $south, float $west, float $north, float $east): void
     {
         $query->whereBetween('latitude', [$south, $north])->whereBetween('longitude', [$west, $east]);
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class];
     }
 }

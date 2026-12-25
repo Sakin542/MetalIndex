@@ -1,14 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useOutletContext } from 'react-router-dom'
-import { Activity, Archive, Building2, LogOut, MailPlus, Microscope, Pencil, RotateCcw, ShieldOff, UserPlus, Users } from 'lucide-react'
+import { Activity, Building2, LogOut, MailPlus, Microscope, Pencil, Users } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api } from '../../lib/api.js'
-import { can } from '../../lib/access.js'
+import { clearWorkspace } from '../../lib/workspace.js'
 import { useCountries } from '../../data/countries.js'
-import { BTN, BTN_GHOST, Empty, Field, PageHeader, StatRow } from '../../components/dashboard/ui.jsx'
+import { BTN_GHOST, Empty, PageHeader, StatRow } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Notice, Pagination, Section, Timeline } from '../../components/access/ui.jsx'
-import { FormDialog } from '../../components/organization/parts.jsx'
-import OrganizationFields, { organizationBody, organizationValues } from '../../components/organization/OrganizationFields.jsx'
 import { orgCan, orgDate, supervises } from '../../lib/organizations.js'
 
 function Profile({ org }) {
@@ -63,40 +61,19 @@ function RecentActivity({ org }) {
 }
 
 export default function OrgOverview() {
-  const { user, org, reloadOrg, organizations } = useOutletContext()
+  const { user, org, organizations } = useOutletContext()
   const navigate = useNavigate()
   const counts = useApi(`/organizations/${org.id}/overview`)
-  const [dialog, setDialog] = useState(null)
-  const [result, setResult] = useState({ ok: true, message: '' })
+  const [leaving, setLeaving] = useState(false)
   const base = `/dashboard/organizations/${org.id}`
-  const active = org.status === 'active'
-  const platform = can(user, 'organizations.update')
-
-  const done = ({ message, data }) => {
-    setDialog(null)
-    setResult({ ok: data?.email_sent !== false, message })
-    reloadOrg()
-    organizations.reload()
-    counts.reload()
-  }
-  const post = (path) => async (values) => done((await api.post(`/organizations/${org.id}/${path}`, values)).data)
-  const close = () => setDialog(null)
-  const button = (key, Icon, label, primary) => (
-    <button type="button" className={primary ? BTN : BTN_GHOST} onClick={() => setDialog(key)}><Icon className="h-4 w-4" aria-hidden="true" /> {label}</button>
-  )
 
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={Building2} title="Overview" desc="The organization at a glance.">
-        {platform && !org.has_owner && active && button('owner', UserPlus, 'Assign Owner', true)}
-        {platform ? button('edit', Pencil, 'Edit') : orgCan(org, 'organization.update') && <Link to={`${base}/settings`} className={BTN_GHOST}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</Link>}
-        {platform && active && button('suspend', ShieldOff, 'Suspend')}
-        {can(user, 'organizations.delete') && org.status !== 'archived' && button('archive', Archive, 'Archive')}
-        {can(user, 'organizations.delete') && !active && button('restore', RotateCcw, 'Restore', true)}
-        {org.my_role && active && button('leave', LogOut, 'Leave organization')}
+        {orgCan(org, 'organization.update') && <Link to={`${base}/settings`} className={BTN_GHOST}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</Link>}
+        {org.my_role && org.status === 'active' && <button type="button" className={BTN_GHOST} onClick={() => setLeaving(true)}><LogOut className="h-4 w-4" aria-hidden="true" /> Leave organization</button>}
       </PageHeader>
-      <Notice ok={result.ok}>{result.message}</Notice>
-      {platform && !org.has_owner && <Notice>This organization has no active Owner. Assign one so it can manage itself.</Notice>}
+      {!org.has_owner && supervises(org, user) && <Notice>This organization has no active Owner. A MetalIndex administrator can assign one.</Notice>}
       {counts.error && <Notice>{counts.error.message}</Notice>}
 
       <StatRow
@@ -113,43 +90,17 @@ export default function OrgOverview() {
         {supervises(org, user) && <RecentActivity org={org} />}
       </div>
 
-      {dialog === 'edit' && (
-        <FormDialog
-          title="Edit organization" submitLabel="Save" wide initial={organizationValues(org)}
-          send={(values) => api.put(`/organizations/${org.id}`, organizationBody(values, true))} onDone={done} onClose={close}
-        >
-          {(form) => <OrganizationFields form={form} org={org} withCode />}
-        </FormDialog>
-      )}
-      {dialog === 'owner' && (
-        <FormDialog title="Assign the first Owner" submitLabel="Assign Owner" initial={{ email: '' }} send={(values) => api.post(`/organizations/${org.id}/owner`, { email: values.email.trim() })} onDone={done} onClose={close}>
-          {({ bind, errors }) => (
-            <>
-              <p className="text-[13px] text-ink/70">A member becomes Owner at once. Anybody else gets an invitation and becomes Owner after accepting it.</p>
-              <Field label="Email address" required error={errors.email}><input type="email" autoComplete="off" {...bind('email')} /></Field>
-            </>
-          )}
-        </FormDialog>
-      )}
-      {dialog === 'suspend' && (
-        <ConfirmDialog title={`Suspend ${org.name}?`} confirmLabel="Suspend" danger reason="required" consequences={['Members can still read everything, but nobody can change anything.', 'You can restore it at any time.']} onConfirm={post('suspend')} onClose={close} />
-      )}
-      {dialog === 'archive' && (
-        <ConfirmDialog title={`Archive ${org.name}?`} confirmLabel="Archive" danger reason="optional" password consequences={['The organization becomes read-only for its members.', 'All data is kept. An administrator can restore it.']} onConfirm={post('archive')} onClose={close} />
-      )}
-      {dialog === 'restore' && (
-        <ConfirmDialog title={`Restore ${org.name}?`} confirmLabel="Restore" consequences={['Members can work in it again with the roles they had.']} onConfirm={post('restore')} onClose={close} />
-      )}
-      {dialog === 'leave' && (
+      {leaving && (
         <ConfirmDialog
           title={`Leave ${org.name}?`} confirmLabel="Leave" danger
           consequences={['You lose access to this organization and leave its teams.', 'Your past work and its history are kept.', 'To come back you need a new invitation.']}
           onConfirm={async () => {
             await api.post(`/organizations/${org.id}/leave`)
-            organizations.reload()
-            navigate(can(user, 'organizations.view') ? '/dashboard/organizations' : '/dashboard', { replace: true })
+            organizations.mutate((data) => ({ ...data, current_organization_id: null, organizations: data.organizations.filter((o) => o.id !== org.id) }))
+            clearWorkspace()
+            navigate('/dashboard', { replace: true })
           }}
-          onClose={close}
+          onClose={() => setLeaving(false)}
         />
       )}
     </div>

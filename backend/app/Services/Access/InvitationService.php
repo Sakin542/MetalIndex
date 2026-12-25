@@ -13,6 +13,8 @@ use App\Models\UserInvitation;
 use App\Notifications\Access\InvitationNotification;
 use App\Services\Organizations\MembershipService;
 use App\Support\Organizations\OrganizationAccess;
+use App\Support\Tenancy\AcrossOrganizations;
+use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -94,7 +96,7 @@ class InvitationService
     /** The open invitation behind a link, or an error. */
     public function find(string $token): UserInvitation
     {
-        return $this->usable($this->byToken($token)->first());
+        return $this->insideOrganizationOf($token, fn () => $this->usable($this->byToken($token)->first()));
     }
 
     /** Whether the person must log in to accept instead of creating an account. Only told to the holder of the link. */
@@ -130,10 +132,11 @@ class InvitationService
                 $this->members->join($user, $invitation);
             }
 
-            $this->activity->log(
+            // A new account concerns the platform, whichever organization it joins.
+            TenantContext::current()->platform(fn () => $this->activity->log(
                 'invitations', 'invitation_accepted', "{$user->name} accepted the invitation as {$invitation->role->name}",
                 $user, null, ['role' => $invitation->role->slug], actor: $user,
-            );
+            ));
 
             return $user;
         });
@@ -258,15 +261,29 @@ class InvitationService
      */
     private function accepting(string $token, Closure $callback): mixed
     {
-        $organizationId = $this->byToken($token)->toBase()->value('organization_id');
-
-        return DB::transaction(function () use ($token, $organizationId, $callback) {
+        return $this->insideOrganizationOf($token, fn (?int $organizationId) => DB::transaction(function () use ($token, $organizationId, $callback) {
             if ($organizationId !== null) {
                 Organization::query()->lockForUpdate()->find($organizationId);
             }
 
             return $callback($this->usable($this->byToken($token)->lockForUpdate()->first()));
-        });
+        }));
+    }
+
+    /**
+     * Whoever opens a link is not in the organization yet; the link says which one it is.
+     *
+     * @template T
+     *
+     * @param  Closure(int|null): T  $callback
+     * @return T
+     */
+    private function insideOrganizationOf(#[SensitiveParameter] string $token, Closure $callback): mixed
+    {
+        $id = AcrossOrganizations::organizationOfInvitation($this->hash($token));
+        $context = TenantContext::current();
+
+        return $id === null ? $context->platform(fn () => $callback(null)) : $context->run($id, fn () => $callback($id));
     }
 
     /** @return Builder<UserInvitation> */

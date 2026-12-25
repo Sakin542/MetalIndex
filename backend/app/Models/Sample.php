@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\SampleStatus;
 use App\Enums\SampleType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Sample extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'project_id',
@@ -99,5 +101,10 @@ class Sample extends Model
     public function indexResults(): HasMany
     {
         return $this->hasMany(IndexResult::class);
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class, 'sampling_site_id' => SamplingSite::class];
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Notifications\DatabaseNotification;
 
 /**
@@ -15,6 +17,8 @@ use Illuminate\Notifications\DatabaseNotification;
  */
 class Notification extends DatabaseNotification
 {
+    use BelongsToOrganization;
+
     protected function casts(): array
     {
         return [
@@ -31,5 +35,10 @@ class Notification extends DatabaseNotification
     public function getMessageAttribute(): ?string
     {
         return $this->data['message'] ?? null;
+    }
+
+    public static function tenancy(): Tenancy
+    {
+        return Tenancy::Personal;
     }
 }

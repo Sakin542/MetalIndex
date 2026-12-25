@@ -54,9 +54,15 @@ class AccessLogController extends Controller
         );
     }
 
-    /** GET /login-history */
-    public function logins(ListLoginHistoryRequest $request): JsonResponse
+    /** GET /login-history. Sign-ins are personal, so looking at those of others is logged. */
+    public function logins(ListLoginHistoryRequest $request, ActivityLogger $activity): JsonResponse
     {
+        $filters = array_filter($request->filters());
+
+        if (! $this->logs->viewedLogins($request->user(), $filters)) {
+            $activity->log('login_history', 'login_history_viewed', 'Viewed the login history', null, null, ['filters' => $filters]);
+        }
+
         return ApiResponse::paginated(
             $this->logs->logins($request->filters())->paginate($request->perPage())->withQueryString(),
             LoginHistoryResource::class,

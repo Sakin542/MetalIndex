@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\ProtectsScientificHistory;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,13 +16,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class ActivityLog extends Model
 {
-    use HasFactory, ProtectsScientificHistory;
+    use BelongsToOrganization, HasFactory, ProtectsScientificHistory;
 
     public const UPDATED_AT = null;
 
     protected $fillable = [
         'user_id',
-        'organization_id',
         'project_id',
         'action',
         'module',
@@ -49,12 +50,6 @@ class ActivityLog extends Model
         return $this->belongsTo(User::class);
     }
 
-    /** @return BelongsTo<Organization, $this> */
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
     /** @return BelongsTo<Project, $this> */
     public function project(): BelongsTo
     {
@@ -65,5 +60,15 @@ class ActivityLog extends Model
     public function subject(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    public static function tenancy(): Tenancy
+    {
+        return Tenancy::Platform;
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class];
     }
 }

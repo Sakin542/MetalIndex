@@ -8,7 +8,7 @@ const user = makeUser('viewer')
 const platformAdmin = makeUser('admin', [...ADMIN_PERMISSIONS, 'organizations.view', 'organizations.create', 'organizations.update', 'organizations.delete'])
 const RIVER = makeOrganization(1, 'River Institute', 'owner')
 const SOIL = makeOrganization(2, 'Soil Lab', 'member')
-const mine = (...organizations) => reply.success({ current_organization_id: organizations[0]?.id ?? null, organizations: organizations.map(membership) })
+const mine = (...organizations) => reply.success({ current_organization_id: organizations[0]?.id ?? null, organizations: organizations.map(membership), support_visit: null })
 const person = (id, name, extra = {}) => ({ id, name, email: `${id}@river.test`, is_me: false, role: 'member', role_label: 'Member', status: 'active', department: null, can_update: true, can_remove: true, ...extra })
 
 /** The API of one organization: /organizations/{id}/... */
@@ -78,10 +78,10 @@ describe('what a role sees', () => {
     expect(app.calls.some((c) => c.key.endsWith('/settings'))).toBe(false)
   })
 
-  test('a suspended organization says that it is read-only', async () => {
-    const org = { ...RIVER, status: 'suspended', permissions: ['organization.view', 'members.view'] }
+  test('an archived organization says that it is read-only', async () => {
+    const org = { ...RIVER, status: 'archived', permissions: ['organization.view', 'members.view'] }
     await renderApp('/dashboard/organizations/1/members', user, { 'GET /auth/organizations': mine(org), ...api(org) })
-    expect((await screen.findByText(/is suspended/i)).textContent).toMatch(/nothing can be changed/)
+    expect((await screen.findByText(/is archived/i)).textContent).toMatch(/nothing can be changed/)
     expect(screen.queryByRole('button', { name: /invite/i })).toBeNull()
   })
 })
@@ -159,9 +159,8 @@ describe('platform administrator', () => {
     const app = await renderApp('/dashboard/organizations?owner=missing', platformAdmin, {
       'GET /organizations': page([org]), ...api(org), 'POST /organizations/3/owner': reply.success(null),
     })
-    await userEvent.click(await screen.findByRole('link', { name: 'New Agency' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Assign Owner of New Agency' }))
     expect(app.calls.find((c) => c.key === 'GET /organizations').params).toMatchObject({ owner: 'missing' })
-    await userEvent.click(await screen.findByRole('button', { name: 'Assign Owner' }))
     await userEvent.type(dialog().getByLabelText(/email address/i), 'boss@agency.test')
     await userEvent.click(dialog().getByRole('button', { name: 'Assign Owner' }))
     await waitFor(() => expect(app.calls.find((c) => c.key === 'POST /organizations/3/owner')?.data).toEqual({ email: 'boss@agency.test' }))

@@ -34,7 +34,7 @@ class Team extends Model
     /** @return BelongsToMany<OrganizationMember, $this> */
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(OrganizationMember::class, 'team_members')->withPivot('role')->withTimestamps();
+        return $this->belongsToMany(OrganizationMember::class, 'team_members')->using(TeamMember::class)->withPivot('role')->withTimestamps();
     }
 
     /** A collection with one entry. @return BelongsToMany<OrganizationMember, $this> */
@@ -46,5 +46,10 @@ class Team extends Model
     public function isActive(): bool
     {
         return $this->status === ActiveStatus::Active;
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['department_id' => Department::class];
     }
 }

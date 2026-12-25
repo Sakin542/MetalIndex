@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\InstrumentStatus;
+use App\Models\Concerns\BelongsToOrganization;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Instrument extends Model
 {
-    use HasFactory;
+    use BelongsToOrganization, HasFactory;
 
     protected $fillable = [
         'laboratory_id',
@@ -57,5 +58,10 @@ class Instrument extends Model
     public function measurements(): HasMany
     {
         return $this->hasMany(Measurement::class);
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['laboratory_id' => Laboratory::class];
     }
 }

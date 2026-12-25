@@ -1,6 +1,6 @@
 # MetalIndex Database
 
-The relational foundation of MetalIndex: the 31 tables of STEP 05, the 3 access tables of STEP 06 and the 5 organization tables of STEP 07, on **MySQL 8.4** (InnoDB,
+The relational foundation of MetalIndex: the 31 tables of STEP 05, the 3 access tables of STEP 06, the 5 organization tables of STEP 07 and 3 tables of STEP 08, on **MySQL 8.4** (InnoDB,
 `utf8mb4_unicode_ci`), managed with Laravel migrations and Eloquent models.
 
 | | |
@@ -33,8 +33,8 @@ The schema is normalised to third normal form and grouped into eight areas:
 
 | Area | Tables |
 |---|---|
-| Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories` |
-| Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `projects`, `project_user` |
+| Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories`, `user_preferences` |
+| Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_tasks` |
 | Sampling | `sampling_sites`, `samples`, `sample_transfers` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
@@ -46,6 +46,8 @@ Laravel's own tables (`sessions`, `password_reset_tokens`, `cache`, `jobs`, ...)
 
 Design principles:
 
+- **Every row of an organization has `organization_id`.** Foreign keys on (`organization_id`, parent)
+  refuse links across organizations. How to add a table: [TENANCY.md](TENANCY.md#3-add-a-table-safely).
 - **Measurements are separate from reference data.** A measurement says what the laboratory
   reported. Standards say what a value is compared against. Neither is copied into the other.
 - **History is preserved.** Measurements, index results, QA/QC evidence, custody transfers,
@@ -351,7 +353,9 @@ User helpers: `roleSlugs()`, `hasRole(...)`, `primaryRole()`, `assignRole()`,
 ## 4. Table catalogue
 
 Columns are summarised; the migrations in `database/migrations/2026_12_24_*` are the source of
-truth and carry column comments.
+truth and carry column comments. Since STEP 08 all tables from `project_user` to `attachments` below also
+have `organization_id`, except `heavy_metals`. It is required, or empty for shared records in `analytical_methods`,
+`standards`, `standard_limits` and `pollution_indices`.
 
 | Table | Purpose | Notable columns and constraints |
 |---|---|---|
@@ -370,24 +374,27 @@ truth and carry column comments.
 | organization_settings | Settings | unique (`organization_id`, `key`); only values that were changed are stored |
 | projects | Projects | unique (`organization_id`, `project_code`); `project_manager_id` → users; soft deletes |
 | project_user | Team | unique (`project_id`, `user_id`); `member_role`, `joined_at` |
+| project_tasks | Tasks and planned samplings | `kind`, `assigned_to`, `due_date`, `status` |
+| user_preferences | Display settings of a person | unique `user_id`; NULL = setting of the organization; `muted_notifications` JSON |
+| support_accesses | Visits of platform Administrators | `reason`, `started_at`, `expires_at`, `ended_at`; never deleted |
 | laboratories | Laboratories | unique (`organization_id`, `laboratory_code`); accreditation fields; soft deletes |
-| sampling_sites | Sites | unique (`project_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges |
-| samples | Samples | unique (`project_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`) |
+| sampling_sites | Sites | unique (`organization_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges |
+| samples | Samples | unique (`organization_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`) |
 | heavy_metals | Metal catalogue | `symbol`, `name`, `atomic_number` unique; `is_active` |
 | analytical_methods | Methods | unique (`method_code`, `version`); `applicable_sample_types` JSON |
-| instruments | Instruments | unique (`laboratory_id`, `instrument_code`); calibration dates |
+| instruments | Instruments | unique (`organization_id`, `instrument_code`); calibration dates |
 | measurements | Results | DECIMAL(20,10) value, LOD, LOQ, uncertainty; `value_qualifier`; explicit `unit`; validation trail |
 | standards | Standard documents | unique (`issuing_authority`, `name`, `version`); `reference_document` |
 | standard_limits | Values per metal | unique (`standard_id`, `heavy_metal_id`, `environmental_medium`, `sample_type`); DECIMAL(20,10) |
 | pollution_indices | Index catalogue | unique (`code`, `version`); formula text and reference |
-| datasets | Datasets | unique (`project_id`, `dataset_code`); `metadata` JSON; soft deletes |
+| datasets | Datasets | unique (`organization_id`, `dataset_code`); `metadata` JSON; soft deletes |
 | dataset_versions | Dataset history | unique (`dataset_id`, `version_number`); `file_path` unique; SHA-256 `checksum` |
-| analyses | Analyses | unique (`project_id`, `analysis_code`); `analysis_parameters` JSON |
+| analyses | Analyses | unique (`organization_id`, `analysis_code`); `analysis_parameters` JSON |
 | analysis_versions | Analysis history | unique (`analysis_id`, `version_number`); parameter, input and output snapshots |
 | index_results | Index values | DECIMAL(24,10) `result_value`; `methodology_version`; `calculation_metadata` JSON |
 | qaqc_records | QA/QC | record type, expected/observed values, acceptance criteria, review trail |
 | sample_transfers | Custody | from/to, transfer date, conditions, sender/receiver |
-| reports | Reports | unique (`project_id`, `report_code`); review and approval trail; soft deletes |
+| reports | Reports | unique (`organization_id`, `report_code`); review and approval trail; soft deletes |
 | research_notes | Notebook | `is_private`; `note_type`; soft deletes |
 | citations | References | unique (`project_id`, `doi`); DOI normalised to lower case without resolver prefix |
 | attachments | File metadata | `file_path` unique; polymorphic `attachable`; contents stay on Laravel Storage |
@@ -449,6 +456,7 @@ Polymorphic columns store short aliases (`project`, `sample`, `report`, ...) reg
 | `CASCADE` on delete | `role_user`, `permission_role`, `project_user` only | Pivot rows mean nothing without both ends |
 | Soft deletes | users, organizations, projects, laboratories, sampling sites, samples, datasets, reports, research notes | Archive instead of delete; RESTRICT keys stay satisfied |
 | Composite FK | samples → sampling_sites (`project_id`, `id`) | A sample cannot point at a site of another project |
+| Composite FK | every link between two tables of an organization (`organization_id`, `id`) | A record cannot point at a record of another organization |
 | No cascades | measurements, index results, QA/QC, transfers, versions, audit logs | Never removed as a side effect |
 
 The API turns a blocked delete into a `409 Conflict` with a readable message.
@@ -465,7 +473,7 @@ repeats it. MySQL adds an index for every foreign key that no other index starts
 |---|---|
 | Projects of an organization, by code | unique (`organization_id`, `project_code`) |
 | Projects by status and start date | (`status`, `start_date`) |
-| Sites of a project, by code | unique (`project_id`, `site_code`) |
+| Sites of an organization, by code | unique (`organization_id`, `site_code`) |
 | Sites in a map bounding box | (`latitude`, `longitude`); MySQL also SPATIAL (`location`) |
 | Samples of a site over time | (`sampling_site_id`, `collection_date`) |
 | Samples by date or status | (`collection_date`), (`status`) |
@@ -535,6 +543,18 @@ organization tables, organization invitations, and the conversion of `users.orga
 memberships with the role Member. No Owner is guessed (see
 [ORGANIZATIONS.md](ORGANIZATIONS.md#11-upgrading-from-step-06)).
 
+STEP 08 adds 7 migrations (`2026_12_25_000014` to `000020`). They work in stages, so no data is lost:
+
+| Migration | Data handling |
+|---|---|
+| 000014 | stops on duplicate codes; adds an empty `organization_id` to 22 tables |
+| 000015 | fills it from the parent record; rows without any link go to an archived organization `UNASSIGNED`, and the activity log says how many |
+| 000016 | checks everything, then makes the column required and adds the composite foreign keys, unique codes per organization and indexes that start with `organization_id` |
+| 000017 | `user_preferences` |
+| 000018 | `support_accesses` |
+| 000019 | keeps the platform-wide lists of people for Administrators only; every removal is logged |
+| 000020 | `project_tasks` and muted notifications |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash
@@ -597,4 +617,6 @@ DB_CONNECTION=mysql DB_PORT=3307 DB_DATABASE=metalindex_testing DB_USERNAME=root
 | `Feature/Database/ScientificHistoryTest` | exact decimals and units, NULL not zero, approval freezing, append-only versions/logs/transfers, superseded results |
 | `Feature/Database/SeederTest` | idempotency, catalogues, no fabricated data, role mapping |
 | `Feature/Api/V1/MetalApiTest`, `StandardApiTest` | the reference-data API on the new tables |
+| `Feature/Tenancy/ExistingDataMigrationTest` | the STEP 08 migrations with existing records: filled, unlinked, duplicate codes |
+| `Feature/Tenancy/TenancyGuardTest` | every table with `organization_id` has the trait, an index and the composite keys |
 | `Feature/Auth/*` | STEP 04 authentication, now with role_user |

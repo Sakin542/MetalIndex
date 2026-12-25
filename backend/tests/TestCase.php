@@ -2,7 +2,9 @@
 
 namespace Tests;
 
+use App\Models\Organization;
 use App\Models\User;
+use App\Support\Tenancy\TenantContext;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
@@ -31,5 +33,28 @@ abstract class TestCase extends BaseTestCase
         $this->actingAs($admin);
 
         return $admin;
+    }
+
+    /** Everything after this in the test works inside this organization. Requests do not: see call(). */
+    protected function useOrganization(Organization|int|null $organization): void
+    {
+        TenantContext::current()->enter($organization);
+    }
+
+    /**
+     * @template T
+     *
+     * @param  \Closure(): T  $callback
+     * @return T
+     */
+    protected function inOrganization(Organization|int $organization, \Closure $callback): mixed
+    {
+        return TenantContext::current()->run($organization, $callback);
+    }
+
+    /** A request starts without an organization, like in reality; only its middleware may set one. */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        return TenantContext::current()->platform(fn () => parent::call($method, $uri, $parameters, $cookies, $files, $server, $content));
     }
 }

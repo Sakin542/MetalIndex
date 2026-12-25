@@ -18,6 +18,11 @@ Built so far:
 - **STEP 06:** user and role management: permissions enforced on every route, invitations, role
   requests, account status, login history, devices, activity log and CSV exports. See
   **[ACCESS.md](ACCESS.md)**.
+- **STEP 07:** organizations with members, departments, teams and settings. See
+  **[ORGANIZATIONS.md](ORGANIZATIONS.md)**.
+- **STEP 08:** isolation of organizations, projects and people, and the research API: projects,
+  sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets and reports. See
+  **[TENANCY.md](TENANCY.md)**.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -136,14 +141,15 @@ After that, administrators invite and promote people in the web app.
 
 ### Scheduler
 
-Two jobs run on a schedule: lifting ended suspensions (every 5 minutes) and deleting old login
-history (daily). In development run `php artisan schedule:work`. On a server add one cron entry:
+Three jobs run on a schedule: lifting ended suspensions and closing finished support visits (every
+5 minutes), and deleting old login history (daily). In development run `php artisan schedule:work`. On a server add one cron entry:
 
 ```cron
 * * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Without the scheduler, an ended suspension is still lifted when the user logs in.
+Without the scheduler, an ended suspension is still lifted when the user logs in, and a support visit
+still gives no access after its end.
 
 ### Upgrading from STEP 05
 
@@ -166,6 +172,18 @@ php artisan migrate
 Existing organization links become memberships; an Administrator then assigns the Owners. See
 [ORGANIZATIONS.md](ORGANIZATIONS.md#11-upgrading-from-step-06).
 
+### Upgrading from STEP 07
+
+Make a backup, then:
+
+```bash
+php artisan migrate
+php artisan metalindex:check-tenancy
+```
+
+Every record gets its organization. Duplicate codes stop the migration before anything changes. See
+[TENANCY.md](TENANCY.md#10-upgrade-from-step-07).
+
 ### Useful commands
 
 | Command | Purpose |
@@ -178,6 +196,8 @@ Existing organization links become memberships; an Administrator then assigns th
 | `php artisan test` | Run the automated tests |
 | `php artisan metalindex:make-admin {email}` | Promote an existing, verified account to administrator |
 | `php artisan metalindex:lift-suspensions` | Reactivate accounts whose suspension has ended (scheduled) |
+| `php artisan metalindex:end-support-visits` | Close support visits whose time is over (scheduled) |
+| `php artisan metalindex:check-tenancy` | Report records without an organization or linked across organizations. Changes nothing |
 | `php artisan config:clear` | Reload `.env` after editing it if config was cached |
 
 ---
@@ -202,13 +222,15 @@ key, and `.env.example` in the repository root holds the Docker Compose settings
 | `AUTH_PASSWORD_RESET_EXPIRE` | `60` | Minutes a password-reset link is valid |
 | `AUTH_INVITATION_EXPIRE_DAYS` | `7` | Days an invitation link is valid |
 | `ORGANIZATION_INVITATIONS_PER_HOUR` | `30` | Invitations one organization may send per hour |
+| `ORGANIZATION_SUPPORT_MINUTES` | `60` | Minutes a visit of a platform Administrator lasts (5 to 480) |
+| `ORGANIZATION_FILE_LINK_MINUTES` | `5` | Minutes a download link is valid (1 to 60) |
 | `AUTH_LOGIN_HISTORY_MONTHS` | `12` | Months the login history is kept |
 | `SESSION_DRIVER` | `database` | Server-side sessions in the `sessions` table |
 | `SESSION_LIFETIME` | `120` | Minutes of inactivity before a session expires |
 | `SESSION_SECURE_COOKIE` | `false` | `true` on HTTPS; defaults to `true` when `APP_ENV=production` |
 | `SESSION_HTTP_ONLY` / `SESSION_SAME_SITE` | `true` / `lax` | Cookie flags |
 | `MAIL_MAILER` / `MAIL_HOST` / `MAIL_PORT` | `smtp` / `127.0.0.1` / `1025` | Mailpit. Use `MAIL_MAILER=log` to write mails to `storage/logs` instead |
-| `API_RATE_LIMIT` | `120` | Requests per minute per user, or per IP for guests (all API routes). One page needs up to 5, twice as many with the Vite dev server |
+| `API_RATE_LIMIT` | `240` | Requests per minute per user, or per IP for guests (all API routes). One page needs up to 5, twice as many with the Vite dev server |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Exact frontend origins, when the API is called cross-origin |
 | `UPLOAD_MAX_KB` | `10240` | Maximum dataset upload size |
 
@@ -305,9 +327,9 @@ password hash, the remember token or any session data.
 |---|---|---|
 | `GET /health`, `GET /metals`, `GET /standards` | none | |
 | `/auth/*` (signed-in endpoints above) | `auth:sanctum` | 401 |
-| `/organizations/..` | `auth:sanctum` + `verified` + the organization policy | 401 / 403 / 404 |
+| `/organizations/..` | `auth:sanctum` + `verified` + `X-Organization-Id` + the organization policy | 400 / 401 / 403 / 404 |
 | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | `auth:sanctum` + `verified` + the permission in [section 4](#user-and-role-management) | 401 / 403 |
-| `/projects`, `/sampling-sites`, `/samples`, `/laboratories`, `/measurements`, `/analysis`, `/reports` | `auth:sanctum` + `verified` | 401 / 403. Signed-in, verified users get 501 until each module is built |
+| Everything in [Research](#research) | `auth:sanctum` + `verified` + `X-Organization-Id` + access to the project + the permission | 400 / 401 / 403 / 404 |
 | `POST/PUT/PATCH/DELETE /metals` | `auth:sanctum` + `verified` + `can:metals.manage` | 401 / 403 |
 
 Authentication (who you are) and authorization (what you may do) stay separate. The roles, every
@@ -321,7 +343,7 @@ permission and the protection rules are described in [ACCESS.md](ACCESS.md).
 | Login | Generic error for wrong email *and* wrong password. Dummy hash check so response time does not reveal accounts. Lockout after 5 failures per email + IP (429 with `Retry-After`). Suspended and deactivated accounts refused, with the reason shown only after the correct password |
 | Account status | Checked on every signed-in request; blocking an account ends all its sessions and tokens |
 | Administrator changes | Current password needed to change role permissions, or to give or remove the administrator role |
-| Rate limits | `auth` 10/min per IP; `password-reset` 5/min per IP and 10/hour per email; `verification` 6/min per user; invitations 20/min; role requests 5/hour; actions that ask for the password 10/min; profile photos 600/min; all API routes 60/min |
+| Rate limits | `auth` 10/min per IP; `password-reset` 5/min per IP and 10/hour per email; `verification` 6/min per user; invitations 20/min; role requests 5/hour; actions that ask for the password 10/min; profile photos 600/min; paper search 20/min; all API routes `API_RATE_LIMIT` |
 | Sessions | Database sessions; ID regenerated at login (prevents session fixation); invalidated at logout; other sessions ended on password change and reset; `HttpOnly`, `SameSite=Lax`, `Secure` in production |
 | CSRF | Sanctum + `ValidateCsrfToken` on every stateful state-changing request |
 | Mass assignment | `role`, `status` and `email_verified_at` are not fillable; unknown request fields are dropped by Form Requests |
@@ -346,7 +368,52 @@ Since STEP 05 a standard is a source document (WHO guidelines, a background-valu
 values are `limits`; limit values are decimal strings exactly as stored. Standards are read-only
 until the Standards Database phase adds management endpoints.
 
-Reserved for later steps: `pollution-indices/`.
+### Research
+
+All paths need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-request-is-isolated)). Records of
+other organizations and of projects the person is not in answer 404.
+
+The 16 modules share the same six endpoints:
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/{module}` | List. `?search=`, `?page=`, `?per_page=` (max 100) and the filters of the module |
+| POST | `/{module}` | Create. A missing code is made automatically |
+| GET | `/{module}/export` | CSV with the same filters |
+| GET PUT DELETE | `/{module}/{id}` | Open, change, archive or delete |
+
+| Module | Filters |
+|---|---|
+| `projects` | `status` |
+| `sampling-sites` | `project_id`, `site_type`, `site_status` |
+| `samples` | `project_id`, `sampling_site_id`, `sample_type`, `status` |
+| `sample-transfers`, `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
+| `measurements` | `project_id`, `sample_id`, `heavy_metal_id`, `laboratory_id`, `measurement_status`, `validation_status` |
+| `analyses` | `project_id`, `analysis_type` |
+| `index-results` | `project_id`, `analysis_id`, `pollution_index_id`, `sample_id`. Created only by `/index-runs` |
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET POST DELETE | `/projects/{id}/members` | People of the project and their role there |
+| GET | `/projects/{id}/candidates`, `/projects/{id}/progress` | Members of the organization to add; progress |
+| POST | `/samples/import`, `/measurements/import` | `project_id`, `file` (CSV, 1000 rows). All or nothing; errors name the row |
+| POST | `/sample-transfers/{id}/receive` | The laboratory confirms the arrival |
+| POST | `/measurements/{id}/sign-off`, `/review` | Analyst signs off; manager approves, rejects or flags. Only approved results are used in calculations |
+| POST | `/qaqc-records/{id}/review`, `/tasks/{id}/done` | |
+| POST | `/reports/{id}/refresh`, `/submit`, `/review` | Draft, review, published |
+| GET | `/reports/{id}/export` | The report as a file |
+| POST GET | `/datasets/{id}/versions`, `/datasets/{id}/download` | Every version is kept |
+| POST | `/analyses`, `/analyses/{id}/run` | Descriptive statistics, correlation, trend, prediction, spatial. A new run is a new version |
+| POST | `/index-runs` | `project_id`, `medium`, `standard_id`. Pollution indices of the approved results |
+| GET | `/compare` | `medium`, `group_by` |
+| GET | `/gis`, `/gis/export` | `metal`, `medium`. Sites with means |
+| GET | `/research/summary`, `/research/overview` | Numbers and charts of the dashboard |
+| GET | `/reviews`, `/anomalies` | What waits for the person; unusual results |
+| GET POST | `/notifications`, `/notifications/read` | Own messages of this organization |
+| GET PUT | `/auth/notification-preferences` | Which messages the person wants |
+| GET POST DELETE | `/attachments`, `/attachments/{id}` | `type`, `id`, `file` |
+| GET | `/attachments/{id}/link` | A signed link, valid for 5 minutes |
+| GET | `/papers` | `?search=`. Sends only the search words to OpenAlex |
 
 Organizations, members, departments, teams, settings and organization invitations:
 [ORGANIZATIONS.md, section 10](ORGANIZATIONS.md#10-api-reference).
@@ -443,27 +510,29 @@ everywhere:
 ```text
 backend/
 ├── app/
-│   ├── Console/Commands/           MakeAdminCommand, LiftEndedSuspensionsCommand
+│   ├── Console/Commands/           MakeAdmin, LiftEndedSuspensions, EndSupportVisits, CheckTenancy
 │   ├── Enums/                      UserRole, UserStatus, ConcentrationUnit, EnvironmentalMedium, ReferenceType
 │   ├── Exceptions/                 ApiException, ApiExceptionRenderer (every exception -> JSON)
 │   ├── Http/
-│   │   ├── Controllers/Api/V1/     Health, Metal, Standard, ModuleNotAvailable
+│   │   ├── Controllers/Api/V1/     Health, Metal, Standard, Attachment
+│   │   │   ├── Research/           Record (16 modules), Workflow, Analysis, Import, ProjectMember, Workspace
 │   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
 │   │   │   ├── Organization/       Organization, Member, Department, Team, Setting, Invitation, MyOrganization
 │   │   │   └── Auth/               AuthController, AccountController, EmailVerificationController, PasswordResetController
-│   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload, SecurityHeaders, EnsureAccountIsActive
+│   │   ├── Middleware/             ForceJsonResponse, EnsureValidJsonPayload, SecurityHeaders, EnsureAccountIsActive, ResolveOrganization
 │   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
 │   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     32 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
+│   ├── Models/                     40 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
 │   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
-│   ├── Policies/UserPolicy.php     What may be done to which account
+│   ├── Policies/                   UserPolicy, OrganizationPolicy, RecordPolicy (everything in a project), ...
 │   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, permission gate, strict models
 │   ├── Repositories/               Database queries
 │   ├── Services/Auth/              AuthService, EmailVerificationService, PasswordResetService, SessionService
 │   ├── Services/Access/            Users, invitations, role requests, role permissions, profile
 │   ├── Services/Organizations/     Organizations, members, departments, teams, settings, invitations
-│   └── Support/                    CommonRules, FrontendUrl, Access/ (PermissionCatalogue, Csv, ...)
+│   ├── Services/Research/          Index calculator, statistics, reports, notifications
+│   └── Support/                    CommonRules, FrontendUrl, Access/, Tenancy/, Projects/, Research/
 ├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php
 ├── database/
 │   ├── factories/                  One factory per model (test data only)
@@ -475,6 +544,8 @@ backend/
     ├── Feature/Auth/               Registration, Login, ProtectedRoutes, EmailVerification, PasswordReset, SessionSecurity
     ├── Feature/Access/             Permissions, users, invitations, role requests, account, logs, first admin, upgrade
     ├── Feature/Organizations/      Organization roles, members, invitations, departments, teams, settings, migration
+    ├── Feature/Tenancy/            Isolation: scope, requests, people, files, cache, jobs, visits, migration, guard
+    ├── Feature/Research/           Isolation of every research endpoint, workflows, rules
     ├── Feature/Api/V1/             Endpoints, errors, CORS, database outage
     ├── Feature/Database/           Transactions, constraints, seeders
     ├── Feature/Infrastructure/     Docker services (opt-in)
@@ -494,7 +565,7 @@ Repository (queries) and the Model. The answer goes back out through an API Reso
 | `sessions` | `id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity` | Server-side sessions |
 | `password_reset_tokens` | `email`, `token` (hashed), `created_at` | Single-use reset tokens |
 
-The complete schema (31 tables, ER diagrams, indexes and integrity rules) is documented in
+The complete schema (42 tables, ER diagrams, indexes and integrity rules) is documented in
 **[DATABASE.md](DATABASE.md)**.
 
 ---

@@ -124,13 +124,13 @@ class MemberTest extends OrganizationTestCase
     {
         $department = $this->department();
         $anna = $this->member(OrganizationRole::Admin, attributes: ['department_id' => $department->id]);
-        $anna->user->forceFill(['name' => 'Anna Khan', 'email' => 'anna@river.org'])->save();
+        $anna->user->forceFill(['name' => 'Qxanna Khan', 'email' => 'anna@river.org'])->save();
         $left = $this->member(attributes: ['status' => MembershipStatus::Left]);
         $team = $this->team($anna);
         $this->actAs($this->owner);
         $ids = fn (string $query) => array_column($this->getJson($this->url("/members?{$query}"))->assertOk()->json('data'), 'id');
 
-        $this->assertSame([$anna->id], $ids('search=anna'));
+        $this->assertSame([$anna->id], $ids('search=qxanna'));
         $this->assertSame([$anna->id], $ids('search=river.org'));
         $this->assertSame([], $ids('search=%25'));
         $this->assertSame([$anna->id], $ids('role=admin'));

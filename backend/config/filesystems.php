@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private files leave through the API only, after an access check.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

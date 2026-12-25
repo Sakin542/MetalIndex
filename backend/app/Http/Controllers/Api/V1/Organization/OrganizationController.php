@@ -23,6 +23,7 @@ use App\Services\Organizations\OrganizationService;
 use App\Services\Organizations\OrganizationSettingsService;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\PrivateImages;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -42,7 +43,7 @@ class OrganizationController extends Controller
     public function index(ListOrganizationsRequest $request): JsonResponse
     {
         return ApiResponse::paginated(
-            $this->repository->organizations($request->filters())->paginate($request->perPage())->withQueryString(),
+            $this->repository->organizations($request->filters(), $request->perPage()),
             OrganizationResource::class,
             'Organizations retrieved successfully',
         );
@@ -58,6 +59,12 @@ class OrganizationController extends Controller
     public function show(Request $request, Organization $organization): JsonResponse
     {
         return ApiResponse::success($this->present($request, $organization), 'Organization retrieved successfully');
+    }
+
+    /** GET /organizations/{organization}/usage */
+    public function usage(Organization $organization): JsonResponse
+    {
+        return ApiResponse::success($this->repository->usage($organization), 'Usage retrieved successfully');
     }
 
     public function update(SaveOrganizationRequest $request, Organization $organization): JsonResponse
@@ -101,7 +108,7 @@ class OrganizationController extends Controller
     {
         $organization = $this->organizations->suspend($request->user(), $organization, $request->validated('reason'));
 
-        return ApiResponse::success($this->present($request, $organization), 'The organization is suspended. Its members can still read everything.');
+        return ApiResponse::success($this->present($request, $organization), 'The organization is suspended. Its members have no access until you restore it.');
     }
 
     public function archive(ChangeOrganizationStatusRequest $request, Organization $organization): JsonResponse
@@ -171,16 +178,19 @@ class OrganizationController extends Controller
     {
         // Read again: the change may have changed what this person can do.
         $access = OrganizationAccess::for($request->user(), $organization);
-        $organization->loadExists('activeOwners as has_owner');
+        $hasOwner = TenantContext::current()->run($organization, fn () => $organization->activeOwners()->exists());
+        $profile = [...(new OrganizationResource($organization))->resolve($request), 'has_owner' => $hasOwner];
 
-        return ['organization' => [
-            ...(new OrganizationResource($organization))->resolve($request),
+        // A platform administrator who acts from the list sees no more than the list shows.
+        return ['organization' => ! $access->isInside() ? $profile : [
+            ...$profile,
             'my_role' => $access->role()?->value,
             'my_role_label' => $access->role()?->label(),
             'permissions' => $access->permissions(),
             'can_create_teams' => $access->checkCreateTeams()->allowed(),
             'head_of' => $access->headOf(),
-            'preferences' => $this->settings->preferences($organization),
+            // Own choice first, then the organization, then the platform default.
+            'preferences' => [...$this->settings->preferences($organization), ...array_filter($request->user()->ownPreferences())],
         ]];
     }
 }

@@ -25,7 +25,7 @@ class InvitationController extends Controller
     {
         $filters = $request->filters();
 
-        $page = UserInvitation::query()->toPlatform()->with(['role', 'inviter'])
+        $page = UserInvitation::query()->with(['role', 'inviter'])
             ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->withStatus($status))
             ->when($filters['search'] ?? null, fn (Builder $q, string $search) => $q->where('email', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->latest('id')->paginate($request->perPage())->withQueryString();

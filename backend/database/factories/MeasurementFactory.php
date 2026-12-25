@@ -10,14 +10,13 @@ use App\Models\Laboratory;
 use App\Models\Measurement;
 use App\Models\Sample;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Measurement>
+ * @extends TenantFactory<Measurement>
  */
-class MeasurementFactory extends Factory
+class MeasurementFactory extends TenantFactory
 {
     protected $model = Measurement::class;
 

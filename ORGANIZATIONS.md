@@ -4,7 +4,7 @@ How a university, laboratory or agency manages its own people, departments, rese
 settings in MetalIndex, without access to any other organization's information.
 
 Related: [ACCESS.md](ACCESS.md) (platform roles), [BACKEND.md](BACKEND.md) (API conventions),
-[DATABASE.md](DATABASE.md) (tables).
+[DATABASE.md](DATABASE.md) (tables), [TENANCY.md](TENANCY.md) (how the data of organizations is kept apart).
 
 **Contents**
 
@@ -32,7 +32,7 @@ Related: [ACCESS.md](ACCESS.md) (platform roles), [BACKEND.md](BACKEND.md) (API 
 
 Every signed-in, verified user finds their organization under **My Organization**. People who belong
 to several organizations change between them with the switcher in the top bar. The last one is
-remembered.
+remembered. Every browser tab keeps its own organization.
 
 ## 2. Roles in an organization
 
@@ -62,9 +62,10 @@ Rights that come from a position, not from the table:
 
 An Organization Admin cannot change or remove an Owner. Nobody can give a role higher than their own.
 
-**Platform Administrators** can view, edit, suspend, archive and restore every organization and
-assign the first Owner. They do not manage members, departments, teams or settings; that is the
-organization's own business.
+**Platform Administrators** create, suspend, archive and restore organizations and assign the first
+Owner. They see the list of organizations, not what is inside. To look inside they start a visit with
+a reason: read-only, 60 minutes, and visible to the Owner
+([TENANCY.md, section 7](TENANCY.md#7-visits-by-platform-administrators)).
 
 ## 3. Members
 
@@ -110,14 +111,21 @@ can be replaced but not simply removed. Restoring a team whose leader has left a
 | `invitation_expiry_days` | 1 to 30 | `AUTH_INVITATION_EXPIRE_DAYS` (7) |
 | `default_member_role` | `admin`, `department_head`, `member` | `member` |
 
-Dates on the organization pages already follow the time zone and date format. Language, number format
-and units are only saved for now: translation and unit conversion are later steps.
+Dates, numbers and units are shown with these settings. They change the display only; stored values
+stay as they were reported. The order is: own preference (**Profile**, section **Display**), then the
+organization, then the default of the platform. The language is only saved for now; translation is a
+later step.
+
+The settings page also shows how many members and projects the organization has and how much storage it uses.
 
 ## 8. Suspended and archived organizations
 
-Members can still read everything; nothing can be changed. A platform Administrator suspends (with a
-reason), the Owner or a platform Administrator archives (with the password), and only a platform
-Administrator restores.
+| Status | Members | Who sets it |
+|---|---|---|
+| Suspended | No access, from the next request on | A platform Administrator, with a reason |
+| Archived | Can read everything, change nothing | The Owner or a platform Administrator, with the password |
+
+Only a platform Administrator restores. Nothing is deleted in either case.
 
 ## 9. Security rules
 
@@ -141,6 +149,9 @@ Administrator restores.
 
 ## 10. API reference
 
+Requests to `/organizations/{id}` and below also need the header `X-Organization-Id` with the same ID,
+except the logo and the platform actions. See [TENANCY.md, section 2](TENANCY.md#2-how-a-request-is-isolated).
+
 Base URL `/api/v1`. Every route needs a signed-in, verified user. Lists accept `page` and `per_page`
 (max 100). The response envelope is described in [BACKEND.md](BACKEND.md#response-format).
 
@@ -151,6 +162,7 @@ Base URL `/api/v1`. Every route needs a signed-in, verified user. Lists accept `
 | GET | `/auth/organizations` | Own organizations and the current one |
 | PUT | `/auth/organizations/current` | `organization_id`. Remembers the choice |
 | POST | `/auth/invitations/join` | `token`. Joins with the signed-in account |
+| GET PUT | `/auth/preferences` | Own time zone, language, formats and units; `null` uses the organization's |
 
 **Platform Administrators**
 
@@ -160,6 +172,8 @@ Base URL `/api/v1`. Every route needs a signed-in, verified user. Lists accept `
 | POST | `/organizations` | `name`, `code`, `organization_type`, `country`; optional `description`, `email`, `phone`, `website`, `address`, `city` |
 | POST | `/organizations/{id}/owner` | `email`. First Owner only |
 | POST | `/organizations/{id}/suspend`, `/restore` | `reason` for suspend |
+| POST | `/organizations/{id}/support-access` | `reason`. Starts a visit |
+| DELETE | `/support-access` | Ends the own visit |
 
 **One organization** (`/organizations/{id}` + path)
 
@@ -171,7 +185,8 @@ Base URL `/api/v1`. Every route needs a signed-in, verified user. Lists accept `
 | GET | `/activity` | Owner, Admin, platform | Activity log |
 | GET | `/roles` | `organization.view` | Role matrix |
 | GET POST DELETE | `/logo` | view / update | File field `logo` |
-| GET PUT | `/settings` | `settings.manage` | Only the keys sent are changed. Owner and Admin can still read them while the organization is suspended |
+| GET PUT | `/settings` | `settings.manage` | Only the keys sent are changed. Owner and Admin can still read them while the organization is archived |
+| GET | `/usage` | `settings.manage` | Members, projects and storage |
 | POST | `/transfer-ownership` | `organization.transfer` | `member_id`, `current_password`. The previous Owner becomes Admin |
 | POST | `/archive` | `organization.archive` | `current_password`, optional `reason` |
 | POST | `/leave` | member | |
@@ -214,6 +229,4 @@ php artisan migrate
 | Pages | `frontend/src/pages/org/`, `frontend/src/components/organization/` |
 | Tests | `backend/tests/Feature/Organizations/`, `frontend/src/tests/organizations.test.jsx` |
 
-A new module of an organization uses the `BelongsToOrganization` trait, a route under
-`/organizations/{organization}` and a policy that asks `OrganizationAccess`. Full tenant isolation of
-projects and data follows in STEP 08.
+How to add a table or an endpoint of an organization: [TENANCY.md](TENANCY.md#3-add-a-table-safely).

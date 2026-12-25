@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\DatasetSourceType;
 use App\Enums\DatasetStatus;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Dataset extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'project_id',
@@ -77,5 +79,10 @@ class Dataset extends Model
     public function nextVersionNumber(): int
     {
         return (int) $this->versions()->max('version_number') + 1;
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class];
     }
 }

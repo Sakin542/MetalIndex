@@ -5,6 +5,10 @@
 import { useSyncExternalStore } from 'react'
 import { api, ensureCsrfCookie, onForbidden, onUnauthenticated } from './lib/api.js'
 import { clearPhotos } from './lib/photos.js'
+import { clearWorkspace, onOrganizationChange } from './lib/workspace.js'
+
+// Photos and logos in memory belong to the organization before.
+onOrganizationChange(clearPhotos)
 
 // status: 'loading' until the first /auth/me answer, then 'ready'.
 // ended: why the API ended a running session, shown on the login page.
@@ -52,10 +56,16 @@ function isKnownVisitor() {
   }
 }
 
+/** What this tab kept for the user. Drafts of the old dashboard (src/data/store.js) stay in the browser. */
+function forget() {
+  clearPhotos()
+  clearWorkspace()
+}
+
 function setUser(u) {
   changes += 1
   if (u) rememberVisitor(false)
-  else clearPhotos()
+  else forget()
   set({ status: 'ready', user: toUser(u), ended: null })
 }
 
@@ -63,7 +73,7 @@ onUnauthenticated((message) => {
   // The generic message says "log in to continue"; a blocked account gets its own.
   if (!state.user) return
   changes += 1
-  clearPhotos()
+  forget()
   set({ user: null, ended: /account/.test(message ?? '') ? message : 'Your session has ended. Please log in again.' })
 })
 

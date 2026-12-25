@@ -7,14 +7,13 @@ use App\Enums\QaqcResultStatus;
 use App\Models\Laboratory;
 use App\Models\QAQCRecord;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<QAQCRecord>
+ * @extends TenantFactory<QAQCRecord>
  */
-class QAQCRecordFactory extends Factory
+class QAQCRecordFactory extends TenantFactory
 {
     protected $model = QAQCRecord::class;
 

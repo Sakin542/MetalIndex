@@ -5,14 +5,13 @@ namespace Database\Factories;
 use App\Enums\InstrumentStatus;
 use App\Models\Instrument;
 use App\Models\Laboratory;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Instrument>
+ * @extends TenantFactory<Instrument>
  */
-class InstrumentFactory extends Factory
+class InstrumentFactory extends TenantFactory
 {
     protected $model = Instrument::class;
 

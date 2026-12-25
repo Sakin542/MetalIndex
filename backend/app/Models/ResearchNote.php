@@ -3,6 +3,9 @@
 namespace App\Models;
 
 use App\Enums\ResearchNoteType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
+use App\Support\Projects\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +19,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class ResearchNote extends Model
 {
-    use HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
 
     protected $fillable = [
         'project_id',
@@ -70,12 +73,25 @@ class ResearchNote extends Model
     }
 
     /**
-     * Notes the given user may see: shared notes plus their own private ones.
+     * Notes of visible projects: shared ones plus the user's own private ones. A private
+     * note stays private for everybody else, whatever their role.
      *
      * @param  Builder<self>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
+        ProjectAccess::for($user)->limitRecords($query, static::projectThrough());
         $query->where(fn ($q) => $q->where('is_private', false)->orWhere('user_id', $user->getKey()));
+    }
+
+    /** Private notes of other people. @param  Builder<self>  $query */
+    public function scopeHiddenFrom(Builder $query, User $user): void
+    {
+        $query->where('is_private', true)->where('user_id', '!=', $user->getKey());
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['project_id' => Project::class];
     }
 }

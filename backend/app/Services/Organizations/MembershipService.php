@@ -9,6 +9,7 @@ use App\Enums\TeamRole;
 use App\Exceptions\ApiException;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\Project;
 use App\Models\User;
 use App\Models\UserInvitation;
 use App\Services\Access\ActivityLogger;
@@ -211,8 +212,11 @@ class MembershipService
         $teams = $member->teams()->pluck('name')->all();
         $department = $member->department()->value('name');
         $member->teams()->detach();
+        // Coming back later does not open the old projects again.
+        $projects = Project::query()->withTrashed()->whereHas('members', fn ($q) => $q->whereKey($member->user_id))->get();
+        $projects->each(fn (Project $project) => $project->members()->detach($member->user_id));
 
-        $old = ['status' => $member->status->value, 'role' => $member->role->value, 'department' => $department, 'teams' => $teams];
+        $old = ['status' => $member->status->value, 'role' => $member->role->value, 'department' => $department, 'teams' => $teams, 'projects' => $projects->pluck('name')->all()];
         $member->forceFill(['status' => $status, 'ended_at' => now(), 'department_id' => null])->save();
         User::query()->whereKey($member->user_id)->where('organization_id', $member->organization_id)->update(['organization_id' => null]);
 

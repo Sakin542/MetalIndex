@@ -35,17 +35,9 @@ class MetalService
      */
     public function delete(HeavyMetal $metal): void
     {
-        // Friendly checks; the RESTRICT foreign keys are the safety net for races.
-        if ($this->metals->hasStandardLimits($metal)) {
-            throw ApiException::conflict(
-                "{$metal->name} cannot be deleted because standard limits still reference it. Deactivate it instead."
-            );
-        }
-
-        if ($this->metals->hasMeasurements($metal)) {
-            throw ApiException::conflict(
-                "{$metal->name} cannot be deleted because measurements reference it. Deactivate it instead."
-            );
+        // Friendly check; the RESTRICT foreign keys are the safety net for races.
+        if ($this->metals->isUsed($metal)) {
+            throw ApiException::conflict("{$metal->name} cannot be deleted because standard limits or measurements reference it. Deactivate it instead.");
         }
 
         $this->metals->delete($metal);

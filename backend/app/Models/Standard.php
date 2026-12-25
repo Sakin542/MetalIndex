@@ -4,6 +4,8 @@ namespace App\Models;
 
 use App\Enums\StandardStatus;
 use App\Enums\StandardType;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Support\Tenancy\Tenancy;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class Standard extends Model
 {
-    use HasFactory;
+    use BelongsToOrganization, HasFactory;
 
     protected $fillable = [
         'name',
@@ -52,5 +54,10 @@ class Standard extends Model
     public function limits(): HasMany
     {
         return $this->hasMany(StandardLimit::class);
+    }
+
+    public static function tenancy(): Tenancy
+    {
+        return Tenancy::Shared;
     }
 }

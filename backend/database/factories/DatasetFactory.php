@@ -7,14 +7,13 @@ use App\Enums\DatasetStatus;
 use App\Models\Dataset;
 use App\Models\Project;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
  * Test data only; never used by seeders.
  *
- * @extends Factory<Dataset>
+ * @extends TenantFactory<Dataset>
  */
-class DatasetFactory extends Factory
+class DatasetFactory extends TenantFactory
 {
     protected $model = Dataset::class;
 

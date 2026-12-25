@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMember;
 use App\Models\User;
 use App\Support\Organizations\OrganizationAccess;
+use App\Support\Tenancy\TenantContext;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -37,7 +38,7 @@ final class OrganizationTransaction
                 throw ApiException::forbidden('Your account can no longer make this change.');
             }
 
-            return $callback($locked, $freshActor, OrganizationAccess::for($freshActor, $locked));
+            return TenantContext::current()->run($locked, fn () => $callback($locked, $freshActor, OrganizationAccess::for($freshActor, $locked)));
         });
     }
 

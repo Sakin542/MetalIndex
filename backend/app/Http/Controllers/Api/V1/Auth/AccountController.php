@@ -14,6 +14,7 @@ use App\Models\Permission;
 use App\Repositories\AccessLogRepository;
 use App\Services\Access\ProfileService;
 use App\Services\Auth\SessionService;
+use App\Support\Organizations\SettingsCatalogue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -31,6 +32,22 @@ class AccountController extends Controller
         $permissions = Permission::query()->whereIn('slug', $request->user()->permissionSlugs())->orderBy('id')->get();
 
         return ApiResponse::success(['groups' => RoleController::groups($permissions)], 'Access retrieved successfully');
+    }
+
+    /** GET /auth/preferences: NULL = as the organization shows it. */
+    public function preferences(Request $request): JsonResponse
+    {
+        return ApiResponse::success($request->user()->ownPreferences(), 'Preferences retrieved successfully');
+    }
+
+    /** PUT /auth/preferences: only the values that are sent change. For display only; stored results never change. */
+    public function updatePreferences(Request $request): JsonResponse
+    {
+        $rules = array_intersect_key(SettingsCatalogue::rules(), array_flip(SettingsCatalogue::PREFERENCES));
+        $values = $request->validate(array_map(fn (array $rule) => ['sometimes', 'nullable', ...$rule], $rules));
+        $request->user()->preferences()->updateOrCreate([], $values);
+
+        return ApiResponse::success($request->user()->unsetRelation('preferences')->ownPreferences(), 'Your preferences were saved.');
     }
 
     /** GET /auth/login-history */

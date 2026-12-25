@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Enums\CalculationStatus;
+use App\Models\Concerns\BelongsToOrganization;
+use App\Models\Concerns\BelongsToProject;
 use App\Models\Concerns\ProtectsScientificHistory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class IndexResult extends Model
 {
-    use HasFactory, ProtectsScientificHistory;
+    use BelongsToOrganization, BelongsToProject, HasFactory, ProtectsScientificHistory;
 
     protected $fillable = [
         'analysis_id',
@@ -84,5 +86,15 @@ class IndexResult extends Model
     protected function mutableColumns(): array
     {
         return ['calculation_status', 'interpretation'];
+    }
+
+    protected function tenantParents(): array
+    {
+        return ['analysis_id' => Analysis::class, 'sampling_site_id' => SamplingSite::class, 'sample_id' => Sample::class, 'pollution_index_id' => PollutionIndex::class];
+    }
+
+    protected static function projectThrough(): array
+    {
+        return ['analysis'];
     }
 }
