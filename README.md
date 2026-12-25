@@ -120,10 +120,10 @@ What works today:
 - Branded transactional emails in the MetalIndex "Field Report" design, delivered through SMTP (Gmail) or caught locally by Mailpit.
 - Five roles with permissions enforced by the API. Administrators invite, suspend and promote users, edit role permissions and read the activity log.
 - Your own profile with photo and ORCID iD, role requests, login history and signed-in devices.
-- Protected dashboard routes; reference data (12 metals, 11 standards with 90 limits) served by the API and editable by administrators.
+- Protected dashboard routes; reference data (12 metals, 13 standards with 109 limits) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
 - A public map page (`/map`): street, satellite and terrain maps, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
-- A public data page (`/data`): limits for drinking water, rivers, farming, soil and sediment from the Bangladesh government, WHO, FAO, India, the USA, the EU and Canada, results of national surveys, and a link to every source.
+- A public data page (`/data`): limits for drinking water, rivers, farming, soil and sediment from the Bangladesh government, WHO, FAO, India, the USA, the EU, Japan and Canada, results of national surveys, and a link to every source.
 - 307 automated backend tests and 54 frontend tests.
 
 ---
@@ -1933,7 +1933,7 @@ cd backend
 composer install
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
 php artisan key:generate
-php artisan migrate --seed    # tables + 12 metals and 11 standards with 90 limits
+php artisan migrate --seed    # tables + 12 metals and 13 standards with 109 limits
 php artisan serve             # http://127.0.0.1:8000
 ```
 

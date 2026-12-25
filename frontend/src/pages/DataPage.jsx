@@ -62,9 +62,9 @@ function LimitsTable({ metals, standards, unit }) {
       <table className="w-full table-fixed text-left text-[13px] text-ink/85">
         <thead className="border-b border-ink/10 bg-mint text-[12.5px] text-ink">
           <tr className="h-24 sm:h-20">
-            <th scope="col" className="sticky left-0 w-[8.5rem] bg-mint px-3 py-3 align-top font-semibold sm:w-40 sm:px-4">Metal</th>
+            <th scope="col" className="sticky left-0 w-[8.5rem] bg-mint px-3 py-3 align-top font-semibold sm:w-39 sm:px-4">Metal</th>
             {standards.map((s) => (
-              <th key={s.id} scope="col" className={`w-[8.5rem] px-3 py-3 align-top font-semibold sm:w-40 sm:px-4 ${s.country === 'BD' ? 'bg-leaf-600 text-white' : ''}`}>
+              <th key={s.id} scope="col" className={`w-[8.5rem] px-3 py-3 align-top font-semibold sm:w-39 sm:px-4 ${s.country === 'BD' ? 'bg-leaf-600 text-white' : ''}`}>
                 {place(s)}
                 <span className={`block text-[11px] font-normal leading-snug ${s.country === 'BD' ? 'text-white' : 'text-ink/70'}`}>{s.name.split(': ').at(-1).replace(/ \(.*\)$/, '')}</span>
               </th>
