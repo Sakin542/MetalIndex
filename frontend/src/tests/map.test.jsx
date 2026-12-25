@@ -125,6 +125,16 @@ describe('map page', () => {
     }
   })
 
+  test('the side panels describe the map and show known places on it', async () => {
+    await openMap()
+    const facts = screen.getByRole('complementary', { name: /at a glance/i })
+    expect(facts.textContent).toMatch(/districts\s*64/i)
+    const places = screen.getByRole('complementary', { name: /places to know/i })
+    expect(places.textContent).toMatch(/not MetalIndex measurements/i)
+    await userEvent.click(within(places).getByRole('button', { name: /Hazaribagh/ }))
+    expect(screen.getByRole('status').textContent).toMatch(/Hazaribagh.*Dhaka district/)
+  })
+
   test('map credits fold away on the first click and stay one click away', async () => {
     await openMap()
     const button = screen.getByRole('button', { name: 'Map credits' })

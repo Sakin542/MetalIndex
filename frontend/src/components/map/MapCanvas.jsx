@@ -70,7 +70,7 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
 
     m.on('click', (e) => {
       const point = { lat: e.latlng.lat, lng: e.latlng.lng }
-      latest.current.onPoint(point, placeName(districts.features, point))
+      latest.current.onPoint(point, districtAt(point))
     })
     m.on('locationfound', (e) => latest.current.onLocated({ point: { lat: e.latlng.lat, lng: e.latlng.lng }, inside: LIMITS.contains(e.latlng) }))
     m.on('locationerror', (e) => latest.current.onLocated({ denied: e.code === 1 }))
@@ -178,6 +178,9 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
     </div>
   )
 }
+
+export const COUNTS = { divisions: divisions.features.length, districts: districts.features.length, rivers: rivers.features.length }
+export const districtAt = (point) => placeName(districts.features, point)
 
 /** [division, [district, ...]] in alphabetical order, for the district picker. */
 export const DISTRICTS_BY_DIVISION = Object.entries(
