@@ -59,9 +59,9 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
     L.control.attribution({ position: 'bottomright', prefix: false }).addTo(m)
     map.current = m
 
-    // The open panel covers the left side on large screens: keep the target beside it.
+    // The open panel covers the left side of a wide map: keep the target beside it.
     const fit = (bounds, options) => {
-      const wide = latest.current.panelOpen && m.getSize().x >= 1024
+      const wide = latest.current.panelOpen && m.getSize().x >= 800
       m.fitBounds(bounds, { paddingTopLeft: [wide ? 380 : 24, 24], paddingBottomRight: [56, 48], animate: !still(), ...options })
     }
     const showAll = (options) => fit(BANGLADESH, options)
