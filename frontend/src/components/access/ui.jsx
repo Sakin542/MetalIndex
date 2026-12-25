@@ -21,10 +21,10 @@ export function Avatar({ name, photoUrl, className = 'h-9 w-9 text-[12px]' }) {
     }
   }, [photoUrl])
 
-  const shape = `${className} shrink-0 rounded-full ring-2 ring-white shadow`
+  const shape = `${className} shrink-0 rounded-full`
   if (src) return <img src={src} alt="" className={`${shape} object-cover`} />
   return (
-    <span aria-hidden="true" className={`${shape} grid place-items-center bg-linear-to-br from-leaf-500 to-[#0b7a86] font-display font-bold text-white`}>
+    <span aria-hidden="true" className={`${shape} grid place-items-center bg-leaf-600 font-display font-bold text-white`}>
       {initials(name)}
     </span>
   )
@@ -74,13 +74,13 @@ export function Loadable({ request, empty, children }) {
     )
   }
   if (Array.isArray(data) && data.length === 0 && empty) return empty
-  return <div className={loading ? 'opacity-60 transition-opacity' : ''} aria-busy={loading}>{children(data)}</div>
+  return <div className={`flex min-w-0 flex-1 flex-col ${loading ? 'opacity-60 transition-opacity' : ''}`} aria-busy={loading}>{children(data)}</div>
 }
 
 export function Pagination({ meta, onPage }) {
   if (!meta || meta.total === 0) return null
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 px-4 py-3 text-[12.5px] text-ink/65">
+    <nav aria-label="Pages" className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-ink/8 px-4 py-3 text-[12.5px] text-ink/65">
       <span>
         {meta.from ?? 0}–{meta.to ?? 0} of {meta.total}
       </span>
@@ -185,15 +185,37 @@ export function ConfirmDialog({ title, consequences, confirmLabel, danger = fals
 
 export function Section({ icon: Icon, title, action, children, className = '' }) {
   return (
-    <section className={`${PANEL} ${className}`}>
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-4">
-        <h2 className="flex items-center gap-2 font-display text-[16px] font-semibold text-ink">
-          {Icon && <Icon className="h-5 w-5 text-ink/80" aria-hidden="true" />} {title}
+    <section className={`${PANEL} flex min-w-0 flex-col overflow-hidden ${className}`}>
+      <div className="flex min-h-13 flex-wrap items-center justify-between gap-2 border-b border-ink/10 px-4 py-2.5 sm:px-5">
+        <h2 className="flex items-center gap-2.5 font-display text-[16px] font-semibold text-ink">
+          {Icon && <Icon className="h-4.5 w-4.5 shrink-0 text-ink/60" aria-hidden="true" />} {title}
         </h2>
         {action}
       </div>
       {children}
     </section>
+  )
+}
+
+const EVENT_TONE = [
+  [/suspend|deactivat|cancel|reject|fail/, 'bg-[#f2702f]'],
+  [/remov|archiv|delet|left|leave/, 'bg-red-500'],
+  [/creat|add|join|accept|restor|reactivat|activat|approv|assign/, 'bg-leaf-500'],
+]
+
+/** Activity log entries on a line. render(entry) returns the text below the description. */
+export function Timeline({ entries, render }) {
+  return (
+    <ol className="flex-1 px-4 pb-3 pt-4 sm:px-5">
+      {entries.map((e, i) => (
+        <li key={e.id} className="relative pb-3.5 pl-6 text-[13px] text-ink">
+          {i < entries.length - 1 && <span className="absolute bottom-0 left-[5px] top-3 w-0.5 bg-ink/10" aria-hidden="true" />}
+          <span className={`absolute left-0 top-1 h-3 w-3 rounded-full ring-3 ring-white ${EVENT_TONE.find(([pattern]) => pattern.test(e.action ?? ''))?.[1] ?? 'bg-[#2a93d8]'}`} aria-hidden="true" />
+          <span className="font-medium wrap-anywhere">{e.description}</span>
+          {render(e)}
+        </li>
+      ))}
+    </ol>
   )
 }
 

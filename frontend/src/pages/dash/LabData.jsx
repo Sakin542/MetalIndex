@@ -70,7 +70,7 @@ export default function LabData() {
 
         {rows.length ? (
           <div className="max-h-[65vh] overflow-auto">
-            <table className="w-full min-w-200">
+            <table className="dash-table min-w-260">
               <thead className="sticky top-0 bg-white">
                 <tr className="border-b border-ink/8">
                   <th className={TH}>Sample</th>

@@ -40,10 +40,10 @@ final class PermissionCatalogue
             'login_history.view' => ['View login history', 'See sign-ins and failed logins of all users', null],
         ],
         'organizations' => [
-            'organizations.view' => ['View organizations', 'See organizations', 7],
-            'organizations.create' => ['Create organizations', 'Add organizations', 7],
-            'organizations.update' => ['Edit organizations', 'Change organizations', 7],
-            'organizations.delete' => ['Archive organizations', 'Archive organizations', 7],
+            'organizations.view' => ['View all organizations', 'See every organization on the platform and choose its first Owner', null],
+            'organizations.create' => ['Create organizations', 'Add organizations', null],
+            'organizations.update' => ['Edit organizations', 'Change or suspend any organization', null],
+            'organizations.delete' => ['Archive organizations', 'Archive and restore any organization', null],
         ],
         'projects' => [
             'projects.view' => ['View projects', 'See the projects one belongs to', 9],
@@ -180,8 +180,12 @@ final class PermissionCatalogue
         'roles.view', 'roles.update', 'role_requests.review', 'activity_logs.view',
     ];
 
-    /** Whoever holds these could give themselves every other permission, so no other role may get them. */
-    public const ADMIN_ONLY = ['roles.update'];
+    /**
+     * Only for the Admin role: whoever holds roles.update could give themselves every
+     * other permission, and organizations.* reaches into every organization. Work
+     * inside one organization is decided by the organization role instead.
+     */
+    public const ADMIN_ONLY = ['roles.update', 'organizations.view', 'organizations.create', 'organizations.update', 'organizations.delete'];
 
     /** Read access to approved research data, shared by every role. */
     private const READ = [

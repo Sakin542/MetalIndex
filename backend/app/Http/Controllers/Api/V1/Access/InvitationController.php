@@ -19,15 +19,13 @@ use Illuminate\Support\Arr;
 
 class InvitationController extends Controller
 {
-    private const NOT_SENT = 'The invitation was saved, but the email could not be sent. Please resend it in a few minutes.';
-
     public function __construct(private readonly InvitationService $invitations) {}
 
     public function index(ListInvitationsRequest $request): JsonResponse
     {
         $filters = $request->filters();
 
-        $page = UserInvitation::query()->with(['role', 'inviter'])
+        $page = UserInvitation::query()->toPlatform()->with(['role', 'inviter'])
             ->when($filters['status'] ?? null, fn (Builder $q, string $status) => $q->withStatus($status))
             ->when($filters['search'] ?? null, fn (Builder $q, string $search) => $q->where('email', 'like', '%'.addcslashes($search, '%_\\').'%'))
             ->latest('id')->paginate($request->perPage())->withQueryString();
@@ -42,7 +40,7 @@ class InvitationController extends Controller
 
         return ApiResponse::created(
             ['invitation' => $this->present($invitation), 'email_sent' => $sent],
-            $sent ? "Invitation sent to {$invitation->email}." : self::NOT_SENT,
+            $sent ? "Invitation sent to {$invitation->email}." : InvitationService::NOT_SENT,
         );
     }
 
@@ -52,7 +50,7 @@ class InvitationController extends Controller
 
         return ApiResponse::success(
             ['invitation' => $this->present($invitation->refresh()), 'email_sent' => $sent],
-            $sent ? "A new link was sent to {$invitation->email}. The old link no longer works." : self::NOT_SENT,
+            $sent ? "A new link was sent to {$invitation->email}. The old link no longer works." : InvitationService::NOT_SENT,
         );
     }
 
@@ -71,7 +69,10 @@ class InvitationController extends Controller
 
         return ApiResponse::success([
             'email' => $invitation->email,
-            'role_label' => $invitation->role->name,
+            'role_label' => $invitation->organization_role?->label() ?? $invitation->role->name,
+            // null: an invitation to MetalIndex itself.
+            'organization' => $invitation->organization?->name,
+            'has_account' => $this->invitations->hasAccount($invitation),
             'expires_at' => $invitation->expires_at->toIso8601String(),
         ], 'Invitation retrieved successfully');
     }
@@ -83,6 +84,15 @@ class InvitationController extends Controller
         $auth->startSession($request, $user);
 
         return ApiResponse::created(['user' => new UserResource($user)], 'Welcome to MetalIndex! Your account is ready.');
+    }
+
+    /** POST /auth/invitations/join: a signed-in user joins the organization of the invitation. */
+    public function join(Request $request): JsonResponse
+    {
+        $token = $request->validate(['token' => ['required', 'string', 'max:255']])['token'];
+        $member = $this->invitations->join($token, $request->user());
+
+        return ApiResponse::success(['organization_id' => $member->organization_id], "Welcome to {$member->organization->name}!");
     }
 
     /** @return array<string, mixed> */

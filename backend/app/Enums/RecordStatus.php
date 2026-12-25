@@ -5,7 +5,7 @@ namespace App\Enums;
 use App\Enums\Concerns\HasLabels;
 
 /**
- * Lifecycle of reference records (organizations, laboratories, analytical methods).
+ * Lifecycle of reference records (laboratories, analytical methods).
  */
 enum RecordStatus: string
 {

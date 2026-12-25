@@ -7,7 +7,7 @@ const menu = async () => {
   const nav = await screen.findByRole('navigation', { name: /dashboard/i })
   return within(nav).getAllByRole('link').map((a) => a.textContent.trim())
 }
-const OWN = ['Dashboard', 'My Profile', 'Security']
+const OWN = ['Dashboard', 'My Organization', 'My Profile', 'Security']
 
 describe('protected routes', () => {
   test('sends visitors to the login page', async () => {
@@ -67,7 +67,7 @@ describe('protected routes', () => {
 describe('menu', () => {
   test('shows every administration page to an administrator', async () => {
     await renderApp('/dashboard', makeUser('admin', ADMIN_PERMISSIONS))
-    expect(await menu()).toEqual(['Dashboard', 'Users', 'Invitations', 'Role Requests', 'Roles & Permissions', 'Activity Log', 'My Profile', 'Security'])
+    expect(await menu()).toEqual(['Dashboard', 'My Organization', 'Users', 'Invitations', 'Role Requests', 'Roles & Permissions', 'Activity Log', 'My Profile', 'Security'])
   })
 
   test.each(['project_manager', 'researcher', 'lab_analyst', 'viewer'])('shows only the own pages to a %s', async (role) => {

@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Models;
 use App\Models\User;
+use App\Support\Organizations\OrganizationAccess;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -26,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configurePasswordRules();
         $this->configureGates();
         $this->configureMorphMap();
+
+        // {organization} in a route checks access first; everything below it is looked up inside it.
+        Route::bind('organization', fn (string $id) => OrganizationAccess::bind(request(), $id));
 
         // Outside production, fail loudly on lazy loading (N+1 queries),
         // silently discarded attributes and missing attributes.
@@ -99,6 +104,8 @@ class AppServiceProvider extends ServiceProvider
             'analysis' => Models\Analysis::class,
             'research_note' => Models\ResearchNote::class,
             'role' => Models\Role::class,
+            'department' => Models\Department::class,
+            'team' => Models\Team::class,
             'user_invitation' => Models\UserInvitation::class,
             'role_request' => Models\RoleRequest::class,
         ]);

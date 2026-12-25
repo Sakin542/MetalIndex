@@ -43,7 +43,7 @@ function Matrix({ data, editable, onSaved, onOutdated }) {
         <p className="text-[12.5px] text-ink/60">Changes apply to the next click of every user with the role.</p>
       </div>
       <div className="max-h-[70vh] overflow-auto">
-        <table className="w-full min-w-200 border-separate border-spacing-0 text-[13px] text-ink">
+        <table className="dash-table dash-table-tall min-w-260 border-separate border-spacing-0 text-[13px] text-ink">
           <thead>
             <tr>
               <th scope="col" className="sticky left-0 top-0 z-20 min-w-36 sm:min-w-60 border-b border-ink/10 bg-white p-3 text-left align-bottom font-semibold">Permission</th>

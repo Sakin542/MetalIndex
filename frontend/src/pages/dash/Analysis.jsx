@@ -87,7 +87,7 @@ export default function Analysis() {
           <section className={PANEL}>
             <h2 className="px-5 pt-4 font-display text-[16px] font-semibold text-ink">Descriptive statistics ({UNIT[medium]})</h2>
             <div className="overflow-x-auto p-2">
-              <table className="w-full min-w-200">
+              <table className="dash-table min-w-250">
                 <thead>
                   <tr className="border-b border-ink/8">
                     {['Metal', 'n', 'Min', 'Max', 'Mean', 'Median', 'SD', 'CV %', medium === 'water' ? 'Standard' : 'Background', '% above'].map((h, i) => (

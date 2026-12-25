@@ -37,9 +37,9 @@ function PhotoCard({ user }) {
 
   return (
     <Section icon={Camera} title="Photo">
-      <div className="space-y-3 p-5 pt-3">
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar name={user.name} photoUrl={user.photo_url} className="h-20 w-20 text-[24px]" />
+      <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
+        <div className="flex flex-1 flex-wrap items-center gap-5">
+          <Avatar name={user.name} photoUrl={user.photo_url} className="h-28 w-28 text-[34px]" />
           <div className="flex flex-wrap gap-2">
             <input ref={input} id="photo" type="file" accept="image/jpeg,image/png,image/webp" className="peer sr-only" onChange={(e) => choose(e.target.files[0])} disabled={busy} />
             <label htmlFor="photo" className={`${BTN_GHOST} cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-leaf-600`}>
@@ -189,17 +189,13 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={UserRound} title="My profile" desc="Your details, email address and role." />
-      <div className="grid items-start gap-5 xl:grid-cols-2">
-        <div className="space-y-5">
-          <PhotoCard user={user} />
-          <Section icon={UserRound} title="Details">
-            <div className="p-5 pt-3"><ProfileForm profile={user} onSave={updateProfile} /></div>
-          </Section>
-        </div>
-        <div className="space-y-5">
-          <EmailCard user={user} />
-          <RoleCard user={user} />
-        </div>
+      <div className="grid gap-5 xl:grid-cols-2">
+        <PhotoCard user={user} />
+        <EmailCard user={user} />
+        <Section icon={UserRound} title="Details">
+          <div className="p-5 pt-3"><ProfileForm profile={user} onSave={updateProfile} /></div>
+        </Section>
+        <RoleCard user={user} />
       </div>
     </div>
   )

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
   Home,
+  Building2,
+  Landmark,
   Users,
   MailPlus,
   KeyRound,
@@ -18,21 +20,23 @@ import {
   MailWarning,
 } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
-import LeafTilesBackground from '../components/LeafTilesBackground.jsx'
 import { logout, refreshAccess, resendVerification, useAuth } from '../auth.js'
 import { apiError } from '../lib/api.js'
 import { can } from '../lib/access.js'
 import { Avatar } from '../components/access/ui.jsx'
+import OrganizationSwitcher from '../components/organization/OrganizationSwitcher.jsx'
+import { useApi } from '../hooks/useApi.js'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
 
 // Section -> [label, icon, path, permissions (any of them)]. Features of later
 // steps add their link when they are built.
 const NAV = [
-  [null, [['Dashboard', Home, '']]],
+  [null, [['Dashboard', Home, ''], ['My Organization', Building2, 'organization']]],
   [
     'Administration',
     [
       ['Users', Users, 'users', ['users.view']],
+      ['Organizations', Landmark, 'organizations', ['organizations.view']],
       ['Invitations', MailPlus, 'invitations', ['users.invite']],
       ['Role Requests', KeyRound, 'role-requests', ['role_requests.review']],
       ['Roles & Permissions', ShieldCheck, 'roles', ['roles.view']],
@@ -54,7 +58,7 @@ function Sidebar({ user, onNavigate }) {
   const sections = NAV.map(([title, items]) => [title, items.filter(visible)]).filter(([, items]) => items.length)
 
   return (
-    <div className="flex h-full flex-col bg-[#023749]">
+    <div className="flex min-h-full flex-col bg-[#023749]">
       <div className="border-b border-white/10 px-4 py-4">
         <Logo light compact />
       </div>
@@ -71,7 +75,7 @@ function Sidebar({ user, onNavigate }) {
                     onClick={onNavigate}
                     className={({ isActive }) =>
                       `flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-[14.5px] font-medium transition ${
-                        isActive ? 'bg-leaf-600 text-white shadow-md shadow-black/20' : 'text-white/85 hover:bg-white/8 hover:text-white'
+                        isActive ? 'bg-leaf-600 text-white' : 'text-white/85 hover:bg-white/8 hover:text-white'
                       }`
                     }
                   >
@@ -188,6 +192,9 @@ export default function DashboardLayout() {
   const { status, user, ended } = useAuth()
   const [drawer, setDrawer] = useState(false)
   const { pathname } = useLocation()
+  // The API needs a verified email address for organizations.
+  const organizations = useApi(user?.emailVerified ? '/auth/organizations' : null)
+  const mine = organizations.data
 
   useEffect(() => {
     setDrawer(false)
@@ -217,7 +224,6 @@ export default function DashboardLayout() {
 
   return (
     <div className="relative isolate min-h-screen bg-[#f7f9f4]">
-      <LeafTilesBackground subtle className="lg:left-58" />
       {/* top bar */}
       <header className="sticky top-0 z-40 print:hidden flex h-16 items-center gap-3 border-b border-ink/8 bg-[#fbfbf1]/95 pr-4 backdrop-blur sm:h-18 sm:pr-6 lg:ml-58 lg:pl-6">
         <div className="flex h-full items-center gap-2 pl-3 lg:hidden">
@@ -232,7 +238,8 @@ export default function DashboardLayout() {
           <Logo />
         </div>
 
-        <div className="ml-auto flex items-center gap-2 sm:gap-4">
+        <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+          {mine?.organizations.length > 0 && <OrganizationSwitcher organizations={mine.organizations} currentId={mine.current_organization_id} />}
           <UserMenu user={user} />
         </div>
       </header>
@@ -260,7 +267,7 @@ export default function DashboardLayout() {
       )}
 
       <main className="lg:pl-58 print:pl-0">
-        <Outlet context={{ user }} />
+        <Outlet context={{ user, organizations }} />
       </main>
     </div>
   )

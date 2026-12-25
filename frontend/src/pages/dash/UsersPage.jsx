@@ -5,7 +5,7 @@ import { useApi } from '../../hooks/useApi.js'
 import { useDebouncedInput, useListParams } from '../../hooks/useListParams.js'
 import { apiError } from '../../lib/api.js'
 import { can, formatDate, ROLES, USER_STATUS } from '../../lib/access.js'
-import { BTN, BTN_GHOST, Empty, INPUT, PageHeader, PANEL, SearchBox, TD, TH } from '../../components/dashboard/ui.jsx'
+import { BTN, BTN_GHOST, DataTable, Empty, INPUT, PageHeader, PANEL, SearchBox, TD, TH } from '../../components/dashboard/ui.jsx'
 import { Avatar, downloadFromApi, Loadable, Notice, Pagination, StatusBadge } from '../../components/access/ui.jsx'
 
 const DEFAULTS = { search: '', role: '', status: '', sort: 'created_at', direction: 'desc' }
@@ -79,7 +79,7 @@ export default function UsersPage() {
         <Loadable request={request} empty={<Empty icon={Users} title="No users found">Change the search or the filters.</Empty>}>
           {(users) => (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-180">
+              <DataTable className="min-w-230">
                 <thead className="border-b border-ink/8">
                   <tr>
                     <SortHeader column="name" params={params} onSort={setParams}>Name</SortHeader>
@@ -110,7 +110,7 @@ export default function UsersPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
           )}
         </Loadable>

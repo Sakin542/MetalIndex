@@ -5,7 +5,7 @@ import { useApi } from '../../hooks/useApi.js'
 import { useDebouncedInput, useListParams } from '../../hooks/useListParams.js'
 import { api, apiError } from '../../lib/api.js'
 import { formatDate, INVITATION_STATUS, ROLES } from '../../lib/access.js'
-import { BTN, BTN_GHOST, Empty, Field, INPUT, PageHeader, PANEL, SearchBox, TD, TH } from '../../components/dashboard/ui.jsx'
+import { BTN, BTN_GHOST, DataTable, Empty, Field, INPUT, PageHeader, PANEL, SearchBox, TD, TH } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Notice, Pagination, StatusBadge } from '../../components/access/ui.jsx'
 
 function InviteDialog({ me, onDone, onClose }) {
@@ -86,7 +86,7 @@ export default function InvitationsPage() {
         <Loadable request={request} empty={<Empty icon={MailPlus} title="No invitations">Invite someone to give them access with a role.</Empty>}>
           {(rows) => (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-180">
+              <DataTable className="min-w-260">
                 <thead className="border-b border-ink/8">
                   <tr>{['Email', 'Role', 'Status', 'Invited by', 'Expires', 'Actions'].map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr>
                 </thead>
@@ -113,7 +113,7 @@ export default function InvitationsPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
             </div>
           )}
         </Loadable>

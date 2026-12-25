@@ -13,8 +13,10 @@ class InvitationResource extends JsonResource
         return [
             'id' => $this->id,
             'email' => $this->email,
-            'role' => $this->role->slug,
-            'role_label' => $this->role->name,
+            // For an organization: the role there.
+            'role' => $this->organization_role?->value ?? $this->role->slug,
+            'role_label' => $this->organization_role?->label() ?? $this->role->name,
+            'department' => $this->whenLoaded('department', fn () => $this->department?->name),
             'status' => $this->status(),
             // An expired invitation can be resent unless a newer one took its place.
             'can_resend' => $this->open_email !== null,

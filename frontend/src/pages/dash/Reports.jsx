@@ -117,7 +117,7 @@ export default function Reports() {
         <section>
           <h3 className="mb-3 font-display text-[16px] font-semibold text-ink">2. Sampling sites</h3>
           {data.sites.length ? (
-            <table className="w-full">
+            <table className="dash-table">
               <thead>
                 <tr className="border-b border-ink/10">
                   <th className={TH}>Site</th>
@@ -158,7 +158,7 @@ export default function Reports() {
                 )}
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-150">
+                <table className="dash-table min-w-150">
                   <thead>
                     <tr className="border-b border-ink/10">
                       {['Metal', 'n', 'Mean', 'Min', 'Max', 'Reference', 'Above reference'].map((h, i) => (

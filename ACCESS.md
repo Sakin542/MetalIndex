@@ -147,14 +147,14 @@ spreadsheet does not run them as formulas.
 
 ## 8. Limiting roles to an organization or project
 
-Planned for steps 07 to 09; nothing of this is active yet.
+Organizations have their own roles since STEP 07; see [ORGANIZATIONS.md](ORGANIZATIONS.md).
 
-- The platform role stays the upper limit for actions such as `users.*`.
-- `project_user` already stores a `member_role` per project. Organization membership gets a
-  comparable table in step 07.
-- Permission names stay the same. Policies receive the record (`$user->can('update', $project)`) and
-  decide with the platform role plus the membership in that project or organization. Routes and
-  frontend checks do not change.
+- The role in an organization is stored on the membership (`organization_members.role`) and never
+  gives platform rights.
+- The platform permissions `organizations.*` are for platform Administrators, who look after all
+  organizations.
+- Projects follow in STEP 09. `project_user` already stores a `member_role` per project, and policies
+  decide with the platform role plus the membership in that project.
 
 ---
 
@@ -199,10 +199,10 @@ current state. "Step N" means the permission exists, but its feature is built in
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `organizations.view` | View organizations | Step 7 | ✓ |  |  |  |  |
-| `organizations.create` | Create organizations | Step 7 | ✓ |  |  |  |  |
-| `organizations.update` | Edit organizations | Step 7 | ✓ |  |  |  |  |
-| `organizations.delete` | Archive organizations | Step 7 | ✓ |  |  |  |  |
+| `organizations.view` | View organizations | Now | ✓ |  |  |  |  |
+| `organizations.create` | Create organizations | Now | ✓ |  |  |  |  |
+| `organizations.update` | Edit organizations | Now | ✓ |  |  |  |  |
+| `organizations.delete` | Archive organizations | Now | ✓ |  |  |  |  |
 
 ### Projects
 

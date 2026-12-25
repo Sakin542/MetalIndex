@@ -269,6 +269,51 @@ body {
 .leafbg-leaf { animation: leafbg-fall 18s linear infinite; }
 .leafbg-tile { animation: leafbg-flip 7s ease-in-out infinite; }
 
+/* Dashboard tables: every column has the same width and every row the same height. Longer text wraps. */
+.dash-table { width: 100%; table-layout: fixed; }
+.dash-table tbody tr { height: 4.25rem; }
+.dash-table-tall tbody tr { height: 5.75rem; }
+.dash-table tbody tr:has(> [colspan]) { height: auto; }
+.dash-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.dash-table thead th { background: #f3f8ec; }
+.dash-table thead tr:first-child th:first-child, .dash-table tbody tr > :first-child { padding-left: 1.25rem; }
+.dash-cards tbody tr { transition: background-color 0.15s; }
+.dash-cards tbody tr:hover { background: rgba(238, 246, 230, 0.55); }
+
+/* Phones: a row is a card, and every value stands next to the name of its column (DataTable). */
+@media (width < 48rem) {
+  .dash-cards { display: block; min-width: 0; }
+  .dash-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .dash-cards tbody { display: grid; gap: 0.75rem; padding: 0.75rem; }
+  .dash-cards tbody tr { display: block; height: auto; overflow: hidden; border: 1px solid rgba(15, 52, 69, 0.1); border-radius: 0.875rem; background: #fff; }
+  .dash-cards tbody tr > * { position: relative; display: block; min-height: 2.5rem; padding: 0.625rem 0.875rem 0.625rem 7.25rem; text-align: left; }
+  .dash-cards tbody tr > *::before { content: attr(data-label); position: absolute; left: 0.875rem; top: 0.7rem; width: 5.75rem; font-size: 0.75rem; font-weight: 600; color: rgba(15, 52, 69, 0.65); }
+  .dash-cards tbody tr > :first-child { padding-left: 0.875rem; background: #f3f8ec; font-weight: 600; }
+  .dash-cards tbody tr > :first-child::before { content: none; }
+  .dash-cards tbody tr > [colspan]:not([colspan="1"]) { padding-left: 0.875rem; }
+
+  /* Permission grids scroll sideways; the name of the row stays visible. */
+  .dash-sticky tr > :first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 rgba(15, 52, 69, 0.1); }
+  .dash-sticky thead tr > :first-child { background: #f3f8ec; }
+}
+
+/* Laboratory spectrum in the organization header (Spectrum.jsx) */
+@keyframes spectrum-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes spectrum-fill { from { opacity: 0; } to { opacity: 0.16; } }
+@keyframes spectrum-scan {
+  0% { transform: translateX(0); opacity: 0; }
+  4%, 96% { opacity: 0.6; }
+  100% { transform: translateX(960px); opacity: 0; }
+}
+@keyframes spectrum-glow {
+  0% { fill: #fff; opacity: 1; }
+  12%, 100% { fill: #8fd05f; opacity: 0.75; }
+}
+.spectrum-line { stroke-dasharray: 1; animation: spectrum-draw 2.6s ease-in-out both; }
+.spectrum-area { opacity: 0.16; animation: spectrum-fill 1.2s ease-out 1.8s backwards; }
+.spectrum-metal { fill: #8fd05f; opacity: 0.75; animation: spectrum-glow 10s linear infinite; }
+.spectrum-scan { opacity: 0; animation: spectrum-scan 10s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .reveal, .animate-fade-up, .animate-pop { opacity: 1; transform: none; }

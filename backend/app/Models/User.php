@@ -23,7 +23,7 @@ use Illuminate\Support\Collection;
  * @property int $id
  * @property string $name
  * @property string $email
- * @property int|null $organization_id
+ * @property int|null $organization_id Organization last worked in. Gives no access: that is organization_members
  * @property string $affiliation Self-reported organization typed at registration
  * @property string|null $pending_email New address waiting for verification
  * @property string|null $department
@@ -108,7 +108,13 @@ class User extends Authenticatable implements MustVerifyEmail
 
     // ---- Relationships ------------------------------------------------------
 
-    /** Verified organization membership (set by administrators). @return BelongsTo<Organization, $this> */
+    /** Memberships of every status. @return HasMany<OrganizationMember, $this> */
+    public function memberships(): HasMany
+    {
+        return $this->hasMany(OrganizationMember::class);
+    }
+
+    /** The organization last worked in; a preference, not proof of membership. @return BelongsTo<Organization, $this> */
     public function organization(): BelongsTo
     {
         return $this->belongsTo(Organization::class, 'organization_id');
