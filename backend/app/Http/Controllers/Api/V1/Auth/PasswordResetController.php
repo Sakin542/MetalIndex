@@ -30,6 +30,6 @@ class PasswordResetController extends Controller
     {
         $this->passwords->reset($request->validated());
 
-        return ApiResponse::success(null, 'Your password has been reset. You can now log in with your new password.');
+        return ApiResponse::success(null, 'Password changed. Log in with your new password.');
     }
 }

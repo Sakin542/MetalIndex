@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ProjectMemberRole;
 use App\Enums\ProjectStatus;
 use App\Enums\ResearchType;
+use App\Enums\UserRole;
 use App\Enums\UserStatus;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\BelongsToProject;
@@ -87,11 +88,12 @@ class Project extends Model
         return $this->members()->wherePivot('member_role', ProjectMemberRole::Manager->value);
     }
 
-    /** Managers who can still sign in to the organization and work. @return BelongsToMany<User, $this> */
+    /** Managers who can still sign in to the organization and work: its active members and platform administrators. @return BelongsToMany<User, $this> */
     public function activeManagers(): BelongsToMany
     {
         return $this->managers()->where('users.status', UserStatus::Active)
-            ->whereIn('users.id', OrganizationMember::query()->active()->select('user_id'));
+            ->where(fn (Builder $q) => $q->whereIn('users.id', OrganizationMember::query()->active()->select('user_id'))
+                ->orWhereHas('roles', fn (Builder $role) => $role->where('slug', UserRole::Admin)));
     }
 
     /** @return HasMany<ProjectObjective, $this> */

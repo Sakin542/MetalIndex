@@ -107,7 +107,7 @@ function Setup({ context }) {
 }
 
 export function ProjectSetup() {
-  return <WithProject>{(context) => <Setup context={context} />}</WithProject>
+  return <WithProject live={false}>{(context) => <Setup context={context} />}</WithProject>
 }
 
 export function NewProject() {

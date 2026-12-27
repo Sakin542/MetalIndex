@@ -33,7 +33,7 @@ class ProjectMemberController extends ResearchController
             'id' => $u->id, 'name' => $u->name, 'member_role' => $u->pivot->member_role, 'responsibility' => $u->pivot->responsibility,
             'joined_at' => $u->pivot->joined_at === null ? null : substr($u->pivot->joined_at, 0, 10),
             // Suspended people keep their place but cannot open the project.
-            'is_active' => $u->status === UserStatus::Active && $active->has($u->id),
+            'is_active' => $u->status === UserStatus::Active && ($active->has($u->id) || $u->isAdmin()),
         ])->all());
     }
 
@@ -74,7 +74,7 @@ class ProjectMemberController extends ResearchController
         $tasks = ProjectTask::query()->where('project_id', $project->id)->get(['id', 'status', 'due_date']);
 
         return ApiResponse::success([
-            'sites' => $project->samplingSites()->count(), 'samples' => $project->samples()->count(),
+            'sites' => $project->samplingSites()->current()->count(), 'samples' => $project->samples()->count(),
             'samples_received' => $project->samples()->whereNotNull('received_at_lab_at')->count(),
             'results' => ['pending' => $results->count() - $signedOff->count(), 'signed_off' => $signedOff->where('validation_status', '!=', ValidationStatus::Approved)->count(), 'approved' => $signedOff->where('validation_status', ValidationStatus::Approved)->count()],
             'qaqc_open' => QAQCRecord::query()->whereNull('reviewed_at')->whereHas('sample', fn (Builder $q) => $q->where('project_id', $project->id))->count(),

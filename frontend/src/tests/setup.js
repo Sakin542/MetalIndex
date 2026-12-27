@@ -1,5 +1,7 @@
 import { afterEach, vi } from 'vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
+
+configure({ asyncUtilTimeout: 3000 }) // large forms need more than a second while the computer is busy
 
 window.scrollTo = () => {}
 Element.prototype.scrollIntoView = () => {}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AttachmentCategory;
+use App\Enums\PhotoDirection;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\BelongsToProject;
 use App\Support\Projects\ProjectAccess;
@@ -33,6 +34,11 @@ class Attachment extends Model
         'attachable_type',
         'attachable_id',
         'description',
+        'thumbnail_path',
+        'direction',
+        'taken_on',
+        'is_cover',
+        'distance_m',
     ];
 
     protected static function booted(): void
@@ -73,6 +79,10 @@ class Attachment extends Model
         return [
             'file_size' => 'integer',
             'file_category' => AttachmentCategory::class,
+            'direction' => PhotoDirection::class,
+            'taken_on' => 'date',
+            'is_cover' => 'boolean',
+            'distance_m' => 'integer',
         ];
     }
 
@@ -92,6 +102,12 @@ class Attachment extends Model
     public function attachable(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /** Photos of a sampling site: cleaned copies with a thumbnail (SitePhotos). */
+    public function isSitePhoto(): bool
+    {
+        return $this->thumbnail_path !== null;
     }
 
     /** Files can only be attached to records of the organization. */

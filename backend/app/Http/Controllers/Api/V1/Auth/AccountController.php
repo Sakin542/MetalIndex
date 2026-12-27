@@ -124,6 +124,6 @@ class AccountController extends Controller
     {
         $this->profiles->confirmEmailChange($request, $id, $hash);
 
-        return ApiResponse::success(null, 'Your email address has been changed. Use it the next time you log in.');
+        return ApiResponse::success(null, 'Email address changed. Use it the next time you log in.');
     }
 }

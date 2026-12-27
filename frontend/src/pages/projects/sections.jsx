@@ -74,8 +74,7 @@ export function TimelinePage() {
   return (
     <div className="space-y-5">
       <EditableParts parts={[Dates()]} />
-      {/* The dates of the project can move milestones. */}
-      <Milestones key={project.version} project={project} onChange={reload} />
+      <Milestones project={project} onChange={reload} />
     </div>
   )
 }

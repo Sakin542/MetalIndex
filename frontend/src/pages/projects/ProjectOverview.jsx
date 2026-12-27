@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom'
-import { Activity, CalendarRange, ClipboardList, FileText, FlaskConical, MapPin, Paperclip, ShieldCheck, Target, TestTube, Users } from 'lucide-react'
+import { Activity, CalendarRange, ClipboardList, FileText, FlaskConical, MapPin, Paperclip, Plus, ShieldCheck, Target, TestTube, Users } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { can } from '../../lib/access.js'
 import { fmtDay, labelOf } from '../../lib/research.js'
 import { CATEGORIES, PROJECT_ROLES } from '../../lib/projects.js'
-import { Badge, Empty, StatRow } from '../../components/dashboard/ui.jsx'
+import { Badge, BTN_GHOST, Empty, StatRow } from '../../components/dashboard/ui.jsx'
 import { Loadable, Section } from '../../components/access/ui.jsx'
 import Files from '../../components/research/Files.jsx'
 import { Status } from '../../components/research/RecordPage.jsx'
@@ -69,6 +69,12 @@ export default function ProjectOverview() {
         <section aria-label="Missing" className="space-y-2"><h2 className="font-display text-[16px] font-semibold text-ink">Before this draft can be active</h2><MissingList missing={project.missing} /></section>
       )}
       {can(user, 'projects.view_progress') && <Work id={project.id} />}
+      {can(user, 'sampling_sites.view') && (
+        <div className="flex flex-wrap gap-2">
+          <Link to={`/dashboard/sampling-sites?project_id=${project.id}`} className={BTN_GHOST}><MapPin className="h-4 w-4" aria-hidden="true" /> Sampling sites</Link>
+          {project.can.add_sites && <Link to={`/dashboard/sampling-sites/new?project_id=${project.id}`} className={BTN_GHOST}><Plus className="h-4 w-4" aria-hidden="true" /> Register site</Link>}
+        </div>
+      )}
       <div className="grid gap-5 xl:auto-rows-fr xl:grid-cols-2">
         <Section icon={FileText} title="About">
           <div className="px-4 pb-4 sm:px-5"><ProjectDetails project={project} dates /></div>

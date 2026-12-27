@@ -107,7 +107,7 @@ function Details({ user, me, onChange }) {
   const canLog = can(me, 'activity_logs.view')
   const canLogins = can(me, 'login_history.view')
   const log = useApi(canLog ? '/activity-logs' : null, { subject_user_id: user.id, per_page: 8 })
-  const logins = useApi(canLogins ? '/login-history' : null, { user_id: user.id, per_page: 8 })
+  const logins = useApi(canLogins ? '/login-history' : null, { user_id: user.id, per_page: 8 }, null, { live: false })
 
   const act = async (method, action, body) => {
     const { data } = await api[method](`/users/${user.id}/${action}`, body)

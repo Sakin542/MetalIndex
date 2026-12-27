@@ -23,6 +23,7 @@ import { acceptInvitation, forgotPassword, joinOrganization, login, logout, look
 import { apiError } from '../lib/api.js'
 import { passwordProblem } from '../lib/password.js'
 import { useCountries } from '../data/countries.js'
+import { Notice } from '../components/access/ui.jsx'
 
 const DEPARTMENTS = [
   'Environmental Science',
@@ -141,23 +142,8 @@ function SubmitButton({ children, loading, type = 'submit', onClick }) {
   )
 }
 
-/** Success / error message from the API, announced to screen readers. */
-function Alert({ kind = 'error', children }) {
-  if (!children) return null
-  const error = kind === 'error'
-  const Icon = error ? AlertCircle : CheckCircle2
-  return (
-    <div
-      role={error ? 'alert' : 'status'}
-      className={`mt-4 flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[12.5px] leading-snug sm:text-[13px] ${
-        error ? 'bg-red-50 text-red-700 ring-1 ring-red-200' : 'bg-mint text-leaf-700 ring-1 ring-leaf-500/25'
-      }`}
-    >
-      <Icon className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
-      <span>{children}</span>
-    </div>
-  )
-}
+/** Success / error message from the API. */
+const Alert = ({ kind = 'error', children }) => <Notice ok={kind === 'success'} className="mt-4">{children}</Notice>
 
 function strength(pw) {
   let s = 0

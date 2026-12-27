@@ -27,13 +27,13 @@ export function makeOrganization(id, name, role) {
   const manages = ['owner', 'admin'].includes(role)
   return {
     id, name, code: `ORG-${id}`, organization_type: 'university', organization_type_label: 'University', description: null, email: null, phone: null, website: null,
-    address: null, city: null, country: 'BD', status: 'active', logo_url: null, has_owner: true, my_role: role, my_role_label: role,
+    address: null, city: null, country: 'BD', status: 'active', logo_url: null, has_owner: true, my_role: role, my_role_label: role, is_member: !!role,
     permissions: ORG_PERMISSIONS[role] ?? ['organization.view', 'organization.update', 'organization.archive', 'members.view'], can_create_teams: manages, head_of: [],
     preferences: { timezone: 'UTC', language: 'en', date_format: 'DD/MM/YYYY', number_format: 'comma_dot', water_unit: 'mg/L', soil_sediment_unit: 'mg/kg' },
   }
 }
 /** The same organization in GET /auth/organizations. */
-export const membership = ({ id, name, code, status, logo_url, my_role }) => ({ id, name, code, status, logo_url, role: my_role, role_label: my_role })
+export const membership = ({ id, name, code, status, logo_url, my_role, my_role_label = my_role, is_member = true }) => ({ id, name, code, status, logo_url, role: my_role, role_label: my_role_label, is_member })
 
 /** A project as GET /projects/{id} returns it. can: what the person may do. */
 export const makeProject = (id, name, extra = {}, can = {}) => ({
@@ -53,6 +53,7 @@ const DEFAULTS = {
   }),
   'GET /tasks': page([]),
   'GET /projects': page([]),
+  'GET /sites/points': page([]),
   'GET /reviews': success({ measurements: [], reports: [] }),
   'GET /notifications': page([]),
   'PUT /auth/organizations/current': success({}),

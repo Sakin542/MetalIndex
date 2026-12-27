@@ -41,7 +41,7 @@ class PasswordResetTest extends TestCase
 
         $this->postJson('/api/v1/auth/forgot-password', ['email' => strtoupper($user->email)])
             ->assertOk()
-            ->assertJsonPath('message', 'If an account exists for this email address, a password reset link has been sent to it.');
+            ->assertJsonPath('message', 'If this email address has an account, we sent a password reset link to it.');
 
         Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $n) use ($user) {
             $url = $n->toMail($user)->actionUrl;
@@ -79,7 +79,7 @@ class PasswordResetTest extends TestCase
 
         $this->reset($user, $token)
             ->assertOk()
-            ->assertJsonPath('message', 'Your password has been reset. You can now log in with your new password.');
+            ->assertJsonPath('message', 'Password changed. Log in with your new password.');
 
         $user->refresh();
         $this->assertTrue(Hash::check(self::NEW_PASSWORD, $user->password));

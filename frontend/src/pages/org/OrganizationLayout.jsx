@@ -75,7 +75,7 @@ function OrganizationFrame({ context }) {
             <p className="font-display text-[19px] font-semibold leading-tight text-white wrap-anywhere sm:text-[22px]">{org.name}</p>
             <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-white/85">
               {org.code}
-              {org.my_role && <RoleBadge role={org.my_role} />}
+              {org.my_role && <RoleBadge role={org.my_role} label={org.my_role_label} />}
               {org.status !== 'active' && <StatusBadge map={ORG_STATUS} value={org.status} />}
             </p>
           </div>

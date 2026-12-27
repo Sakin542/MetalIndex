@@ -2,16 +2,21 @@
 
 namespace App\Models;
 
+use App\Enums\CoordinateSource;
 use App\Enums\EnvironmentalMedium;
+use App\Enums\SitePurpose;
 use App\Enums\SiteStatus;
 use App\Enums\SiteType;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\BelongsToProject;
+use App\Models\Concerns\HasVersion;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
@@ -23,23 +28,38 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class SamplingSite extends Model
 {
-    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, HasVersion, SoftDeletes;
 
     protected $fillable = [
         'project_id',
         'site_code',
+        'field_code',
         'site_name',
-        'description',
         'site_type',
+        'type_description',
+        'details',
+        'sampling_environment',
+        'purpose',
+        'site_status',
+        'description',
+        'access_directions',
+        'pollution_sources',
+        'land_use',
         'latitude',
         'longitude',
         'elevation',
+        'coordinate_source',
+        'coordinate_accuracy',
+        'coordinates_captured_at',
+        'country',
+        'division',
+        'district',
+        'subdistrict',
+        'union_ward',
+        'village',
+        'postal_code',
         'address',
         'city',
-        'district',
-        'country',
-        'sampling_environment',
-        'site_status',
         'created_by',
     ];
 
@@ -53,6 +73,7 @@ class SamplingSite extends Model
      */
     protected $attributes = [
         'site_status' => 'active',
+        'version' => 1,
     ];
 
     protected function casts(): array
@@ -62,8 +83,15 @@ class SamplingSite extends Model
             'longitude' => 'decimal:7',
             'elevation' => 'decimal:2',
             'site_type' => SiteType::class,
+            'details' => 'array',
             'sampling_environment' => EnvironmentalMedium::class,
+            'purpose' => SitePurpose::class,
             'site_status' => SiteStatus::class,
+            'status_before_archive' => SiteStatus::class,
+            'coordinate_source' => CoordinateSource::class,
+            'coordinate_accuracy' => 'decimal:2',
+            'coordinates_captured_at' => 'datetime',
+            'version' => 'integer',
         ];
     }
 
@@ -89,6 +117,42 @@ class SamplingSite extends Model
     public function indexResults(): HasMany
     {
         return $this->hasMany(IndexResult::class);
+    }
+
+    /** @return HasMany<SiteDepth, $this> */
+    public function depths(): HasMany
+    {
+        return $this->hasMany(SiteDepth::class)->orderBy('measured_from')->orderBy('min_depth_m')->orderBy('id');
+    }
+
+    /** @return HasMany<SiteNote, $this> */
+    public function notes(): HasMany
+    {
+        return $this->hasMany(SiteNote::class);
+    }
+
+    /** Photos and other files. @return MorphMany<Attachment, $this> */
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    /** @return MorphMany<Attachment, $this> */
+    public function photos(): MorphMany
+    {
+        return $this->attachments()->whereNotNull('thumbnail_path')->orderByDesc('is_cover')->orderBy('id');
+    }
+
+    /** @return MorphOne<Attachment, $this> */
+    public function cover(): MorphOne
+    {
+        return $this->morphOne(Attachment::class, 'attachable')->where('is_cover', true);
+    }
+
+    /** Without the archived ones. @param  Builder<self>  $query */
+    public function scopeCurrent(Builder $query): void
+    {
+        $query->whereNot('site_status', SiteStatus::Archived);
     }
 
     /**

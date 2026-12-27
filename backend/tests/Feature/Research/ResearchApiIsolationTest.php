@@ -21,7 +21,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
 {
     /** module => [model, text column] */
     private const MODULES = [
-        'projects' => [Project::class, 'name'], 'sampling-sites' => [Models\SamplingSite::class, 'site_name'], 'samples' => [Models\Sample::class, 'sample_code'],
+        'projects' => [Project::class, 'name'], 'sites' => [Models\SamplingSite::class, 'site_name'], 'samples' => [Models\Sample::class, 'sample_code'],
         'sample-transfers' => [Models\SampleTransfer::class, 'to_location'], 'measurements' => [Models\Measurement::class, 'remarks'], 'qaqc-records' => [Models\QAQCRecord::class, 'parameter'],
         'datasets' => [Models\Dataset::class, 'name'], 'analyses' => [Models\Analysis::class, 'name'], 'index-results' => [Models\IndexResult::class, 'classification'],
         'reports' => [Models\Report::class, 'title'], 'research-notes' => [Models\ResearchNote::class, 'title'], 'citations' => [Models\Citation::class, 'title'], 'tasks' => [Models\ProjectTask::class, 'title'],
@@ -34,9 +34,14 @@ class ResearchApiIsolationTest extends ResearchTestCase
         'projects' => [
             ['GET', '/members'], ['POST', '/members'], ['DELETE', '/members/1'], ['GET', '/candidates'], ['GET', '/progress'], ['GET', '/activity'],
             ['POST', '/status'], ['POST', '/archive'], ['POST', '/restore'], ['POST', '/duplicate'],
+            ['GET', '/sites'], ['POST', '/sites'], ['GET', '/sites/check'], ['POST', '/sites/import'],
             ['GET', '/objectives'], ['POST', '/objectives'], ['PUT', '/objectives/order'], ['PUT', '/objectives/1'], ['DELETE', '/objectives/1'], ['PUT', '/objectives/1/status'],
             ['GET', '/study-area'], ['PUT', '/study-area'],
             ['GET', '/milestones'], ['POST', '/milestones'], ['POST', '/milestones/starter'], ['PUT', '/milestones/1'], ['DELETE', '/milestones/1'], ['PUT', '/milestones/1/status'],
+        ],
+        'sites' => [
+            ['GET', '/depths'], ['PUT', '/depths'], ['GET', '/history'], ['POST', '/archive'], ['POST', '/restore'], ['GET', '/notes'], ['POST', '/notes'], ['PUT', '/notes/1'], ['DELETE', '/notes/1'],
+            ['GET', '/photos'], ['POST', '/photos'], ['PUT', '/photos/1'], ['DELETE', '/photos/1'], ['GET', '/photos/1/image'],
         ],
         'sample-transfers' => [['POST', '/receive']], 'measurements' => [['POST', '/sign-off'], ['POST', '/review']], 'qaqc-records' => [['POST', '/review']],
         'datasets' => [['GET', '/download'], ['POST', '/versions']], 'analyses' => [['POST', '/run']],
@@ -108,10 +113,9 @@ class ResearchApiIsolationTest extends ResearchTestCase
 
         foreach ([$hidden, $foreign] as $record) {
             $project = $record->project_id;
-            $site = ['site_name' => 'x', 'site_type' => 'river', 'latitude' => 1, 'longitude' => 1, 'country' => 'BD', 'sampling_environment' => 'water'];
             $result = ['heavy_metal_id' => $metal, 'measured_value' => 1, 'unit' => 'mg/L', 'measurement_date' => '2026-01-01', 'laboratory_id' => $foreignLab->id, 'analytical_method_id' => $foreignMethod->id];
             foreach ([
-                ['/sampling-sites', ['project_id' => $project, ...$site]],
+                ["/projects/{$project}/sites", ['site_name' => 'x', 'site_type' => 'river', 'latitude' => 1, 'longitude' => 1]],
                 ['/samples', ['project_id' => $project, 'sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01']],
                 ['/samples', ['project_id' => $this->project->id, 'sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01']],
                 ['/sample-transfers', ['sample_id' => $record->id, 'to_location' => 'x', 'transfer_date' => '2026-01-01']],
@@ -231,6 +235,8 @@ class ResearchApiIsolationTest extends ResearchTestCase
             'GET papers',
             // ProjectImportTest
             'POST projects/import',
+            // SiteAccessTest
+            'GET sites/points', 'GET sites/import-template',
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

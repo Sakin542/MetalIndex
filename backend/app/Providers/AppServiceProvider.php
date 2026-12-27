@@ -104,6 +104,8 @@ class AppServiceProvider extends ServiceProvider
             'organization' => Models\Organization::class,
             'project' => Models\Project::class,
             'sampling_site' => Models\SamplingSite::class,
+            'site_depth' => Models\SiteDepth::class,
+            'site_note' => Models\SiteNote::class,
             'sample' => Models\Sample::class,
             'measurement' => Models\Measurement::class,
             'laboratory' => Models\Laboratory::class,

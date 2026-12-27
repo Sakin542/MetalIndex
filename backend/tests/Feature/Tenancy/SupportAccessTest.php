@@ -16,17 +16,6 @@ class SupportAccessTest extends OrganizationTestCase
 {
     private const REASON = ['reason' => 'Ticket 4711: members list is empty'];
 
-    public function test_being_a_platform_admin_alone_gives_no_access(): void
-    {
-        $this->platformAdmin();
-
-        foreach (['', '/overview', '/members', '/activity', '/settings', '/departments', '/teams', '/invitations', '/usage'] as $path) {
-            $this->getJson($this->url($path))->assertNotFound()->assertJsonPath('code', 'organization_not_found');
-        }
-        // Running the platform does not need a look inside.
-        $this->getJson(self::API.'/organizations')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.members_count', 1);
-    }
-
     public function test_a_visit_needs_a_reason_opens_everything_for_reading_and_is_visible_to_the_owner(): void
     {
         $department = $this->department();
@@ -57,7 +46,7 @@ class SupportAccessTest extends OrganizationTestCase
         }
 
         $this->deleteJson(self::API.'/support-access')->assertOk();
-        $this->getJson($this->url())->assertNotFound();
+        $this->getJson($this->url())->assertJsonPath('data.organization.my_role', 'owner'); // full access again
 
         $this->actAs($this->owner);
         $entries = collect($this->getJson($this->url('/activity'))->assertOk()->json('data'))->keyBy('action');
@@ -68,17 +57,17 @@ class SupportAccessTest extends OrganizationTestCase
     public function test_a_visit_opens_one_organization_for_one_person(): void
     {
         $other = Organization::factory()->create();
+        $role = fn (Organization $o) => $this->getJson($this->url('', $o))->assertOk()->json('data.organization.my_role');
         $this->visitingAdmin();
-        $this->getJson($this->url('', $other))->assertNotFound();
+        $this->assertSame([null, 'owner'], [$role($this->org), $role($other)]);
 
         // A second visit ends the first one.
         $this->postJson($this->url('/support-access', $other), self::REASON)->assertCreated();
-        $this->getJson($this->url('', $other))->assertOk();
-        $this->getJson($this->url())->assertNotFound();
+        $this->assertSame(['owner', null], [$role($this->org), $role($other)]);
         $this->lastLog('support_access_ended');
 
         $this->platformAdmin(); // somebody else
-        $this->getJson($this->url('', $other))->assertNotFound();
+        $this->assertSame('owner', $role($other));
     }
 
     public function test_a_visit_ends_by_itself_and_that_is_logged(): void
@@ -87,7 +76,7 @@ class SupportAccessTest extends OrganizationTestCase
         $this->travel(59)->minutes();
         $this->getJson($this->url())->assertOk();
         $this->travel(2)->minutes();
-        $this->getJson($this->url())->assertNotFound();
+        $this->getJson($this->url())->assertJsonPath('data.organization.my_role', 'owner');
         $this->getJson(self::API.'/auth/organizations')->assertJsonPath('data.support_visit', null);
 
         Artisan::call('metalindex:end-support-visits');
@@ -123,16 +112,13 @@ class SupportAccessTest extends OrganizationTestCase
         return array_map(fn (UserRole $r) => [$r], [UserRole::ProjectManager, UserRole::Researcher, UserRole::LabAnalyst, UserRole::Viewer]);
     }
 
-    public function test_an_admin_who_is_a_member_works_with_that_role_only(): void
+    public function test_an_admin_who_is_a_member_does_not_visit(): void
     {
         $admin = $this->user(UserRole::Admin);
         $this->member(OrganizationRole::Member, user: $admin);
         $this->actAs($admin);
 
         $this->postJson($this->url('/support-access'), self::REASON)->assertConflict();
-        $this->getJson($this->url())->assertOk()->assertJsonPath('data.organization.my_role', 'member');
-        $this->getJson($this->url('/activity'))->assertForbidden();
-        $this->getJson($this->url('/members'))->assertOk()->assertDontSee($this->owner->user->email);
     }
 
     public function test_a_suspended_organization_can_be_visited(): void

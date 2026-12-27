@@ -201,6 +201,7 @@ export default function Footer() {
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#8fd05f]" aria-hidden="true" />
             Development status: Active
           </span>
+          <Link to="/photo-credits" className="text-white/75 underline underline-offset-2 transition hover:text-white">Photo credits</Link>
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

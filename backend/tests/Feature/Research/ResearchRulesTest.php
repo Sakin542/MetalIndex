@@ -16,7 +16,7 @@ class ResearchRulesTest extends ResearchTestCase
         $this->results($this->sample(), ['Pb' => 0.02], attributes: ['validation_status' => 'pending']);
         $this->actAs($this->visitingAdmin());
 
-        foreach (ResearchModules::NAMES as $module) {
+        foreach (str_replace('sampling-sites', 'sites', ResearchModules::NAMES) as $module) {
             $this->ask('GET', "/{$module}")->assertOk();
         }
         $this->ask('GET', '/measurements')->assertJsonCount(1, 'data')->assertJsonPath('data.0.can.approve', false)->assertJsonPath('data.0.can.update', false);
@@ -28,12 +28,12 @@ class ResearchRulesTest extends ResearchTestCase
     {
         foreach (['manager', 'researcher', 'analyst'] as $role) {
             $this->actAs($this->{$role});
-            foreach (ResearchModules::NAMES as $module) {
+            foreach (str_replace('sampling-sites', 'sites', ResearchModules::NAMES) as $module) {
                 $this->ask('GET', "/{$module}")->assertOk();
             }
         }
         $this->actAs($this->viewer);
-        foreach (ResearchModules::NAMES as $module) {
+        foreach (str_replace('sampling-sites', 'sites', ResearchModules::NAMES) as $module) {
             $this->assertSame(in_array($module, ['laboratories', 'instruments', 'analytical-methods', 'qaqc-records', 'research-notes'], true) ? 403 : 200, $this->ask('GET', "/{$module}")->status(), $module);
         }
         $this->ask('GET', '/reviews')->assertForbidden();

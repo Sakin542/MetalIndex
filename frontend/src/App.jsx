@@ -35,6 +35,7 @@ import { permissionsOf } from './layouts/nav.js'
 
 // Loaded on demand: the map library and its borders are large.
 const MapPage = lazy(() => import('./pages/MapPage.jsx'))
+const PhotoCreditsPage = lazy(() => import('./pages/PhotoCreditsPage.jsx'))
 const page = (load, name = 'default') => lazy(() => load().then((module) => ({ default: module[name] })))
 const ListPage = page(() => import('./pages/research/ListPages.jsx'), 'ListPage')
 const inbox = () => import('./pages/research/InboxPages.jsx')
@@ -48,13 +49,19 @@ const ProjectSetup = page(wizard, 'ProjectSetup')
 const ProjectLayout = page(() => import('./pages/projects/ProjectLayout.jsx'))
 const ProjectOverview = page(() => import('./pages/projects/ProjectOverview.jsx'))
 const sections = () => import('./pages/projects/sections.jsx')
+const siteForms = () => import('./pages/sites/SiteFormPages.jsx')
+const NewSite = page(siteForms, 'NewSite')
+const ImportSites = page(() => import('./pages/sites/ImportSites.jsx'))
 const PROJECT_SECTIONS = Object.entries({
   objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
 }).map(([path, name]) => [path, page(sections, name)])
 
 /** Page in the sidebar -> { its address: component }. Who may open it stands in layouts/nav.js. */
 const RESEARCH = {
-  ...Object.fromEntries(['tasks', 'sampling-sites', 'measurements', 'qaqc', 'research-notes', 'citations', 'datasets'].map((path) => [path, { [path]: () => <ListPage page={path} /> }])),
+  ...Object.fromEntries(['tasks', 'measurements', 'qaqc', 'research-notes', 'citations', 'datasets'].map((path) => [path, { [path]: () => <ListPage page={path} /> }])),
+  'sampling-sites': {
+    'sampling-sites': page(() => import('./pages/sites/SitesPage.jsx')), 'sampling-sites/:id': page(() => import('./pages/sites/SiteDetails.jsx')), 'sampling-sites/:id/edit': page(siteForms, 'EditSite'),
+  },
   samples: { samples: page(lists, 'SamplesPage') },
   laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
   anomalies: { anomalies: page(inbox, 'AnomaliesPage') },
@@ -79,6 +86,7 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="map" element={<Suspense fallback={<p className="grid min-h-[70vh] place-items-center text-sm text-ink/70" role="status">Loading the map…</p>}><MapPage /></Suspense>} />
         <Route path="data" element={<DataPage />} />
+        <Route path="photo-credits" element={<Suspense fallback={<p className="grid min-h-[70vh] place-items-center text-sm text-ink/70" role="status">Loading the photo credits…</p>}><PhotoCreditsPage /></Suspense>} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
         <Route path="forgot-password" element={<AuthPage mode="forgot" />} />
@@ -152,6 +160,12 @@ export default function App() {
         ))}
         <Route element={<RequirePermission any={['samples.print_labels']} />}>
           <Route element={<WorkspaceGate />}><Route path="samples/labels" element={<SampleLabels />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['sampling_sites.create']} />}>
+          <Route element={<WorkspaceGate />}>
+            <Route path="sampling-sites/new" element={<NewSite />} />
+            <Route path="sampling-sites/import" element={<ImportSites />} />
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Route>

@@ -64,7 +64,9 @@ class OrganizationPolicy
 
     public function leave(User $user, Organization $organization): Response
     {
-        return OrganizationAccess::for($user, $organization)->allowUnlessReadOnly();
+        $access = OrganizationAccess::for($user, $organization);
+
+        return $access->membership === null ? $this->allowIf(false) : $access->allowUnlessReadOnly();
     }
 
     // Reading for those who run the organization; also possible while it is read-only.

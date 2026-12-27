@@ -133,7 +133,7 @@ function DangerZone({ org, onTransferred }) {
     <Section icon={AlertTriangle} title="Danger zone" className="border-red-200 xl:col-span-2">
       <ul className="divide-y divide-ink/6 px-5 pb-3 pt-1 text-[13px] text-ink">
         <li className="flex flex-wrap items-center justify-between gap-3 py-3">
-          <span className="min-w-0 max-w-2xl"><strong className="block">Transfer ownership</strong> Another member becomes the Owner. You become Organization Admin.</span>
+          <span className="min-w-0 max-w-2xl"><strong className="block">Transfer ownership</strong> Another member becomes the Owner.{org.is_member && ' You become Organization Admin.'}</span>
           <button type="button" className={BTN_DANGER} onClick={() => setDialog('transfer')}>Transfer ownership</button>
         </li>
         <li className="flex flex-wrap items-center justify-between gap-3 py-3">
@@ -148,7 +148,7 @@ function DangerZone({ org, onTransferred }) {
         >
           {({ values, errors, set }) => (
             <>
-              <Notice>You cannot take the ownership back yourself. Only the new Owner can return it.</Notice>
+              {org.is_member && <Notice>You cannot take the ownership back yourself. Only the new Owner can return it.</Notice>}
               <MemberField orgId={org.id} label="New Owner" required value={values.member_id} onChange={(id) => set('member_id', id)} error={errors.member_id} exclude={(m) => m.is_me} />
               <PasswordField value={values.current_password} onChange={(v) => set('current_password', v)} error={errors.current_password} />
             </>

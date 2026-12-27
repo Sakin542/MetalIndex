@@ -29,6 +29,13 @@ function OtherOrganizations({ user, rows }) {
 
 export function NoOrganization() {
   const { user } = useOutletContext()
+  if (user.roleKey === 'admin') {
+    return (
+      <Screen icon={Building2} title="There is no organization yet" actions={<Link to="/dashboard/organizations" className={BTN}>Create an organization</Link>}>
+        <p>Projects, sites and samples belong to an organization.</p>
+      </Screen>
+    )
+  }
   return (
     <Screen
       icon={Building2} title="You are not in an organization yet"
@@ -71,11 +78,11 @@ const LOADING = { data: null, error: null }
 /** Shows pages with data of an organization only when there is one that can be used. children(context) or the nested routes. */
 export default function WorkspaceGate({ children }) {
   const context = useOutletContext()
-  const { organizations, current, lost, workspace } = context
+  const { user, organizations, current, lost, workspace } = context
   if (organizations.data === null) return <Loadable request={organizations} />
   if (lost) return <LostAccess />
   if (!current) return <NoOrganization />
-  if (current.status === 'suspended') return <Suspended />
+  if (current.status === 'suspended' && user.roleKey !== 'admin') return <Suspended />
   return (
     <Loadable request={workspace}>
       {() => children?.(context) ?? <Suspense fallback={<Loadable request={LOADING} />}><Outlet context={context} /></Suspense>}

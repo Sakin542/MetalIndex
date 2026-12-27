@@ -48,6 +48,7 @@ Each person has one role per project.
 | Change status, archive, restore, delete a draft | ✓ | | | | | |
 
 - To change anything else, an Owner or Organization Admin joins the project as Project Manager.
+- A platform Administrator can do everything a Project Manager can, in every project.
 - The platform role must allow it too: a Project Manager needs `projects.update` for the details, plan
   and status, `projects.manage_members` for people and `projects.delete` to archive. Somebody whose
   platform role has no `projects.update` cannot be made Project Manager, unless they are Owner or Admin of the organization.
@@ -73,7 +74,8 @@ To become **Active** a project needs a title, a start date, at least one objecti
 active Project Manager. The answer lists what is missing. An active project cannot lose any of these.
 
 **Completed and Archived projects are read-only**, for everybody and for everything in them: sites,
-samples, results, files and reports too. The API answers 409.
+samples, results, files and reports too. The API answers 409. **On Hold** also stops changes to
+sampling sites.
 
 ## 4. Objectives and progress
 
@@ -139,7 +141,8 @@ The first dashboard kept projects in the browser. If there are any, the Projects
 - Each one becomes a draft that you lead. Its place becomes the name of the study area.
 - Importing twice does not create a second copy.
 - The copy in the browser stays until you choose to remove it.
-- Sites and samples in the browser are not imported, changed or deleted.
+- Sites are imported on the Sampling sites page ([SITES.md](SITES.md#12-sites-saved-in-the-browser)). Samples
+  in the browser are not imported, changed or deleted.
 
 ## 11. API reference
 

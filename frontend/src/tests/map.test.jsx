@@ -2,6 +2,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderApp, reply } from './app.jsx'
+import { dayBefore } from '../lib/recentPictures.js'
 import { areaKm2, distanceKm, formatArea, formatCoords, formatDistance, findLimit, formatValue, legendFor, placeName } from '../lib/geo.js'
 
 const limit = (medium, value, unit, standard) => ({ id: value, environmental_medium: medium, environmental_medium_label: medium, limit_value: value, unit, exposure_basis: 'Guideline value', standard: { id: 1, standard_type: 'drinking_water', name: standard } })
@@ -175,4 +176,24 @@ describe('map page', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Clear' }))
     expect(screen.queryByText('78.54 km²')).toBeNull()
   })
+})
+
+test('the newest satellite photo can be shown on the public map', async () => {
+  const fetchMock = vi.fn(async (url) => ({ ok: true, blob: async () => ({ size: url.includes(`/${dayBefore(4)}/`) ? 90000 : 334 }) }))
+  vi.stubGlobal('fetch', fetchMock)
+  try {
+    await openMap()
+    if (!screen.queryByRole('radio', { name: 'Latest' })) await userEvent.click(screen.getByRole('button', { name: /Map tools/ }))
+    expect(fetchMock).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('radio', { name: 'Latest' }))
+    expect(await screen.findByText(/^Photo of /)).toBeTruthy()
+    const tiles = () => [...document.querySelectorAll('img.leaflet-tile')].map((t) => t.src)
+    expect(tiles().some((url) => url.includes(`/${dayBefore(4)}/`))).toBe(true)
+    expect(document.querySelector('.leaflet-control-attribution').textContent).toContain('NASA')
+    await userEvent.click(screen.getByRole('radio', { name: 'Street' }))
+    expect(screen.queryByText(/^Photo of /)).toBeNull()
+    expect(tiles().every((url) => url.includes('openstreetmap.org'))).toBe(true)
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

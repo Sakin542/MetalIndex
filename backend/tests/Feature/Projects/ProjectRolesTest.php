@@ -57,7 +57,7 @@ class ProjectRolesTest extends ProjectTestCase
         foreach ($this->changes() as [$method, $path, $body]) {
             $this->ask($method, $this->path.$path, $body)->assertForbidden();
         }
-        $this->assertSame([], array_keys(array_filter($can)), 'No button is offered.');
+        $this->assertSame([], array_diff(array_keys(array_filter($can)), ['add_sites']), 'No button is offered.');
         $this->assertEquals($before, $this->snapshot());
     }
 

@@ -11,13 +11,14 @@ final class Csv
 {
     /**
      * A cell that starts with = + - @ (or a tab / carriage return before one)
-     * would run as a formula. A leading apostrophe makes it plain text.
+     * would run as a formula. A leading apostrophe makes it plain text. A plain number
+     * cannot run, so -23.71 stays a number.
      */
     public static function cell(mixed $value): string
     {
         $text = (string) $value;
 
-        return preg_match('/^[\s]*[=+\-@]|^[\t\r]/', $text) === 1 ? "'".$text : $text;
+        return preg_match('/^-?\d+(\.\d+)?$/D', $text) !== 1 && preg_match('/^[\s]*[=+\-@]|^[\t\r]/', $text) === 1 ? "'".$text : $text;
     }
 
     /**

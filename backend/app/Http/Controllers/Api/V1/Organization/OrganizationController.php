@@ -185,7 +185,8 @@ class OrganizationController extends Controller
         return ['organization' => ! $access->isInside() ? $profile : [
             ...$profile,
             'my_role' => $access->role()?->value,
-            'my_role_label' => $access->role()?->label(),
+            'my_role_label' => $access->administers ? 'Administrator' : $access->role()?->label(),
+            'is_member' => $access->membership !== null,
             'permissions' => $access->permissions(),
             'can_create_teams' => $access->checkCreateTeams()->allowed(),
             'head_of' => $access->headOf(),

@@ -34,7 +34,7 @@ class WorkspaceController extends ResearchController
         foreach (['projects', 'sampling-sites', 'samples', 'measurements', 'analyses', 'reports', 'datasets', 'tasks'] as $name) {
             $module = ResearchModules::get($name);
             $visible = $this->access()->organization->support !== null || $this->access()->may(RecordPolicy::PERMISSIONS[$module->model][0]);
-            $counts[str_replace('-', '_', $name)] = $visible ? $module->query($this->access())->when($name === 'tasks', fn ($q) => $q->where('status', 'open'))->when($name === 'projects', fn ($q) => $q->whereNot('status', 'archived'))->count() : null;
+            $counts[str_replace('-', '_', $name)] = $visible ? $module->query($this->access())->when($name === 'tasks', fn ($q) => $q->where('status', 'open'))->when($name === 'projects', fn ($q) => $q->whereNot('status', 'archived'))->when($name === 'sampling-sites', fn ($q) => $q->current())->count() : null;
         }
 
         return ApiResponse::success([...$counts, 'unread_notifications' => $this->notificationsOf()->whereNull('read_at')->count()]);

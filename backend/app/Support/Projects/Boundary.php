@@ -69,6 +69,19 @@ final class Boundary
         return round($area, 4);
     }
 
+    /** Whether a place lies in a saved boundary (toArray()), and not in one of its holes. @param  array{type: string, coordinates: array<mixed>}  $boundary */
+    public static function covers(array $boundary, float $longitude, float $latitude): bool
+    {
+        foreach ($boundary['type'] === 'Polygon' ? [$boundary['coordinates']] : $boundary['coordinates'] as $rings) {
+            $inHole = array_filter(array_slice($rings, 1), fn (array $hole) => self::contains($hole, [$longitude, $latitude])) !== [];
+            if (! $inHole && self::contains($rings[0], [$longitude, $latitude])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** @param  array<mixed>  $geojson  @return array<string, mixed> */
     private static function geometry(array $geojson): array
     {

@@ -16,8 +16,8 @@ export function OrganizationLogo({ org, className = 'h-11 w-11 text-[15px]' }) {
   )
 }
 
-export function RoleBadge({ role }) {
-  return <Badge tone={ROLE_TONE[role]}>{ORG_ROLES.find(([value]) => value === role)?.[1] ?? role}</Badge>
+export function RoleBadge({ role, label }) {
+  return <Badge tone={ROLE_TONE[role]}>{label ?? ORG_ROLES.find(([value]) => value === role)?.[1] ?? role}</Badge>
 }
 
 /**
@@ -32,10 +32,11 @@ export function useForm(initial, send, onDone) {
 
   const set = (key, value) => {
     setValues((v) => ({ ...v, [key]: value }))
-    setErrors(({ [key]: _drop, ...rest }) => rest)
+    setErrors((all) => Object.fromEntries(Object.entries(all).filter(([name]) => name.split('.')[0] !== key)))
   }
   const submit = async (e) => {
     e.preventDefault()
+    e.stopPropagation() // see ConfirmDialog
     setBusy(true)
     setErrors({})
     setFailure('')
@@ -47,7 +48,7 @@ export function useForm(initial, send, onDone) {
       const { message, errors: fields } = apiError(err)
       // allowed_email_domains.0 belongs to allowed_email_domains
       const known = Object.entries(fields).map(([key, text]) => [key.split('.')[0], text])
-      setErrors(Object.fromEntries(known))
+      setErrors({ ...Object.fromEntries(known), ...fields })
       setFailure(known.some(([key]) => !(key in initial)) || !known.length ? message : '')
       setBusy(false)
     }

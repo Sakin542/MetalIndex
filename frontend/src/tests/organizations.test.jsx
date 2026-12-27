@@ -166,6 +166,29 @@ describe('platform administrator', () => {
     await waitFor(() => expect(app.calls.find((c) => c.key === 'POST /organizations/3/owner')?.data).toEqual({ email: 'boss@agency.test' }))
   })
 
+  test('opens and manages an organization without being a member', async () => {
+    const org = { ...makeOrganization(3, 'New Agency', 'owner'), my_role_label: 'Administrator', is_member: false }
+    await renderApp('/dashboard/organizations', platformAdmin, { 'GET /organizations': page([org]), 'GET /auth/organizations': mine(org), ...api(org) })
+    expect(await screen.findByRole('button', { name: 'Visit New Agency' })).toBeTruthy()
+    await userEvent.click(screen.getByRole('link', { name: 'New Agency' }))
+    const tabs = await screen.findByRole('navigation', { name: 'Organization' })
+    expect(within(tabs).getByRole('link', { name: 'Settings' })).toBeTruthy()
+    expect(screen.getAllByText('Administrator').length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: /leave organization/i })).toBeNull()
+  })
+
+  test('also opens a suspended one', async () => {
+    const org = { ...makeOrganization(3, 'New Agency', 'owner'), is_member: false, status: 'suspended' }
+    await renderApp('/dashboard/organizations/3', platformAdmin, { 'GET /auth/organizations': mine(org), ...api(org) })
+    expect(await screen.findByRole('navigation', { name: 'Organization' })).toBeTruthy()
+  })
+
+  test('is asked to create the first organization when there is none', async () => {
+    await renderApp('/dashboard/organization', platformAdmin, { 'GET /auth/organizations': mine() })
+    expect(await screen.findByRole('heading', { name: 'There is no organization yet' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Create an organization' }).getAttribute('href')).toBe('/dashboard/organizations')
+  })
+
   test('the list is closed for everybody else', async () => {
     const app = await renderApp('/dashboard/organizations', user)
     expect(await screen.findByRole('heading', { name: 'Access denied' })).toBeTruthy()

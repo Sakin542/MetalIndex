@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { DataTable } from '../components/dashboard/ui.jsx'
-import { inOrganization, makeOrganization, makeUser, renderApp, reply } from './app.jsx'
+import { inOrganization, makeOrganization, makeUser, page, renderApp, reply } from './app.jsx'
 
 describe('tables on a phone', () => {
   const table = (rows) => (
@@ -41,6 +41,22 @@ describe('charts of the dashboard', () => {
     expect(within(await box('State of the results')).getByRole('link', { name: /In review 5/ }).getAttribute('href')).toBe('/dashboard/measurements?validation_status=pending&measurement_status=completed')
     expect((await box('Metals compared with their limit')).textContent).toMatch(/Pb2 × 12 of 20 aboveCd0.33 × 0 of 20 above/)
     expect((await box('Projects')).textContent).toMatch(/River study10 samples, 40 results.*75 %/)
+  })
+
+  test.each(['researcher', 'lab_analyst', 'viewer', 'project_manager', 'admin'])('shows the sampling sites on a map to a %s', async (role) => {
+    const site = { id: 5, site_code: 'MI-2026-001-S001', site_name: 'North bank', site_type: 'river', type_description: null, latitude: 23.7, longitude: 90.37 }
+    const user = makeUser(role, ['projects.view', 'sampling_sites.view'])
+    await renderApp('/dashboard', user, inOrganization(makeOrganization(1, 'River', 'member'), { 'GET /sites/points': page([site]) }))
+    const section = await box('Map of the sampling sites')
+    await within(section).findByRole('application')
+    await waitFor(() => expect(section.querySelectorAll('path[fill="#1d6fa8"]').length).toBe(1))
+    expect(within(section).getByRole('button', { name: 'Map tools' })).toBeTruthy()
+  })
+
+  test('shows the map without sites to someone who is not in an organization', async () => {
+    const app = await renderApp('/dashboard', makeUser('researcher', ['sampling_sites.view']))
+    await within(await box('Map of the sampling sites')).findByRole('application')
+    expect(app.calls.some((c) => c.key === 'GET /sites/points')).toBe(false)
   })
 
   test('starts with the way of the samples for a lab analyst', async () => {

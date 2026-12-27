@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, Copy, LocateFixed, Maximize, Minimize, PanelLeftClose, PanelLeftOpen, RotateCcw, X } from 'lucide-react'
-import MapCanvas, { BASES, DISTRICTS_BY_DIVISION, districtAt } from '../components/map/MapCanvas.jsx'
+import { Check, Copy, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import MapCanvas, { DISTRICTS_BY_DIVISION, districtAt } from '../components/map/MapCanvas.jsx'
+import { ALL_LAYERS, LayerPicker, MapButtons, StylePicker, TITLE } from '../components/map/controls.jsx'
+import LatestPhoto from '../components/dashboard/LatestPhoto.jsx'
 import PlaceSearch from '../components/map/PlaceSearch.jsx'
 import MeasurePanel from '../components/map/MeasurePanel.jsx'
 import LimitsPanel from '../components/map/LimitsPanel.jsx'
@@ -8,9 +10,6 @@ import { KnownPlaces, MapFacts } from '../components/map/MapInfo.jsx'
 import { formatCoords } from '../lib/geo.js'
 
 const TABS = [['layers', 'Layers'], ['measure', 'Measure'], ['limits', 'Limits']]
-const LAYERS = [['divisions', 'Division borders', '#0f3445'], ['districts', 'District borders', '#4c9a3f'], ['rivers', 'Main rivers', '#1a68c0']]
-const ROUND = 'grid h-10 w-10 place-items-center rounded-lg bg-white text-ink shadow-md ring-1 ring-ink/10 transition hover:bg-mint'
-const TITLE = 'text-[11px] font-semibold uppercase tracking-[0.1em] text-ink/65'
 const divisionOf = (district) => DISTRICTS_BY_DIVISION.find(([, names]) => names.includes(district))?.[0]
 
 function CopyButton({ text }) {
@@ -36,7 +35,7 @@ export default function MapPage() {
   const [panelOpen, setPanelOpen] = useState(() => window.matchMedia('(min-width: 1024px)').matches)
   const [tab, setTab] = useState('layers')
   const [base, setBase] = useState('street')
-  const [layers, setLayers] = useState({ divisions: true, districts: true, rivers: true })
+  const [layers, setLayers] = useState(ALL_LAYERS)
   const [district, setDistrict] = useState('')
   const [place, setPlace] = useState(null) // { point, name? }
   const [tool, setTool] = useState(null)
@@ -44,13 +43,6 @@ export default function MapPage() {
   const [radius, setRadius] = useState('5')
   const [message, setMessage] = useState('')
   const [tilesOk, setTilesOk] = useState(true)
-  const [full, setFull] = useState(false)
-
-  useEffect(() => {
-    const onChange = () => setFull(document.fullscreenElement === page.current)
-    document.addEventListener('fullscreenchange', onChange)
-    return () => document.removeEventListener('fullscreenchange', onChange)
-  }, [])
 
   const addPoint = (point) => setPoints((all) => (tool === 'circle' ? [point] : [...all, point]))
   const onPoint = (point, name) => {
@@ -110,15 +102,13 @@ export default function MapPage() {
           />
           {tool && <span className="pointer-events-none absolute left-1/2 top-1/2 z-500 h-5 w-5 -translate-x-1/2 -translate-y-1/2 bg-[linear-gradient(#0f3445,#0f3445),linear-gradient(#0f3445,#0f3445)] bg-size-[2px_100%,100%_2px] bg-center bg-no-repeat opacity-60" aria-hidden="true" />}
 
-          <div className={`absolute right-2.5 top-21 z-1000 flex-col gap-2 sm:flex ${panelOpen ? 'hidden' : 'flex'}`}>
-            <button type="button" className={ROUND} aria-label="Show all of Bangladesh" title="Show all of Bangladesh" onClick={() => { setDistrict(''); map.current.showAll() }}><RotateCcw className="h-4 w-4" aria-hidden="true" /></button>
-            <button type="button" className={ROUND} aria-label="Go to my location" title="Go to my location" onClick={() => { setMessage('Finding your location…'); map.current.locate() }}><LocateFixed className="h-4 w-4" aria-hidden="true" /></button>
-            {document.fullscreenEnabled && (
-              <button type="button" className={ROUND} aria-label={full ? 'Leave full screen' : 'Full screen'} title={full ? 'Leave full screen' : 'Full screen'} onClick={() => (full ? document.exitFullscreen() : page.current.requestFullscreen()).catch(() => {})}>
-                {full ? <Minimize className="h-4 w-4" aria-hidden="true" /> : <Maximize className="h-4 w-4" aria-hidden="true" />}
-              </button>
-            )}
-          </div>
+          <MapButtons
+            page={page}
+            className={`sm:flex ${panelOpen ? 'hidden' : 'flex'}`}
+            allLabel="Show all of Bangladesh"
+            onAll={() => { setDistrict(''); map.current.showAll() }}
+            onLocate={() => { setMessage('Finding your location…'); map.current.locate() }}
+          />
 
           {!panelOpen && (
             <button type="button" onClick={() => setPanelOpen(true)} aria-expanded="false" className="absolute left-3 top-3 z-1000 inline-flex items-center gap-2 rounded-lg bg-white px-3 py-2.5 text-[13px] font-semibold text-ink shadow-md ring-1 ring-ink/10 hover:bg-mint">
@@ -167,26 +157,8 @@ export default function MapPage() {
               <div id="map-tab" role="tabpanel" aria-labelledby={`tab-${tab}`} className="min-h-0 overflow-y-auto px-4 py-4">
                 {tab === 'layers' && (
                   <div className="space-y-4">
-                    <fieldset>
-                      <legend className={TITLE}>Map style</legend>
-                      <div className="mt-2 flex gap-1.5">
-                        {Object.entries(BASES).map(([key, { label }]) => (
-                          <label key={key} className={`flex-1 cursor-pointer rounded-lg border px-2 py-2 text-center text-[12.5px] font-medium transition has-focus-visible:ring-4 has-focus-visible:ring-leaf-500/30 ${base === key ? 'border-leaf-600 bg-leaf-600 text-white' : 'border-ink/12 bg-white text-ink hover:bg-mint'}`}>
-                            <input type="radio" name="base" value={key} checked={base === key} onChange={() => { setTilesOk(true); setBase(key) }} className="sr-only" /> {label}
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                    <fieldset>
-                      <legend className={TITLE}>Layers</legend>
-                      {LAYERS.map(([key, label, color]) => (
-                        <label key={key} className="mt-1.5 flex cursor-pointer items-center gap-2.5 text-[13px] text-ink">
-                          <input type="checkbox" checked={layers[key]} onChange={(e) => setLayers({ ...layers, [key]: e.target.checked })} className="h-4 w-4 accent-leaf-600" />
-                          <span className="flex-1">{label}</span>
-                          <span className="h-0.75 w-6 rounded-full" style={{ background: color }} aria-hidden="true" />
-                        </label>
-                      ))}
-                    </fieldset>
+                    <StylePicker base={base} onChange={(next) => { setTilesOk(true); setBase(next) }} />
+                    <LayerPicker layers={layers} onChange={setLayers} />
                     <label className="block">
                       <span className={TITLE}>District</span>
                       <select value={district} onChange={(e) => { setPlace(null); setDistrict(e.target.value) }} className="mt-2 w-full rounded-lg border border-ink/15 bg-white px-3 py-2 text-[13px] text-ink outline-none focus:border-leaf-500 focus:ring-4 focus:ring-leaf-500/15">
@@ -207,6 +179,7 @@ export default function MapPage() {
 
           <div className={`absolute left-3 z-1000 flex max-w-[calc(100%-5rem)] flex-col items-start gap-2 ${panelOpen ? 'top-3 sm:bottom-8 sm:left-91 sm:top-auto sm:max-w-[calc(100%-29rem)]' : 'bottom-8'}`}>
             {!tilesOk && <p className="rounded-lg bg-white px-3 py-2 text-[12.5px] text-ink shadow-md ring-1 ring-ink/10" role="alert">Some of the map could not be loaded. Check your internet connection or choose another map style.</p>}
+            {base === 'latest' && <LatestPhoto map={map.current.leaflet} />}
             <div role="status">
               {(message || place || district) && (
                 <div className="flex items-start gap-2 rounded-lg bg-white py-2 pl-3 pr-1.5 text-[12.5px] text-ink shadow-md ring-1 ring-ink/10">

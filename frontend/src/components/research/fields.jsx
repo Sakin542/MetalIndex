@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { useState } from 'react'
 import { useApi } from '../../hooks/useApi.js'
 import { useDebouncedInput } from '../../hooks/useListParams.js'
 import { useCountries } from '../../data/countries.js'
@@ -6,16 +6,15 @@ import { Field, INPUT } from '../dashboard/ui.jsx'
 import { Options } from '../organization/parts.jsx'
 import { fmtNumber } from '../../lib/research.js'
 
-const SiteMap = lazy(() => import('../dashboard/SiteMap.jsx'))
-
-/** Chooses one record of a list of the API. A search box appears when there are more than fit. */
-export function RecordSelect({ label, path, params, name, value, onChange, required, error, hint, current, empty }) {
+/** Chooses one record of a list of the API. A search box appears when there are more than fit. only(row): which ones can be chosen. */
+export function RecordSelect({ label, path, params, name, value, onChange, required, error, hint, current, empty, only = () => true }) {
   const [term, setTerm] = useState('')
   const [text, setText] = useDebouncedInput(term, setTerm)
   const request = useApi(path, { ...params, per_page: 50, search: term })
   const [chosen, setChosen] = useState(current ?? null)
-  const rows = request.data ?? []
-  const more = term !== '' || (request.meta?.total ?? 0) > rows.length
+  const all = request.data ?? []
+  const rows = all.filter(only)
+  const more = term !== '' || (request.meta?.total ?? 0) > all.length
   const keep = chosen && value && !rows.some((r) => String(r.id) === String(value))
   const none = path && !request.loading && !request.error && rows.length === 0 && !term && !keep
   return (
@@ -24,7 +23,7 @@ export function RecordSelect({ label, path, params, name, value, onChange, requi
       <select
         aria-label={label} aria-invalid={!!error} disabled={!path} value={value ?? ''} className={INPUT}
         onChange={(e) => {
-          const row = rows.find((r) => String(r.id) === e.target.value) ?? null
+          const row = [...rows, chosen].find((r) => r && String(r.id) === e.target.value) ?? null // the chosen one may not be in the list (yet)
           setChosen(row)
           onChange(row?.id ?? null, row)
         }}
@@ -34,23 +33,6 @@ export function RecordSelect({ label, path, params, name, value, onChange, requi
         {rows.map((r) => <option key={r.id} value={r.id}>{name(r)}</option>)}
       </select>
     </Field>
-  )
-}
-
-function Coordinates({ form }) {
-  const { values, errors, bind, set } = form
-  const [lat, lng] = [values.latitude, values.longitude].map((v) => (v === '' || v == null ? NaN : Number(v)))
-  return (
-    <fieldset className="space-y-2 sm:col-span-2">
-      <legend className="text-[12.5px] font-semibold text-ink">Position <span className="font-normal text-ink/60">(type it, or click on the map)</span></legend>
-      <div className="grid gap-3.5 sm:grid-cols-2">
-        <Field label="Latitude" required error={errors.latitude}><input type="number" step="any" min={-90} max={90} {...bind('latitude')} /></Field>
-        <Field label="Longitude" required error={errors.longitude}><input type="number" step="any" min={-180} max={180} {...bind('longitude')} /></Field>
-      </div>
-      <Suspense fallback={<div className="h-56 rounded-xl bg-ink/6" />}>
-        <SiteMap className="h-56" label="Choose the position" picked={{ lat, lng }} onPick={(point) => { set('latitude', point.lat.toFixed(6)); set('longitude', point.lng.toFixed(6)) }} />
-      </Suspense>
-    </fieldset>
   )
 }
 
@@ -77,7 +59,6 @@ export function RecordField({ field, form, row }) {
   const className = wide || type === 'textarea' ? 'sm:col-span-2' : ''
 
   if (type === 'hidden') return null
-  if (type === 'coordinates') return <Coordinates form={form} />
   if (type === 'record') {
     const { path, params, name, relation, empty, pick } = field.record
     const known = { ...row, ...values } // a fixed field, e.g. the project, is not part of the form
@@ -111,7 +92,7 @@ export function RecordField({ field, form, row }) {
 
 /** Start values of a form. row = null: a new record. */
 export const startValues = (fields, row, preset = {}) =>
-  Object.fromEntries(fields.flatMap((f) => (f.type === 'coordinates' ? [{ key: 'latitude' }, { key: 'longitude' }] : [f])).map((f) => {
+  Object.fromEntries(fields.map((f) => {
     const value = row ? row[f.key] : (preset[f.key] ?? f.initial)
     return [f.key, f.type === 'time' && value ? value.slice(0, 5) : f.type === 'date' && value ? value.slice(0, 10) : value ?? (f.type === 'checkbox' ? false : '')]
   }))

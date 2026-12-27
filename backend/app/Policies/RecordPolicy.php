@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ProjectStatus;
 use App\Models;
 use App\Models\Attachment;
 use App\Models\Concerns\PartOfProjectPlan;
@@ -25,7 +26,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * one difference: the project itself, its plan, people and status are changed only by its
  * Project Managers. Owners and Organization Admins see all of it and can name a manager.
  *
- * Nothing in a completed or archived project can be changed: 409.
+ * Nothing in a completed or archived project can be changed, and no sampling site in a
+ * project on hold: 409.
  *
  * A record the person cannot see answers 404, like one that does not exist.
  */
@@ -35,6 +37,8 @@ class RecordPolicy
     public const PERMISSIONS = [
         Models\Project::class => ['projects.view', 'projects.create', 'projects.update', 'projects.delete'],
         Models\SamplingSite::class => ['sampling_sites.view', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete'],
+        Models\SiteDepth::class => ['sampling_sites.view', 'sampling_sites.update', 'sampling_sites.update', 'sampling_sites.update'],
+        Models\SiteNote::class => ['sampling_sites.view', 'sampling_sites.update', 'sampling_sites.update', 'sampling_sites.delete'],
         Models\Sample::class => ['samples.view', 'samples.create', 'samples.update', 'samples.delete'],
         Models\SampleTransfer::class => ['samples.view', 'samples.transfer', 'samples.transfer', 'samples.transfer'],
         Models\Measurement::class => ['measurements.view', 'measurements.create', 'measurements.update', 'measurements.update'],
@@ -109,7 +113,7 @@ class RecordPolicy
             $record instanceof Project, in_array(PartOfProjectPlan::class, class_uses($record), true) => $access->isOpen($record->projectId()) && $access->leads($record->projectId()),
             // A file that is not in a project yet belongs to whoever uploaded it.
             $record instanceof Attachment && $record->projectId() === null && $record->user_id === $user->getKey() => $access->organization->allowUnlessReadOnly()->allowed(),
-            default => $access->worksIn($record->projectId()),
+            default => $access->worksIn($record->projectId()) && $this->stopped($access, $record) === null,
         };
 
         return $works ? $this->holds($access, $record, $action) : $this->inOpenProject($access, $record, false);
@@ -187,9 +191,18 @@ class RecordPolicy
 
     private function inOpenProject(ProjectAccess $access, Model $record, bool $allowed): Response
     {
-        $closed = $access->closedAs($record->projectId());
+        $stopped = $this->stopped($access, $record);
 
-        return $closed === null ? $this->allowIf($allowed) : Response::denyWithStatus(409, ProjectAccess::readOnly($closed));
+        return $stopped === null ? $this->allowIf($allowed) : Response::denyWithStatus(409, ProjectAccess::readOnly($stopped));
+    }
+
+    /** The status of the project, when it keeps this record from being changed. */
+    private function stopped(ProjectAccess $access, Model $record): ?ProjectStatus
+    {
+        $ofSite = in_array($record::class, [Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class], true)
+            || ($record instanceof Attachment && $record->attachable_type === 'sampling_site');
+
+        return $ofSite ? $access->stoppedAs($record->projectId()) : $access->closedAs($record->projectId());
     }
 
     private function isVisible(User $user, Model $record): bool

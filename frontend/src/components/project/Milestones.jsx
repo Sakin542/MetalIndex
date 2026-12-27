@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CalendarRange, List, ListPlus, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
@@ -80,6 +80,13 @@ export function MilestoneState({ milestone }) {
 export default function Milestones({ project, onChange }) {
   const { p } = useWorkspace()
   const request = useApi(`/projects/${project.id}/milestones`)
+  const { reload: load } = request
+  // The dates of the project can move milestones.
+  const version = useRef(project.version)
+  useEffect(() => {
+    if (version.current !== project.version) load()
+    version.current = project.version
+  }, [project.version, load])
   const [chart, setChart] = useState(false)
   const [dialog, setDialog] = useState(null)
   const [result, setResult] = useState({ ok: true, message: '' })

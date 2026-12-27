@@ -71,7 +71,7 @@ class AccessLogTest extends AccessTestCase
     public static function cells(): array
     {
         return [
-            'equals' => ['=1+1', true], 'plus' => ['+1', true], 'minus' => ['-1', true], 'at' => ['@x', true],
+            'equals' => ['=1+1', true], 'plus' => ['+1', true], 'minus' => ['-1+1', true], 'negative number' => ['-23.7104123', false], 'number and more' => ["-1\n=1", true], 'at' => ['@x', true],
             'tab' => ["\t=1", true], 'space' => [' =1', true], 'newline' => ["\n=1", true], 'invalid utf-8' => ["=\xB1", true],
             'text' => ['Lead (Pb)', false], 'email' => ['a@b.org', false], 'empty' => ['', false],
         ];

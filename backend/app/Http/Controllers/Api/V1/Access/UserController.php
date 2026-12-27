@@ -85,7 +85,7 @@ class UserController extends Controller
 
     public function update(UpdateProfileRequest $request, User $user): JsonResponse
     {
-        return $this->respond($this->access->updateProfile($request->user(), $user, $request->userAttributes()), 'User updated successfully');
+        return $this->respond($this->access->updateProfile($request->user(), $user, $request->userAttributes()), 'User updated.');
     }
 
     public function changeRole(ChangeUserRoleRequest $request, User $user): JsonResponse
