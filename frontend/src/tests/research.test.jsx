@@ -3,14 +3,14 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { fmtConcentration, fmtNumber } from '../lib/research.js'
 import { ticks } from '../components/research/charts.jsx'
-import { inOrganization, makeOrganization, makeUser, page, renderApp, reply } from './app.jsx'
+import { inOrganization, makeOrganization, makeProject, makeUser, page, renderApp, reply } from './app.jsx'
 
 const ORG = { ...makeOrganization(1, 'River Institute', 'member'), preferences: { timezone: 'UTC', language: 'en', date_format: 'YYYY-MM-DD', number_format: 'comma_dot', water_unit: 'ug/L', soil_sediment_unit: 'mg/kg' } }
 const creatable = (rows, can = true) => {
   const answer = page(rows)
   return { ...answer, body: { ...answer.body, meta: { ...answer.body.meta, can_create: can } } }
 }
-const PROJECT = { id: 7, name: 'Buriganga 2026', project_code: 'P-0001', status: 'active', start_date: '2026-01-01', end_date: null, description: 'Metals', objectives: null, manager: { id: 1, name: 'Rahim Uddin' }, can: { update: false, delete: false, manage_members: false } }
+const PROJECT = makeProject(7, 'Buriganga 2026')
 const SAMPLE = { id: 3, sample_code: 'S-0003', sample_type: 'surface_water', status: 'received', collection_date: '2026-02-01', project_id: 7, project: { id: 7, name: PROJECT.name }, sampling_site: { id: 2, site_name: 'Sadarghat', site_code: 'ST-0002' }, can: { update: true, delete: true } }
 const RESULT = {
   id: 9, sample_id: 3, sample: { id: 3, sample_code: 'S-0003' }, heavy_metal: { id: 1, symbol: 'Pb', name: 'Lead' }, laboratory: { id: 1, name: 'Main laboratory' }, value_qualifier: null, measured_value: '0.0123', unit: 'mg/L',
@@ -38,24 +38,24 @@ describe('numbers', () => {
 
 describe('lists of records', () => {
   test('create, and show the mistakes the API found', async () => {
-    const app = await open('projects', ['projects.view'], { 'POST /projects': reply.failure(422, 'Check the form.', { name: ['The name is taken.'] }) })
-    await screen.findByRole('link', { name: 'Buriganga 2026' })
-    await userEvent.click(screen.getByRole('button', { name: 'New project' }))
+    const app = await open('tasks', ['projects.view'], { 'GET /tasks': creatable([]), 'POST /tasks': reply.failure(422, 'Check the form.', { title: ['The title is too short.'] }) })
+    await userEvent.click(await screen.findByRole('button', { name: 'New task' }))
     const form = within(screen.getByRole('dialog'))
-    await userEvent.type(form.getByLabelText(/^Name/), 'Turag')
-    await userEvent.type(form.getByLabelText(/^Description/), 'Sediment')
+    await form.findByRole('option', { name: 'Buriganga 2026' })
+    await userEvent.selectOptions(form.getByLabelText('Project'), '7')
+    await userEvent.type(form.getByLabelText(/^Title/), 'Turag')
     await userEvent.click(form.getByRole('button', { name: 'Save' }))
-    expect(await form.findByText('The name is taken.')).toBeTruthy()
-    const { data, org } = calls(app, 'POST /projects')[0]
+    expect(await form.findByText('The title is too short.')).toBeTruthy()
+    const { data, org } = calls(app, 'POST /tasks')[0]
     expect(org).toBe('1')
-    expect(data).toMatchObject({ name: 'Turag', description: 'Sediment', project_code: null, status: 'planning' })
+    expect(data).toMatchObject({ project_id: 7, title: 'Turag' })
     expect(data).not.toHaveProperty('organization_id')
   })
 
   test('offer only what the API allows', async () => {
-    await open('projects', ['projects.view'], { 'GET /projects': creatable([PROJECT], false) })
-    await screen.findByRole('link', { name: 'Buriganga 2026' })
-    expect(screen.queryByRole('button', { name: 'New project' })).toBeNull()
+    await open('samples', ['samples.view'], { 'GET /samples': creatable([{ ...SAMPLE, can: {} }], false) })
+    await screen.findByRole('button', { name: 'S-0003' })
+    expect(screen.queryByRole('button', { name: 'Register sample' })).toBeNull()
     expect(screen.queryByRole('button', { name: /^(Edit|Archive)/ })).toBeNull()
   })
 
@@ -97,16 +97,6 @@ test('sample labels carry a barcode, or say why not', async () => {
   await open('samples/labels', ['samples.view', 'samples.print_labels'], { 'GET /samples': page([SAMPLE, { ...SAMPLE, id: 4, sample_code: 'নমুনা-৪' }]) })
   expect(await screen.findByRole('img', { name: 'Barcode S-0003' })).toBeTruthy()
   expect(screen.getByText(/No barcode/)).toBeTruthy()
-})
-
-test('a project shows its progress and people', async () => {
-  await open('projects/7', ['projects.view', 'projects.view_progress', 'samples.view'], {
-    'GET /projects/7': reply.success({ ...PROJECT, can: { update: true, manage_members: true } }), 'GET /projects/7/members': reply.success([{ id: 1, name: 'Rahim Uddin', member_role: 'manager' }]),
-    'GET /projects/7/progress': reply.success({ sites: 2, samples: 5, samples_received: 4, results: { pending: 1, signed_off: 2, approved: 6 }, qaqc_open: 1, tasks: { open: 3, done: 1, late: 1 } }),
-  })
-  expect(await screen.findByRole('heading', { name: 'Buriganga 2026' })).toBeTruthy()
-  expect(await screen.findByText('6 approved, 2 to review')).toBeTruthy()
-  expect(await screen.findByRole('button', { name: 'Remove Rahim Uddin' })).toBeTruthy()
 })
 
 describe('analyses', () => {

@@ -1,7 +1,7 @@
 // What each list of research records shows and asks for. The API has the same rules
 // (backend: App\Support\Research\ResearchModules) and decides on every request.
 import {
-  BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, FolderKanban, Gauge, MapPin, Microscope, NotebookPen, PackageCheck, PenLine, Quote, Ruler, ShieldCheck, TestTube, Truck,
+  BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, Gauge, MapPin, Microscope, NotebookPen, PackageCheck, PenLine, Quote, Ruler, ShieldCheck, TestTube, Truck,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { downloadFromApi } from '../../components/access/ui.jsx'
@@ -20,17 +20,6 @@ const record = (key, label, path, name, relation, extra = {}) => ({ key, label, 
 const filter = (key, all, options) => ({ key, all, options })
 const coordinates = (s) => `${s.latitude}, ${s.longitude}`
 const ACTIVE = { params: () => ({ status: 'active' }) }
-
-export const PROJECTS = {
-  path: 'projects', icon: FolderKanban, title: 'Projects', one: 'project', desc: 'Research projects you belong to. Sites, samples, results and reports are part of a project.', empty: 'Start with a project: everything else belongs to one.',
-  name: (r) => r.name, href: (r) => `/dashboard/projects/${r.id}`, after: (r) => `/dashboard/projects/${r.id}`,
-  columns: [['Name', (r) => r.name], ['Code', (r) => r.project_code], ['Manager', (r) => r.manager?.name], ['Start', (r, p) => R.fmtDay(r.start_date, p)], ['End', (r, p) => R.fmtDay(r.end_date, p)], ['Status', (r) => <Status value={r.status} />]],
-  filters: [filter('status', 'All statuses', R.PROJECT_STATUS)],
-  fields: [
-    text('name', 'Name', { required: true }), code('project_code', 'P'), area('description', 'Description', { required: true }), area('objectives', 'Objectives'),
-    date('start_date', 'Start', { required: true }), date('end_date', 'End'), choice('status', 'Status', R.PROJECT_STATUS, { initial: 'planning' }),
-  ],
-}
 
 export const SITES = {
   path: 'sampling-sites', icon: MapPin, title: 'Sampling sites', one: 'sampling site', desc: 'Places where samples are taken.', empty: 'Add the first place where you take samples.', project: true, attach: 'sampling_site',

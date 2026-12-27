@@ -1,8 +1,8 @@
 import { Link, useOutletContext } from 'react-router-dom'
-import { Activity, ArrowRight, CheckCircle2, ChevronDown, History, KeyRound, LogIn, MailPlus, ShieldCheck, UserCheck, Users, XCircle } from 'lucide-react'
+import { Activity, ArrowRight, CheckCircle2, History, KeyRound, LogIn, MailPlus, UserCheck, Users, XCircle } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { can, formatDate, LOGIN_FAILURE, REQUEST_STATUS, ROLES, USER_STATUS } from '../../lib/access.js'
-import { Empty, PANEL, StatRow } from '../../components/dashboard/ui.jsx'
+import { Empty, StatRow } from '../../components/dashboard/ui.jsx'
 import Spectrum from '../../components/dashboard/Spectrum.jsx'
 import { Loadable, Section, StatusBadge, Timeline } from '../../components/access/ui.jsx'
 import ResearchOverview from '../../components/research/Overview.jsx'
@@ -77,52 +77,6 @@ function UserOverview({ user, request }) {
   )
 }
 
-/** Rows of an area and its permissions. */
-function AreaList({ title, groups }) {
-  if (groups.length === 0) return null
-  return (
-    <div>
-      <h3 className="bg-[#f3f8ec] px-4 py-2 text-[13px] font-semibold text-ink sm:px-5">{title}</h3>
-      <dl className="divide-y divide-ink/8 px-4 sm:px-5">
-        {groups.map((g) => (
-          <div key={g.key} className="grid gap-x-6 gap-y-0.5 py-2.5 text-[13.5px] sm:grid-cols-[13rem_1fr]">
-            <dt className="font-semibold text-ink">{g.label}</dt>
-            <dd className="max-w-[90ch] text-ink/75">{g.permissions.map((p) => p.name).join(', ')}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  )
-}
-
-/** Long, and read once: closed until asked for. */
-function MyAccess() {
-  const request = useApi('/auth/access')
-  return (
-    <details className={`${PANEL} group overflow-hidden`}>
-      <summary className="flex min-h-13 cursor-pointer list-none items-center gap-2.5 px-4 py-2.5 transition-colors hover:bg-mint sm:px-5 [&::-webkit-details-marker]:hidden">
-        <ShieldCheck className="h-4.5 w-4.5 shrink-0 text-ink/60" aria-hidden="true" />
-        <h2 className="flex-1 font-display text-[16px] font-semibold text-ink">What your role includes</h2>
-        <ChevronDown className="h-4.5 w-4.5 shrink-0 text-ink/60 transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-      </summary>
-      <div className="border-t border-ink/10">
-        <Loadable request={request}>
-          {({ groups }) => {
-            if (groups.length === 0) return <Empty icon={ShieldCheck} title="No permissions yet">Ask an administrator for access.</Empty>
-            const only = (ready) => groups.map((g) => ({ ...g, permissions: g.permissions.filter((p) => p.is_available === ready) })).filter((g) => g.permissions.length)
-            return (
-              <>
-                <AreaList title="Available now" groups={only(true)} />
-                <AreaList title="Coming later" groups={only(false)} />
-              </>
-            )
-          }}
-        </Loadable>
-      </div>
-    </details>
-  )
-}
-
 function MySignIns() {
   const request = useApi('/auth/login-history', { per_page: 4 })
   return (
@@ -184,13 +138,10 @@ export default function Overview() {
       {user.roleKey === 'admin' ? (
         <MySignIns />
       ) : (
-        <>
-          <div className="grid gap-5 xl:grid-cols-2">
-            <MyRole user={user} />
-            <MySignIns />
-          </div>
-          <MyAccess />
-        </>
+        <div className="grid gap-5 xl:grid-cols-2">
+          <MyRole user={user} />
+          <MySignIns />
+        </div>
       )}
     </div>
   )

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Exceptions\ApiException;
 use App\Http\Controllers\Api\V1\Research\ResearchController;
 use App\Http\Responses\ApiResponse;
 use App\Models\Attachment;
@@ -43,7 +42,7 @@ class AttachmentController extends ResearchController
     public function store(Request $request): JsonResponse
     {
         [$record, $type] = $this->target($request);
-        $this->mayAttach($record) || throw ApiException::forbidden('Your role in this project does not allow this.');
+        $this->mayAttach($record) || $this->access()->refuse($record->projectId());
         $values = $request->validate([
             'file' => ['required', File::types(['pdf', 'jpg', 'jpeg', 'png', 'webp', 'csv', 'txt', 'xlsx', 'docx'])->max(config('metalindex.uploads.max_kb'))],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -63,7 +62,7 @@ class AttachmentController extends ResearchController
     /** DELETE /attachments/{attachment}: who uploaded it, and managers of the project. */
     public function destroy(Attachment $attachment): JsonResponse
     {
-        $this->mayDelete($attachment) || throw ApiException::forbidden('Only the person who uploaded this file or a manager can delete it.');
+        $this->mayDelete($attachment) || $this->access()->refuse($attachment->projectId(), 'Only the person who uploaded this file or a manager can delete it.');
         $attachment->delete();
         TenantFiles::delete($attachment->file_path);
         $this->log($attachment, 'deleted');
@@ -98,7 +97,7 @@ class AttachmentController extends ResearchController
     {
         $access = $this->access();
 
-        return $access->organization->allowUnlessReadOnly()->allowed()
+        return $access->isOpen($file->projectId())
             && ($file->user_id === $this->user()->getKey() || ($file->projectId() !== null && $access->manages($file->projectId())));
     }
 

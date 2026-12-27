@@ -1,19 +1,18 @@
 import { describe, expect, test } from 'vitest'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { ADMIN_PERMISSIONS, makeOrganization, makeUser, membership, page, renderApp, reply } from './app.jsx'
+import { ADMIN_PERMISSIONS, makeOrganization, makeProject, makeUser, membership, page, renderApp, reply } from './app.jsx'
 
 const user = makeUser('researcher', ['projects.view', 'samples.view', 'samples.create'])
 const RIVER = makeOrganization(1, 'River Institute', 'member')
 const SOIL = makeOrganization(2, 'Soil Lab', 'member')
 const list = (rows, current = rows[0]?.id ?? null, visit = null) => reply.success({ current_organization_id: current, organizations: rows.map(membership), support_visit: visit })
-const project = (id, name) => ({ id, name, project_code: `P-${id}`, status: 'active', start_date: '2026-01-01', end_date: null, manager: { id: 1, name: 'Rahim Uddin' }, can: {} })
 const org = (config) => config.headers['X-Organization-Id']
 const both = {
   'GET /auth/organizations': list([RIVER, SOIL]),
   'GET /organizations/1': reply.success({ organization: RIVER }),
   'GET /organizations/2': reply.success({ organization: SOIL }),
-  'GET /projects': (config) => page([org(config) === '1' ? project(1, 'River project') : project(2, 'Soil project')]),
+  'GET /projects': (config) => page([org(config) === '1' ? makeProject(1, 'River project') : makeProject(2, 'Soil project')]),
 }
 const switchTo = async (name) => {
   await userEvent.click(screen.getByRole('button', { name: /switch organization/i }))
@@ -88,7 +87,7 @@ describe('no data without a usable organization', () => {
     await userEvent.type(screen.getByRole('searchbox'), 'x')
     expect(await screen.findByRole('heading', { name: 'You no longer have access' })).toBeTruthy()
     expect(screen.queryByText('River project')).toBeNull()
-    app.on('GET /projects', page([project(2, 'Soil project')]))
+    app.on('GET /projects', page([makeProject(2, 'Soil project')]))
     await userEvent.click(screen.getByRole('button', { name: 'Open Soil Lab' }))
     expect(await screen.findByText('Soil project')).toBeTruthy()
   })

@@ -2,9 +2,13 @@
 
 namespace App\Models;
 
+use App\Enums\ProjectMemberRole;
 use App\Enums\ProjectStatus;
+use App\Enums\ResearchType;
+use App\Enums\UserStatus;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\BelongsToProject;
+use App\Models\Concerns\HasVersion;
 use App\Support\Projects\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -20,16 +25,22 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 class Project extends Model
 {
-    use BelongsToOrganization, BelongsToProject, HasFactory, SoftDeletes;
+    use BelongsToOrganization, BelongsToProject, HasFactory, HasVersion, SoftDeletes;
 
     protected $fillable = [
         'project_manager_id',
         'name',
         'project_code',
+        'summary',
         'description',
-        'objectives',
+        'research_type',
+        'environments',
+        'target_metals',
         'start_date',
         'end_date',
+        'funding_source',
+        'grant_number',
+        'keywords',
         'status',
     ];
 
@@ -39,7 +50,8 @@ class Project extends Model
      * @var array<string, mixed>
      */
     protected $attributes = [
-        'status' => 'planning',
+        'status' => 'draft',
+        'version' => 1,
     ];
 
     protected function casts(): array
@@ -48,6 +60,12 @@ class Project extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'status' => ProjectStatus::class,
+            'status_before_archive' => ProjectStatus::class,
+            'research_type' => ResearchType::class,
+            'environments' => 'array',
+            'target_metals' => 'array',
+            'keywords' => 'array',
+            'version' => 'integer',
         ];
     }
 
@@ -60,7 +78,44 @@ class Project extends Model
     /** @return BelongsToMany<User, $this> */
     public function members(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->using(ProjectMember::class)->withPivot(['member_role', 'joined_at'])->withTimestamps();
+        return $this->belongsToMany(User::class)->using(ProjectMember::class)->withPivot(['member_role', 'joined_at', 'responsibility'])->withTimestamps();
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function managers(): BelongsToMany
+    {
+        return $this->members()->wherePivot('member_role', ProjectMemberRole::Manager->value);
+    }
+
+    /** Managers who can still sign in to the organization and work. @return BelongsToMany<User, $this> */
+    public function activeManagers(): BelongsToMany
+    {
+        return $this->managers()->where('users.status', UserStatus::Active)
+            ->whereIn('users.id', OrganizationMember::query()->active()->select('user_id'));
+    }
+
+    /** @return HasMany<ProjectObjective, $this> */
+    public function objectives(): HasMany
+    {
+        return $this->hasMany(ProjectObjective::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** @return HasOne<ProjectStudyArea, $this> */
+    public function studyArea(): HasOne
+    {
+        return $this->hasOne(ProjectStudyArea::class);
+    }
+
+    /** @return HasMany<ProjectMilestone, $this> */
+    public function milestones(): HasMany
+    {
+        return $this->hasMany(ProjectMilestone::class)->orderBy('start_date')->orderBy('due_date')->orderBy('id');
+    }
+
+    /** @return HasMany<ProjectTask, $this> */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(ProjectTask::class);
     }
 
     /** @return HasMany<SamplingSite, $this> */

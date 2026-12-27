@@ -3,18 +3,22 @@ import L from 'leaflet'
 import { Info } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import { esc } from './ui.jsx'
+import { polygonsOf } from '../../lib/projects.js'
 
 const BANGLADESH = [
   [20.55, 88.0],
   [26.65, 92.7],
 ]
+const NONE = []
+const LINE = { color: '#0f3445', weight: 2, fillColor: '#4a862c', fillOpacity: 0.18 }
 const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180
 
 /**
  * Leaflet map around its points (Bangladesh while there are none).
  * points: [{ id, name, lat, lng, color, lines: [text…] }]; onPick(latlng) enables click-to-pick; picked shows the chosen spot.
+ * outline: GeoJSON polygon to show; corners: [{ lat, lng }] of one that is being drawn.
  */
-export default function SiteMap({ points = [], onPick, picked, className = 'h-80', label = 'Map of the sampling sites' }) {
+export default function SiteMap({ points = NONE, onPick, picked, outline = null, corners = null, className = 'h-80', label = 'Map of the sampling sites' }) {
   const el = useRef(null)
   const [credits, setCredits] = useState(false) // the licence requires them, so the button must stay
   const map = useRef(null)
@@ -55,6 +59,12 @@ export default function SiteMap({ points = [], onPick, picked, className = 'h-80
   useEffect(() => {
     const g = layer.current
     g.clearLayers()
+    const turn = ([lng, lat]) => [lat, lng]
+    if (outline) L.polygon(polygonsOf(outline).map((rings) => rings.map((ring) => ring.map(turn))), LINE).addTo(g)
+    if (corners) {
+      if (corners.length > 1) L.polygon(corners, { ...LINE, dashArray: '6 5' }).addTo(g)
+      corners.forEach((corner) => L.circleMarker(corner, { radius: 5, color: '#ffffff', weight: 2, fillColor: '#0f3445', fillOpacity: 1, interactive: false }).addTo(g))
+    }
     for (const p of points) {
       if (!isPoint(p)) continue
       const html = `<strong>${esc(p.name)}</strong>${(p.lines || []).map((l) => `<br/>${esc(l)}`).join('')}`
@@ -66,10 +76,11 @@ export default function SiteMap({ points = [], onPick, picked, className = 'h-80
     if (isPoint(picked)) {
       L.circleMarker([picked.lat, picked.lng], { radius: 10, color: '#0f3445', weight: 3, fillColor: '#19a7d6', fillOpacity: 1 }).addTo(g)
     }
-  }, [points, picked])
+  }, [points, picked, outline, corners])
 
   // Move the view only when there are other places, not on every new array with the same ones.
-  const places = JSON.stringify([...points, ...(points.length ? [] : [picked])].filter(isPoint).map((p) => [p.lat, p.lng]))
+  const edge = outline ? polygonsOf(outline).flatMap(([ring]) => ring.map(([lng, lat]) => ({ lat, lng }))) : []
+  const places = JSON.stringify([...edge, ...points, ...(points.length || edge.length ? [] : [picked])].filter(isPoint).map((p) => [p.lat, p.lng]))
   useEffect(() => {
     area.current = JSON.parse(places)
     if (area.current.length) fitMap.current()

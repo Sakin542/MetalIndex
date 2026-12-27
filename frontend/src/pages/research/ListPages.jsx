@@ -4,10 +4,10 @@ import { can } from '../../lib/access.js'
 import { BTN_GHOST, PageHeader } from '../../components/dashboard/ui.jsx'
 import RecordPage, { Tabs } from '../../components/research/RecordPage.jsx'
 import { useWorkspace } from '../../components/research/context.js'
-import { CITATIONS, DATASETS, INSTRUMENTS, LABORATORIES, MEASUREMENTS, METHODS, NOTES, PROJECTS, QAQC, SAMPLES, SITES, TASKS, TRANSFERS } from './modules.jsx'
+import { CITATIONS, DATASETS, INSTRUMENTS, LABORATORIES, MEASUREMENTS, METHODS, NOTES, QAQC, SAMPLES, SITES, TASKS, TRANSFERS } from './modules.jsx'
 
 // Pages that are one list, or a few lists in tabs.
-const CONFIGS = { projects: PROJECTS, 'sampling-sites': SITES, measurements: MEASUREMENTS, qaqc: QAQC, datasets: DATASETS, 'research-notes': NOTES, citations: CITATIONS, tasks: TASKS }
+const CONFIGS = { 'sampling-sites': SITES, measurements: MEASUREMENTS, qaqc: QAQC, datasets: DATASETS, 'research-notes': NOTES, citations: CITATIONS, tasks: TASKS }
 
 export function ListPage({ page }) {
   return <RecordPage config={CONFIGS[page]} />

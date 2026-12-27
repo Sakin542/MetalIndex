@@ -33,7 +33,7 @@ final class Workflow
     /** 403 when the person may not, 409 when the record is not in the right state. */
     public function authorize(string $action, Model $record): void
     {
-        $this->permits($action, $record) || throw ApiException::forbidden('Your role in this project does not allow this.');
+        $this->permits($action, $record) || $this->access->refuse(method_exists($record, 'projectId') ? $record->projectId() : null);
         $conflict = $this->conflict($action, $record);
         $conflict === null || throw ApiException::conflict($conflict);
     }
@@ -42,7 +42,6 @@ final class Workflow
     private static function actions(Model $record): array
     {
         return ['update', 'delete', ...match ($record::class) {
-            Models\Project::class => ['manage_members'],
             Models\SampleTransfer::class => ['receive'],
             Models\Measurement::class => ['sign_off', 'approve', 'flag'],
             Models\QAQCRecord::class => ['review'],
@@ -65,7 +64,6 @@ final class Workflow
         $project = $record->projectId();
 
         return match ($action) {
-            'manage_members' => $access->manages($project) && $access->may('projects.manage_members'),
             'receive' => $access->worksIn($project) && $access->may('samples.review'),
             'sign_off' => $access->worksIn($project) && $access->may('measurements.sign_off'),
             'approve' => $access->reviewsIn($project) && $access->may('measurements.approve'),
@@ -82,7 +80,7 @@ final class Workflow
             'review' => $access->reviewsIn($project) && $access->may($record instanceof Models\Report ? 'reports.approve' : 'qaqc.review'),
             'export' => $access->may('reports.export') || $access->organization->support !== null,
             // The person it is assigned to, and whoever may change the task.
-            'complete' => $access->organization->allowUnlessReadOnly()->allowed()
+            'complete' => $access->isOpen($project)
                 && ($record->assigned_to === $access->user->getKey() || $this->permitsChange('update', $record)),
         };
     }

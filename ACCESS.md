@@ -157,7 +157,10 @@ Organizations have their own roles since STEP 07; see [ORGANIZATIONS.md](ORGANIZ
   organizations.
 - In a project, `project_user.member_role` decides: `manager`, `researcher` and `analyst` work in it,
   a `viewer` only reads. Writing needs that role **and** the platform permission.
-- Owners and Organization Admins work in every project of their organization.
+- The project itself, its plan, people and status are changed only by its Project Managers
+  ([PROJECTS.md](PROJECTS.md#2-roles-in-a-project)).
+- Owners and Organization Admins see every project of their organization, work with its sites, samples and
+  results, and can name a Project Manager.
 - `projects.view_all` works only in organizations where the person is an active member.
 - Being an Administrator gives no access to research data; see
   [TENANCY.md, section 7](TENANCY.md#7-visits-by-platform-administrators).

@@ -24,22 +24,6 @@ describe('tables on a phone', () => {
   })
 })
 
-describe('what your role includes', () => {
-  const permission = (name, available = false) => ({ slug: name, name, description: '', is_available: available })
-  const groups = [
-    { key: 'reference_data', label: 'Reference data', permissions: [permission('View standards', true)] },
-    { key: 'sampling', label: 'Sampling', permissions: ['One', 'Two', 'Three', 'Four', 'Five'].map((n) => permission(n)) },
-  ]
-
-  test('separates what works now from what comes later', async () => {
-    await renderApp('/dashboard', makeUser('researcher', []), { 'GET /auth/access': reply.success({ groups }) })
-    const now = (await screen.findByRole('heading', { name: 'Available now' })).parentElement
-    expect(now.textContent).toMatch(/Reference data.*View standards/)
-    expect(now.textContent).not.toMatch(/Sampling/)
-    expect(screen.getByRole('heading', { name: 'Coming later' }).parentElement.textContent).toMatch(/SamplingOne, Two, Three, Four, Five/)
-  })
-})
-
 describe('charts of the dashboard', () => {
   const overview = {
     months: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, samples: i === 8 ? 7 : 0, results: i === 8 ? 28 : 0 })),

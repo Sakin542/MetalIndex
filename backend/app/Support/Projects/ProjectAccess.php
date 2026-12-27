@@ -4,17 +4,22 @@ namespace App\Support\Projects;
 
 use App\Enums\OrganizationRole;
 use App\Enums\ProjectMemberRole;
+use App\Enums\ProjectStatus;
+use App\Exceptions\ApiException;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 /**
  * Which projects of the current organization one person can see, and in which they can
  * work. Everything that belongs to a project (sites, samples, measurements, analyses,
  * reports, files) follows this.
+ *
+ * In a completed or archived project nobody works, manages or reviews: it is read-only.
  */
 final class ProjectAccess
 {
@@ -25,6 +30,12 @@ final class ProjectAccess
     /** @var array<int, ?ProjectMemberRole>|null Own role in each project */
     private ?array $roles = null;
 
+    /** @var array<int, ProjectStatus>|null Completed and archived projects */
+    private ?array $closed = null;
+
+    /** @var array<string, int>|null Permissions of the platform role */
+    private ?array $permissions = null;
+
     private function __construct(
         public readonly User $user,
         public readonly OrganizationAccess $organization,
@@ -33,6 +44,16 @@ final class ProjectAccess
     public static function for(User $user): self
     {
         return new self($user, OrganizationAccess::for($user, TenantContext::current()->organization()));
+    }
+
+    /** One object per request: it remembers the projects and roles it looked up. Ask for a fresh one after changing them. */
+    public static function ofRequest(Request $request, bool $fresh = false): self
+    {
+        if ($fresh || ! $request->attributes->has(self::class)) {
+            $request->attributes->set(self::class, self::for($request->user()));
+        }
+
+        return $request->attributes->get(self::class);
     }
 
     /** Owners, Organization Admins, a support visit, and active members with projects.view_all. */
@@ -94,18 +115,53 @@ final class ProjectAccess
     /** Whether this person works in the project, not only looks at it. */
     public function worksIn(?int $projectId): bool
     {
-        if (! $this->organization->allowUnlessReadOnly()->allowed()) {
+        if (! $this->isOpen($projectId)) {
             return false;
         }
 
         return $this->runsOrganization() || ($projectId !== null && $this->roleIn($projectId) !== null && in_array($this->roleIn($projectId), self::WORKING, true));
     }
 
-    /** Whether this person may change the project itself and its people. */
+    /** Whether this person looks after the records of others in the project, e.g. their files and notes. */
     public function manages(int $projectId): bool
     {
-        return $this->organization->allowUnlessReadOnly()->allowed()
-            && ($this->runsOrganization() || $this->roleIn($projectId) === ProjectMemberRole::Manager);
+        return $this->isOpen($projectId) && ($this->runsOrganization() || $this->leads($projectId));
+    }
+
+    /**
+     * A Project Manager of the project: changes the project itself, its plan, people and status.
+     * Owners and Organization Admins see it and name a manager; to change it they join as one.
+     */
+    public function leads(int $projectId): bool
+    {
+        return $this->organization->allowUnlessReadOnly()->allowed() && $this->roleIn($projectId) === ProjectMemberRole::Manager;
+    }
+
+    /** Whether anything can be written: the organization is active and the project is not closed. */
+    public function isOpen(?int $projectId): bool
+    {
+        return $this->organization->allowUnlessReadOnly()->allowed() && $this->closedAs($projectId) === null;
+    }
+
+    /** "completed" or "archived"; null while the project is open. */
+    public function closedAs(?int $projectId): ?ProjectStatus
+    {
+        $this->closed ??= Project::query()->withTrashed()->whereIn('status', ProjectStatus::CLOSED)->pluck('status', 'id')->all();
+
+        return $projectId === null ? null : ($this->closed[$projectId] ?? null);
+    }
+
+    /** 409 when the project is closed, whoever asks; otherwise 403 with this message. */
+    public function refuse(?int $projectId, string $message = 'Your role in this project does not allow this.'): never
+    {
+        $closed = $this->closedAs($projectId);
+
+        throw $closed === null ? ApiException::forbidden($message) : ApiException::conflict(self::readOnly($closed));
+    }
+
+    public static function readOnly(ProjectStatus $status): string
+    {
+        return "This project is {$status->value}, so nothing in it can be changed.";
     }
 
     public function roleIn(int $projectId): ?ProjectMemberRole
@@ -121,13 +177,13 @@ final class ProjectAccess
     public function reviewsIn(?int $projectId): bool
     {
         return $this->worksIn($projectId) || ($projectId !== null && $this->roleIn($projectId) === ProjectMemberRole::Reviewer
-            && $this->organization->allowUnlessReadOnly()->allowed());
+            && $this->isOpen($projectId));
     }
 
     /** A permission of the platform role; Owners and Organization Admins need none in their organization. */
     public function may(string $permission): bool
     {
-        return $this->runsOrganization() || $this->user->hasPermission($permission);
+        return $this->runsOrganization() || isset(($this->permissions ??= $this->user->permissionSlugs()->flip()->all())[$permission]);
     }
 
     /** Whether results, reports and datasets that nobody approved yet are shown. */

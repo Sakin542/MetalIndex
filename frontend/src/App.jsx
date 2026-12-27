@@ -41,10 +41,19 @@ const inbox = () => import('./pages/research/InboxPages.jsx')
 const reports = () => import('./pages/research/ReportPages.jsx')
 const analyses = () => import('./pages/research/AnalysesPages.jsx')
 const lists = () => import('./pages/research/ListPages.jsx')
+const ProjectsPage = page(() => import('./pages/projects/ProjectsPage.jsx'))
+const wizard = () => import('./pages/projects/ProjectWizard.jsx')
+const NewProject = page(wizard, 'NewProject')
+const ProjectSetup = page(wizard, 'ProjectSetup')
+const ProjectLayout = page(() => import('./pages/projects/ProjectLayout.jsx'))
+const ProjectOverview = page(() => import('./pages/projects/ProjectOverview.jsx'))
+const sections = () => import('./pages/projects/sections.jsx')
+const PROJECT_SECTIONS = Object.entries({
+  objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
+}).map(([path, name]) => [path, page(sections, name)])
 
 /** Page in the sidebar -> { its address: component }. Who may open it stands in layouts/nav.js. */
 const RESEARCH = {
-  projects: { projects: () => <ListPage page="projects" />, 'projects/:id': page(() => import('./pages/research/ProjectPage.jsx')) },
   ...Object.fromEntries(['tasks', 'sampling-sites', 'measurements', 'qaqc', 'research-notes', 'citations', 'datasets'].map((path) => [path, { [path]: () => <ListPage page={path} /> }])),
   samples: { samples: page(lists, 'SamplesPage') },
   laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
@@ -120,6 +129,19 @@ export default function App() {
         <Route path="settings" element={<Navigate to="/dashboard/profile" replace />} />
         <Route element={<RequirePermission any={permissionsOf('request-role')} />}>
           <Route path="request-role" element={<RequestRolePage />} />
+        </Route>
+        <Route element={<RequirePermission any={permissionsOf('projects')} />}>
+          <Route element={<WorkspaceGate />}>
+            <Route path="projects" element={<ProjectsPage />} />
+            <Route path="projects/:id/setup" element={<ProjectSetup />} />
+            <Route path="projects/:id" element={<ProjectLayout />}>
+              <Route index element={<ProjectOverview />} />
+              {PROJECT_SECTIONS.map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}
+            </Route>
+            <Route element={<RequirePermission any={['projects.create']} />}>
+              <Route path="projects/new" element={<NewProject />} />
+            </Route>
+          </Route>
         </Route>
         {Object.entries(RESEARCH).map(([path, pages]) => (
           <Route key={path} element={<RequirePermission any={permissionsOf(path)} />}>

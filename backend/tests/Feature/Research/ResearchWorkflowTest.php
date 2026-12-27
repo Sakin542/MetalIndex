@@ -18,7 +18,7 @@ class ResearchWorkflowTest extends ResearchTestCase
     {
         $this->actAs($this->manager);
         $id = $this->ask('POST', '/projects', ['name' => 'Soil survey', 'description' => 'Farmland soils', 'start_date' => '2026-01-10'])
-            ->assertCreated()->assertJsonPath('data.status', 'planning')->assertJsonPath('data.can.update', true)->json('data.id');
+            ->assertCreated()->assertJsonPath('data.status', 'draft')->assertJsonPath('data.can.update', true)->json('data.id');
         $this->assertNotEmpty(Project::query()->find($id)->project_code);
         $this->ask('GET', '/projects')->assertOk()->assertJsonCount(2, 'data');
 

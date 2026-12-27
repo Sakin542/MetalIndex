@@ -31,7 +31,13 @@ class ResearchApiIsolationTest extends ResearchTestCase
 
     /** Actions on one record, besides GET, PUT and DELETE. */
     private const ACTIONS = [
-        'projects' => [['GET', '/members'], ['POST', '/members'], ['DELETE', '/members/1'], ['GET', '/candidates'], ['GET', '/progress']],
+        'projects' => [
+            ['GET', '/members'], ['POST', '/members'], ['DELETE', '/members/1'], ['GET', '/candidates'], ['GET', '/progress'], ['GET', '/activity'],
+            ['POST', '/status'], ['POST', '/archive'], ['POST', '/restore'], ['POST', '/duplicate'],
+            ['GET', '/objectives'], ['POST', '/objectives'], ['PUT', '/objectives/order'], ['PUT', '/objectives/1'], ['DELETE', '/objectives/1'], ['PUT', '/objectives/1/status'],
+            ['GET', '/study-area'], ['PUT', '/study-area'],
+            ['GET', '/milestones'], ['POST', '/milestones'], ['POST', '/milestones/starter'], ['PUT', '/milestones/1'], ['DELETE', '/milestones/1'], ['PUT', '/milestones/1/status'],
+        ],
         'sample-transfers' => [['POST', '/receive']], 'measurements' => [['POST', '/sign-off'], ['POST', '/review']], 'qaqc-records' => [['POST', '/review']],
         'datasets' => [['GET', '/download'], ['POST', '/versions']], 'analyses' => [['POST', '/run']],
         'reports' => [['POST', '/submit'], ['POST', '/review'], ['POST', '/refresh'], ['GET', '/export']], 'tasks' => [['POST', '/done']],
@@ -223,6 +229,8 @@ class ResearchApiIsolationTest extends ResearchTestCase
             'GET gis/export', 'POST notifications/read',
             // Reads nothing of any organization: test_paper_search_sends_only_the_words_and_mutes_work
             'GET papers',
+            // ProjectImportTest
+            'POST projects/import',
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

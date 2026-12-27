@@ -40,7 +40,9 @@ has an `organization_id`. Four layers protect it, so one forgotten line does not
 Projects are a second border inside an organization. People see the projects they are a member of.
 Owners, Organization Admins and people with `projects.view_all` see all projects of that organization.
 Everything in a project follows the access of the project (`BelongsToProject`, `ProjectAccess`,
-`RecordPolicy`).
+`RecordPolicy`). Two rules of STEP 09 come on top, for everybody: nothing in a completed or archived project
+can be changed (409), and a project itself is changed only by its Project Managers. Owners and Organization
+Admins see it and can name a manager ([PROJECTS.md](PROJECTS.md#2-roles-in-a-project)).
 
 ---
 
@@ -197,8 +199,9 @@ visit. They show no research data.
 - Switching cancels running requests and builds the pages again, so no list, form or filter stays.
 - Logging out clears what the app saved about the organization.
 - Projects, sites and samples that older versions saved in the browser (`metalindex.db`) are **not
-  deleted and not uploaded**. Nobody knows which organization they belong to. The imports of steps 09,
-  10 and 14 bring them in.
+  deleted and not uploaded** by themselves. Nobody knows which organization they belong to. Projects are
+  imported on request since STEP 09 ([PROJECTS.md](PROJECTS.md#10-projects-saved-in-the-browser)); sites and
+  samples follow in steps 10 and 14.
 
 ---
 
@@ -242,6 +245,7 @@ Tests are in `backend/tests/Feature/`. Paths are below `/api/v1`.
 | Test class | Short name |
 |---|---|
 | `Research/ResearchApiIsolationTest` | **Research** |
+| `Projects/ProjectRolesTest` | **Projects** |
 | `Organizations/IsolationTest` | **Organization** |
 | `Tenancy/RequestContextTest`, `FilesCacheJobsTest`, `UserIsolationTest`, `SupportAccessTest`, `TenantScopeTest` | by name |
 
@@ -257,6 +261,8 @@ Other research endpoints:
 | Endpoints | Test |
 |---|---|
 | `/projects/{id}/members` (GET, POST, DELETE), `/candidates`, `/progress` | Research: `test_records_of_others_...` |
+| `/projects/{id}/objectives`, `/study-area`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` (all methods) | Projects: `test_people_outside_the_project_get_404_for_everything` |
+| `/projects/{id}/objectives/{objective}`, `/milestones/{milestone}` | Projects: `test_objectives_and_milestones_of_another_project_are_not_found` |
 | `/sample-transfers/{id}/receive`, `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
 | `/datasets/{id}/download`, `/versions`, `/analyses/{id}/run`, `/reports/{id}/submit`, `/review`, `/refresh`, `/export` | Research: `test_records_of_others_...` |
 | `POST /index-runs`, `POST /attachments` | Research: `test_ids_of_others_in_the_body_are_refused_everywhere` |
