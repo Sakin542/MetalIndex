@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
-/** STEP 08 and STEP 09 on a database that already holds research data. */
+/** STEP 08, STEP 09 and STEP 10 on a database that already holds research data. */
 class ExistingDataMigrationTest extends TestCase
 {
     use DatabaseMigrations;
 
-    /** Migrations 2026_12_25_000014 to 2026_12_26_000002. */
-    private const STEPS = 9;
+    /** Migrations 2026_12_25_000014 to 2026_12_27_000002. */
+    private const STEPS = 11;
 
     protected function setUp(): void
     {
@@ -120,8 +120,34 @@ class ExistingDataMigrationTest extends TestCase
             $this->assertSame(['archived', $before, null], [$project($archived)['status'], $project($archived)['status_before_archive'], $project($archived)['deleted_at']]);
         }
 
-        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 3])->assertSuccessful(); // STEP 10 and the last one of STEP 09
         $this->assertSame([$long, 'planning'], [$project($id)['objectives'], $project($planning)['status']]);
+    }
+
+    public function test_old_sites_keep_their_type_status_and_place_and_the_step_can_be_undone(): void
+    {
+        $user = $this->user();
+        $project = $this->research('AAA', $user)['project'];
+        $site = fn (string $code) => (array) DB::table('sampling_sites')->where('site_code', $code)->first();
+        foreach ([
+            ['OLD', 'reservoir', 'water', 'decommissioned', null], ['BED', 'river', 'sediment', 'active', null], ['SOIL', 'lake', 'soil', 'active', null],
+            ['GONE', 'pond', 'water', 'inactive', now()], ['FIELD', 'agricultural_field', 'soil', 'active', null],
+        ] as [$code, $type, $medium, $status, $deleted]) {
+            $this->insert('sampling_sites', ['project_id' => $project, 'site_name' => $code, 'site_code' => $code, 'site_type' => $type, 'sampling_environment' => $medium, 'latitude' => 23.7104123, 'longitude' => 90.4, 'country' => 'BD', 'city' => 'Savar', 'site_status' => $status, 'created_by' => $user, 'deleted_at' => $deleted]);
+        }
+        $before = DB::table('sampling_sites')->orderBy('id')->get(['site_code', 'site_type', 'sampling_environment', 'site_status']);
+
+        $this->artisan('migrate')->assertSuccessful();
+
+        $this->assertSame([['other', 'Reservoir', 'inactive'], ['riverbed', null, 'active'], ['other', 'Lake', 'active'], ['pond', null, 'archived'], ['agricultural_field', null, 'active']],
+            array_map(fn ($code) => [$site($code)['site_type'], $site($code)['type_description'], $site($code)['site_status']], ['OLD', 'BED', 'SOIL', 'GONE', 'FIELD']));
+        $this->assertSame([null, 'inactive', 'Savar'], [$site('GONE')['deleted_at'], $site('GONE')['status_before_archive'], $site('GONE')['village']]);
+        $this->assertEqualsWithDelta(23.7104123, (float) $site('OLD')['latitude'], 1e-9);
+        $this->assertSame([$site('OLD')['id']], DB::table('site_notes')->pluck('sampling_site_id')->all());
+
+        $this->artisan('migrate:rollback', ['--step' => 2])->assertSuccessful();
+        $this->assertEquals($before, DB::table('sampling_sites')->orderBy('id')->get(['site_code', 'site_type', 'sampling_environment', 'site_status']));
+        $this->assertNotNull($site('GONE')['deleted_at']);
     }
 
     public function test_the_check_only_reports(): void

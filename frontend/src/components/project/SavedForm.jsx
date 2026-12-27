@@ -22,8 +22,9 @@ export function LeaveGuard({ dirty }) {
  * A form on a page: warns before leaving, and when somebody else saved in the meantime.
  * send(values) returns the request; onSaved(body, button) gets the button that was used.
  * buttons: [[key, label], …], the first one is the main one. onReload loads the newest version.
+ * extra: something outside the values would be lost too, e.g. chosen photos.
  */
-export default function SavedForm({ initial, send, onSaved, buttons = [['save', 'Save']], onCancel, onReload, children }) {
+export default function SavedForm({ initial, send, onSaved, buttons = [['save', 'Save']], onCancel, onReload, extra = false, children }) {
   const [start] = useState(initial)
   const [conflict, setConflict] = useState(false)
   const button = useRef(buttons[0][0])
@@ -34,11 +35,13 @@ export default function SavedForm({ initial, send, onSaved, buttons = [['save', 
       throw err
     })
   }, (body) => onSaved(body, button.current))
-  const dirty = JSON.stringify(form.values) !== JSON.stringify(start)
+  const top = useRef(null)
+  useEffect(() => { if (form.failure) top.current.scrollIntoView({ block: 'center' }) }, [form.failure])
+  const dirty = extra || JSON.stringify(form.values) !== JSON.stringify(start)
   return (
     <form onSubmit={form.submit} noValidate className="space-y-4">
       <LeaveGuard dirty={dirty} />
-      <Notice>{form.failure}</Notice>
+      <div ref={top}><Notice>{form.failure}</Notice></div>
       {conflict && <button type="button" className={BTN_GHOST} onClick={onReload}>Load the newest version (what you typed here is lost)</button>}
       {children(form)}
       <div className="flex flex-wrap gap-2 border-t border-ink/8 pt-4">

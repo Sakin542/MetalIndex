@@ -24,7 +24,7 @@ class EmailVerificationController extends Controller
 
         return ApiResponse::success(
             ['already_verified' => ! $verified],
-            $verified ? 'Your email address has been verified.' : 'Your email address was already verified.',
+            $verified ? 'Email address verified.' : 'Your email address was already verified.',
         );
     }
 
@@ -35,7 +35,7 @@ class EmailVerificationController extends Controller
 
         return ApiResponse::success(
             ['already_verified' => ! $sent],
-            $sent ? 'A new verification link has been sent to your email address.' : 'Your email address is already verified.',
+            $sent ? 'We sent a new verification link to your email address.' : 'Your email address is already verified.',
         );
     }
 }

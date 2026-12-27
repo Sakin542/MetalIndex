@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { AlertCircle, CheckCircle2, ChevronLeft, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
 import { api, apiError } from '../../lib/api.js'
 import { loadPhoto } from '../../lib/photos.js'
 import { Badge, BTN, BTN_DANGER, BTN_GHOST, Empty, Field, INPUT, Modal, PANEL } from '../dashboard/ui.jsx'
@@ -36,15 +36,12 @@ export function StatusBadge({ map, value }) {
   return <Badge tone={tone}>{label}</Badge>
 }
 
+/** One plain line after an action. Only a problem gets a colour and an icon. */
 export function Notice({ ok = false, children, className = '' }) {
   if (!children) return null
-  const Icon = ok ? CheckCircle2 : AlertCircle
   return (
-    <p
-      role={ok ? 'status' : 'alert'}
-      className={`flex items-start gap-2 rounded-xl px-3.5 py-2.5 text-[13px] ring-1 ${ok ? 'bg-mint text-leaf-700 ring-leaf-500/25' : 'bg-red-50 text-red-700 ring-red-200'} ${className}`}
-    >
-      <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+    <p role={ok ? 'status' : 'alert'} className={`flex items-start gap-2 rounded-lg border bg-white px-3.5 py-2.5 text-[13px] leading-snug ${ok ? 'border-ink/15 text-ink' : 'border-red-300 text-red-700'} ${className}`}>
+      {!ok && <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />}
       <span>{children}</span>
     </p>
   )
@@ -127,6 +124,7 @@ export function ConfirmDialog({ title, consequences, confirmLabel, danger = fals
 
   const submit = async (e) => {
     e.preventDefault()
+    e.stopPropagation() // a dialog can be open inside a form, which must not be sent too
     const missing = {}
     if (required && values.reason.trim().length < 3) missing.reason = 'Give a reason. It is kept in the activity log.'
     if (password && !values.current_password) missing.current_password = 'Enter your current password to confirm this change.'

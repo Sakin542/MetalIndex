@@ -42,15 +42,8 @@ final class ResearchModules
                 fn () => [], // created and changed by ProjectService
             ),
             'sampling-sites' => new Module(
-                Models\SamplingSite::class, 'Sampling site', ['project:id,name'], ['site_name', 'site_code', 'district', 'city'], ['project_id', 'site_type', 'site_status'],
-                fn (?Model $r) => [
-                    'project_id' => $project, 'site_name' => ['required', 'string', 'max:255'], 'site_code' => $code(Models\SamplingSite::class, 'site_code', $r),
-                    'site_type' => ['required', Rule::enum(Enums\SiteType::class)], 'sampling_environment' => ['required', Rule::enum(Enums\EnvironmentalMedium::class)],
-                    'latitude' => ['required', ...CommonRules::latitude()], 'longitude' => ['required', ...CommonRules::longitude()],
-                    'elevation' => ['nullable', 'numeric', 'between:-500,9000'], 'address' => $text(), 'city' => $text(100), 'district' => $text(100),
-                    'country' => ['required', ...CommonRules::countryCode()], 'description' => $text(5000), 'site_status' => [Rule::enum(Enums\SiteStatus::class)],
-                ],
-                fixed: ['project_id'], code: ['site_code', 'ST'], author: 'created_by',
+                Models\SamplingSite::class, 'Sampling site', ['project:id,name'], ['site_name', 'site_code'], [],
+                fn () => [], // listed, created and changed by SiteController
             ),
             'samples' => new Module(
                 Models\Sample::class, 'Sample', ['project:id,name', 'samplingSite:id,site_name,site_code', 'collector:id,name'],

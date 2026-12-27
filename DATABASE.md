@@ -35,7 +35,7 @@ The schema is normalised to third normal form and grouped into eight areas:
 |---|---|
 | Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories`, `user_preferences` |
 | Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_objectives`, `project_study_areas`, `project_milestones`, `project_tasks` |
-| Sampling | `sampling_sites`, `samples`, `sample_transfers` |
+| Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_transfers` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
 | Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
@@ -155,6 +155,8 @@ erDiagram
     PROJECTS ||--o{ PROJECT_MILESTONES : has
     PROJECTS ||--o{ SAMPLING_SITES : contains
     PROJECTS ||--o{ SAMPLES : contains
+    SAMPLING_SITES ||--o{ SITE_DEPTHS : "planned depths"
+    SAMPLING_SITES ||--o{ SITE_NOTES : has
     SAMPLING_SITES ||--o{ SAMPLES : "collected at (same project)"
     SAMPLES ||--o{ SAMPLE_TRANSFERS : "chain of custody"
     SAMPLES ||--o{ MEASUREMENTS : analysed
@@ -320,7 +322,9 @@ section 8.
 | Team | teams | | archived, not deleted | organization, department, members (team_members), leaders |
 | OrganizationSetting | organization_settings | | | organization |
 | Project | projects | yes | | organization, manager, members, samplingSites, samples, reports, datasets, analyses, researchNotes, citations, attachments |
-| SamplingSite | sampling_sites | yes | | project, creator, samples, indexResults |
+| SamplingSite | sampling_sites | archived by status | | project, creator, depths, notes, photos, cover, samples, indexResults |
+| SiteDepth | site_depths | | | samplingSite |
+| SiteNote | site_notes | | | samplingSite, author |
 | Sample | samples | yes | | project, samplingSite, collector, measurements, qaqcRecords, transfers, indexResults |
 | Measurement | measurements | | after approval | sample, heavyMetal, laboratory, instrument, analyticalMethod, analyst, validator, qaqcRecords |
 | HeavyMetal | heavy_metals | | | standardLimits, measurements |
@@ -384,7 +388,9 @@ have `organization_id`, except `heavy_metals`. It is required, or empty for shar
 | user_preferences | Display settings of a person | unique `user_id`; NULL = setting of the organization; `muted_notifications` JSON |
 | support_accesses | Visits of platform Administrators | `reason`, `started_at`, `expires_at`, `ended_at`; never deleted |
 | laboratories | Laboratories | unique (`organization_id`, `laboratory_code`); accreditation fields; soft deletes |
-| sampling_sites | Sites | unique (`organization_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges |
+| sampling_sites | Sites | unique (`organization_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges. `details` JSON holds the fields of the type; `version` refuses old edits; `import_key` stops double imports. Numbers come from `projects.last_site_number`, which only goes up |
+| site_depths | Planned depths | typed value and `unit`, and DECIMAL metres; composite FK (`organization_id`, `sampling_site_id`) |
+| site_notes | Notes of a site | `category`, `is_pinned`, `edited_at`; composite FK (`organization_id`, `sampling_site_id`) |
 | samples | Samples | unique (`organization_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`) |
 | heavy_metals | Metal catalogue | `symbol`, `name`, `atomic_number` unique; `is_active` |
 | analytical_methods | Methods | unique (`method_code`, `version`); `applicable_sample_types` JSON |
@@ -567,6 +573,10 @@ STEP 09 adds 2 migrations (`2026_12_26_000001` and `000002`): the tables for obj
 milestones, and the new columns of `projects`. *planning* becomes *draft*, the text with the objectives becomes
 the first objective, and soft-deleted projects become *archived*
 ([PROJECTS.md](PROJECTS.md#12-upgrading-from-step-08)).
+
+STEP 10 adds 2 migrations (`2026_12_27_000001` and `000002`): the new columns of `sampling_sites`, the tables
+`site_depths` and `site_notes`, photo columns of `attachments`, and the site permissions of Project Managers.
+What happens to existing sites is in [SITES.md](SITES.md#15-upgrading-from-step-09).
 
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 

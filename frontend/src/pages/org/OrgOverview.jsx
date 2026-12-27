@@ -71,7 +71,7 @@ export default function OrgOverview() {
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={Building2} title="Overview" desc="The organization at a glance.">
         {orgCan(org, 'organization.update') && <Link to={`${base}/settings`} className={BTN_GHOST}><Pencil className="h-4 w-4" aria-hidden="true" /> Edit</Link>}
-        {org.my_role && org.status === 'active' && <button type="button" className={BTN_GHOST} onClick={() => setLeaving(true)}><LogOut className="h-4 w-4" aria-hidden="true" /> Leave organization</button>}
+        {org.is_member && org.status === 'active' && <button type="button" className={BTN_GHOST} onClick={() => setLeaving(true)}><LogOut className="h-4 w-4" aria-hidden="true" /> Leave organization</button>}
       </PageHeader>
       {!org.has_owner && supervises(org, user) && <Notice>This organization has no active Owner. A MetalIndex administrator can assign one.</Notice>}
       {counts.error && <Notice>{counts.error.message}</Notice>}

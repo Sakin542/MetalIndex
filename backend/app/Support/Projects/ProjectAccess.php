@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
  * reports, files) follows this.
  *
  * In a completed or archived project nobody works, manages or reviews: it is read-only.
+ * Sampling sites are read-only in a project on hold as well.
  */
 final class ProjectAccess
 {
@@ -30,8 +31,8 @@ final class ProjectAccess
     /** @var array<int, ?ProjectMemberRole>|null Own role in each project */
     private ?array $roles = null;
 
-    /** @var array<int, ProjectStatus>|null Completed and archived projects */
-    private ?array $closed = null;
+    /** @var array<int, ProjectStatus>|null Projects on hold, completed and archived */
+    private ?array $stopped = null;
 
     /** @var array<string, int>|null Permissions of the platform role */
     private ?array $permissions = null;
@@ -56,13 +57,12 @@ final class ProjectAccess
         return $request->attributes->get(self::class);
     }
 
-    /** Owners, Organization Admins, a support visit, and active members with projects.view_all. */
+    /** Owners, Organization Admins, platform administrators, a support visit, and active members with projects.view_all. */
     public function seesAll(): bool
     {
         return $this->seesAll ??= $this->runsOrganization()
             || $this->organization->support !== null
-            // The Admin role holds every permission; in an organization an Admin is an ordinary member.
-            || ($this->organization->membership !== null && ! $this->user->isAdmin() && $this->user->hasPermission('projects.view_all'));
+            || ($this->organization->membership !== null && $this->user->hasPermission('projects.view_all'));
     }
 
     public function runsOrganization(): bool
@@ -131,10 +131,12 @@ final class ProjectAccess
     /**
      * A Project Manager of the project: changes the project itself, its plan, people and status.
      * Owners and Organization Admins see it and name a manager; to change it they join as one.
+     * A platform administrator is manager everywhere.
      */
     public function leads(int $projectId): bool
     {
-        return $this->organization->allowUnlessReadOnly()->allowed() && $this->roleIn($projectId) === ProjectMemberRole::Manager;
+        return $this->organization->allowUnlessReadOnly()->allowed()
+            && ($this->organization->administers || $this->roleIn($projectId) === ProjectMemberRole::Manager);
     }
 
     /** Whether anything can be written: the organization is active and the project is not closed. */
@@ -146,9 +148,40 @@ final class ProjectAccess
     /** "completed" or "archived"; null while the project is open. */
     public function closedAs(?int $projectId): ?ProjectStatus
     {
-        $this->closed ??= Project::query()->withTrashed()->whereIn('status', ProjectStatus::CLOSED)->pluck('status', 'id')->all();
+        $status = $this->stoppedAs($projectId);
 
-        return $projectId === null ? null : ($this->closed[$projectId] ?? null);
+        return $status?->isClosed() ? $status : null;
+    }
+
+    /** Like closedAs(), and also "on hold". */
+    public function stoppedAs(?int $projectId): ?ProjectStatus
+    {
+        $this->stopped ??= Project::query()->withTrashed()->whereIn('status', [ProjectStatus::OnHold, ...ProjectStatus::CLOSED])->pluck('status', 'id')->all();
+
+        return $projectId === null ? null : ($this->stopped[$projectId] ?? null);
+    }
+
+    /**
+     * Projects in which the person also sees notes about access and safety; NULL: in all of
+     * them. Viewers of a project, and people with the platform role Viewer, do not.
+     *
+     * @return list<int>|null
+     */
+    public function internalProjects(): ?array
+    {
+        if ($this->runsOrganization() || $this->organization->support !== null) {
+            return null;
+        }
+        $this->roleIn(0); // reads the roles
+
+        return $this->may('unapproved_data.view') ? array_keys(array_filter($this->roles, fn (?ProjectMemberRole $role) => ! in_array($role, [null, ProjectMemberRole::Viewer], true))) : [];
+    }
+
+    public function seesInternal(int $projectId): bool
+    {
+        $projects = $this->internalProjects();
+
+        return $projects === null || in_array($projectId, $projects, true);
     }
 
     /** 409 when the project is closed, whoever asks; otherwise 403 with this message. */
@@ -161,7 +194,9 @@ final class ProjectAccess
 
     public static function readOnly(ProjectStatus $status): string
     {
-        return "This project is {$status->value}, so nothing in it can be changed.";
+        return $status === ProjectStatus::OnHold
+            ? 'This project is on hold, so its sampling sites cannot be changed.'
+            : "This project is {$status->value}, so nothing in it can be changed.";
     }
 
     public function roleIn(int $projectId): ?ProjectMemberRole

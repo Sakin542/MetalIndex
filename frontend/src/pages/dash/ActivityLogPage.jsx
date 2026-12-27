@@ -20,7 +20,7 @@ export default function ActivityLogPage() {
   const { page, user: name, from, to } = params
 
   const activity = useApi(tab === 'activity' ? '/activity-logs' : null, { page, user: name, from, to, action: params.action })
-  const logins = useApi(tab === 'logins' ? '/login-history' : null, { page, user: name, from, to, result: params.result })
+  const logins = useApi(tab === 'logins' ? '/login-history' : null, { page, user: name, from, to, result: params.result }, null, { live: false }) // the API logs every look at the sign-ins
   const actions = useApi(seesActivity ? '/activity-logs/actions' : null)
   const request = tab === 'activity' ? activity : logins
 

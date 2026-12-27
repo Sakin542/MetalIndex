@@ -115,7 +115,7 @@ class MembershipService
         });
     }
 
-    /** The new Owner takes over; the previous one becomes Organization Admin. */
+    /** The new Owner takes over; an Owner who does this becomes Organization Admin. A platform administrator only names the new one. */
     public function transferOwnership(User $actor, Organization $organization, int $memberId): void
     {
         OrganizationTransaction::authorized('transfer', $actor, $organization, function (Organization $organization, User $actor, OrganizationAccess $access) use ($memberId) {
@@ -126,11 +126,12 @@ class MembershipService
                 throw ValidationException::withMessages(['member_id' => ['Choose another member: you are the Owner already.']]);
             }
 
+            $wasOwner = $access->membership?->role === OrganizationRole::Owner;
             $target->forceFill(['role' => OrganizationRole::Owner])->save();
-            $access->membership->forceFill(['role' => OrganizationRole::Admin])->save();
+            $wasOwner && $access->membership->forceFill(['role' => OrganizationRole::Admin])->save();
             $this->activity->log(
                 'organizations', 'ownership_transferred', "{$actor->name} transferred the ownership of {$organization->name} to {$target->user->name}",
-                $organization, ['owner' => $actor->name], ['owner' => $target->user->name], actor: $actor, organization: $organization,
+                $organization, $wasOwner ? ['owner' => $actor->name] : null, ['owner' => $target->user->name], actor: $actor, organization: $organization,
             );
         });
     }

@@ -21,8 +21,8 @@ use Illuminate\Http\Request;
  * route binding, policies, services and API resources all ask this class.
  *
  * Rights come from the active membership, read from the database for every request.
- * Being a platform Admin gives none: an Admin starts a support visit first
- * (SupportAccessService), which allows reading for a limited time.
+ * A platform Admin needs none and has the rights of an Owner in every organization.
+ * During a support visit (SupportAccessService) an Admin only reads there.
  */
 final class OrganizationAccess
 {
@@ -36,6 +36,8 @@ final class OrganizationAccess
         public readonly Organization $organization,
         public readonly ?OrganizationMember $membership,
         public readonly ?SupportAccess $support,
+        /** A platform Admin who is not on a read-only visit. */
+        public readonly bool $administers,
     ) {}
 
     public static function for(User $user, Organization $organization): self
@@ -46,7 +48,7 @@ final class OrganizationAccess
             $support = $membership === null && $user->hasPermission('organizations.view')
                 ? SupportAccess::query()->running()->where('user_id', $user->getKey())->first() : null;
 
-            return new self($user, $organization, $membership, $support);
+            return new self($user, $organization, $membership, $support, $support === null && $user->isAdmin());
         });
     }
 
@@ -59,13 +61,13 @@ final class OrganizationAccess
     /** Whether this person can see anything inside the organization. */
     public function isInside(): bool
     {
-        return $this->membership !== null || $this->support !== null;
+        return $this->administers || $this->membership !== null || $this->support !== null;
     }
 
-    /** Members of a suspended organization are locked out; a support visit is not. */
+    /** Members of a suspended organization are locked out; platform administrators are not. */
     public function mayEnter(): bool
     {
-        return $this->support !== null || ($this->membership !== null && $this->organization->status !== OrganizationStatus::Suspended);
+        return $this->administers || $this->support !== null || ($this->membership !== null && $this->organization->status !== OrganizationStatus::Suspended);
     }
 
     /**
@@ -101,7 +103,7 @@ final class OrganizationAccess
 
     public function role(): ?OrganizationRole
     {
-        return $this->membership?->role;
+        return $this->administers ? OrganizationRole::Owner : $this->membership?->role;
     }
 
     public function can(Permission $permission): bool
@@ -193,11 +195,11 @@ final class OrganizationAccess
         return $this->headOf ??= $this->inside(fn () => Department::query()->where('head_user_id', $this->user->getKey())->pluck('id')->all());
     }
 
-    /** For actions that need no permission, only membership, e.g. leaving. */
+    /** For actions that need no permission, only a place in the organization. */
     public function allowUnlessReadOnly(?Permission $permission = null): Response
     {
         return match (true) {
-            $this->membership === null => self::denied(),
+            $this->membership === null && ! $this->administers => self::denied(),
             $this->organization->isActive(), $permission?->isReadOnly() === true => Response::allow(),
             default => Response::deny("This organization is {$this->organization->status->value}, so nothing in it can be changed."),
         };

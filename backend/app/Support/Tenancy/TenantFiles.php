@@ -60,6 +60,14 @@ final class TenantFiles
         return Storage::disk(self::DISK)->download($path, str_replace(['/', '\\'], '-', $name), ['X-Content-Type-Options' => 'nosniff']);
     }
 
+    /** Shown in the page. Only for pictures the application drew itself, see Support\Sites\PhotoFile. */
+    public static function picture(string $path): StreamedResponse
+    {
+        abort_unless(self::owns($path) && Storage::disk(self::DISK)->exists($path), 404);
+
+        return Storage::disk(self::DISK)->response($path, headers: ['X-Content-Type-Options' => 'nosniff']);
+    }
+
     /** Measured, not added up from records, so nothing is forgotten. */
     public static function usedBytes(): int
     {

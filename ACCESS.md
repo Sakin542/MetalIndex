@@ -41,7 +41,7 @@ administrator decides on once the email address is verified. Administrator is no
 
 | Role | Slug | Can do now | Comes in later steps |
 |---|---|---|---|
-| Administrator | `admin` | Users, roles, monitoring, organizations. Research data only as a member or on a [visit](TENANCY.md#7-visits-by-platform-administrators) | Standards and index management, AI administration, backups, settings |
+| Administrator | `admin` | Everything, in [every organization](TENANCY.md#7-platform-administrators) and project | Standards and index management, AI administration, backups, settings |
 | Project Manager | `project_manager` | Projects, project members, tasks, approval of results and reports, comparison | Approval of analyses, AI |
 | Researcher | `researcher` | Sites, samples, transfers, labels, imports, analyses, indices, maps, notes, citations, datasets, reports, paper search | AI |
 | Laboratory Analyst | `lab_analyst` | Receiving samples, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
@@ -162,8 +162,8 @@ Organizations have their own roles since STEP 07; see [ORGANIZATIONS.md](ORGANIZ
 - Owners and Organization Admins see every project of their organization, work with its sites, samples and
   results, and can name a Project Manager.
 - `projects.view_all` works only in organizations where the person is an active member.
-- Being an Administrator gives no access to research data; see
-  [TENANCY.md, section 7](TENANCY.md#7-visits-by-platform-administrators).
+- An Administrator has the rights of an Owner in every organization and of a Project Manager in every
+  project; see [TENANCY.md, section 7](TENANCY.md#7-platform-administrators).
 - The lists of all users, activities, sign-ins and role requests show people of every organization, so
   only the Administrator role has them.
 
@@ -233,9 +233,9 @@ current state. "Step N" means the permission exists, but its feature is built in
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
 | `sampling_sites.view` | View sampling sites | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `sampling_sites.create` | Create sampling sites | **Now** | ✓ |  | ✓ |  |  |
-| `sampling_sites.update` | Edit sampling sites | **Now** | ✓ |  | ✓ |  |  |
-| `sampling_sites.delete` | Archive sampling sites | **Now** | ✓ |  |  |  |  |
+| `sampling_sites.create` | Register sampling sites | **Now** | ✓ | ✓ | ✓ |  |  |
+| `sampling_sites.update` | Edit sampling sites | **Now** | ✓ | ✓ | ✓ |  |  |
+| `sampling_sites.delete` | Archive and delete sampling sites | **Now** | ✓ | ✓ |  |  |  |
 | `sampling_plans.manage` | Plan sampling | **Now** | ✓ | ✓ |  |  |  |
 | `samples.view` | View samples | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `samples.create` | Register samples | **Now** | ✓ |  | ✓ |  |  |

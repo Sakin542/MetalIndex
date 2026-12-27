@@ -68,7 +68,7 @@ export default function OrgTeams() {
           <select aria-label="Status" value={params.status} onChange={(e) => setParams({ status: e.target.value })} className={`${INPUT} sm:w-40`}>
             <Options list={[['active', 'Active'], ['archived', 'Archived'], ['all', 'All']]} />
           </select>
-          {org.my_role && (
+          {org.is_member && (
             <label className="flex items-center gap-2 px-1 text-[13px] text-ink">
               <input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={params.mine === '1'} onChange={(e) => setParams({ mine: e.target.checked ? '1' : '' })} /> My teams
             </label>

@@ -36,9 +36,9 @@ class OrganizationTest extends OrganizationTestCase
         $this->getJson(self::API.'/organizations?owner=missing')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $id);
 
-        // The profile belongs to the organization: its Owner edits it.
+        // Administrators and the Owner edit the profile.
         $edit = [...self::NEW, 'name' => 'Soil Laboratory'];
-        $this->putJson(self::API."/organizations/{$id}", $edit)->assertNotFound();
+        $this->putJson(self::API."/organizations/{$id}", [...$edit, 'name' => 'Soil Lab'])->assertOk();
         $this->actAs($this->member(OrganizationRole::Owner, Organization::query()->findOrFail($id)));
         $this->putJson(self::API."/organizations/{$id}", $edit)->assertOk();
         $log = $this->lastLog('organization_updated');
@@ -102,16 +102,13 @@ class OrganizationTest extends OrganizationTestCase
         ];
     }
 
-    public function test_a_platform_admin_controls_the_status_without_seeing_what_is_inside(): void
+    public function test_a_platform_admin_controls_the_status(): void
     {
         $this->platformAdmin();
 
         foreach ([['/suspend', ['reason' => 'Unpaid']], ['/restore', []], ['/archive', ['current_password' => self::PASSWORD]]] as [$path, $data]) {
-            $body = $this->postJson($this->url($path), $data)->assertOk()->json('data.organization');
-            $this->assertSame([], array_intersect(['my_role', 'permissions', 'preferences', 'head_of'], array_keys($body)));
+            $this->postJson($this->url($path), $data)->assertOk()->assertJsonPath('data.organization.my_role_label', 'Administrator');
         }
-        $this->getJson($this->url())->assertNotFound();
-        $this->getJson($this->url('/members'))->assertNotFound();
     }
 
     public function test_an_archived_organization_is_read_only(): void

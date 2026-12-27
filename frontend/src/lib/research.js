@@ -6,7 +6,7 @@ import { humanize } from './access.js'
 /** value -> [label, badge tone] */
 export const STATUS = {
   active: ['Active', 'green'], on_hold: ['On hold', 'yellow'], completed: ['Completed', 'blue'], archived: ['Archived', 'gray'],
-  inactive: ['Inactive', 'gray'], decommissioned: ['Decommissioned', 'gray'],
+  inactive: ['Inactive', 'gray'],
   collected: ['Collected', 'gray'], in_transit: ['In transit', 'yellow'], received: ['Received', 'blue'], in_analysis: ['In analysis', 'purple'], analyzed: ['Analyzed', 'green'], rejected: ['Rejected', 'red'],
   operational: ['Operational', 'green'], maintenance: ['Maintenance', 'orange'], calibration: ['Calibration', 'yellow'], out_of_service: ['Out of service', 'red'], retired: ['Retired', 'gray'],
   pending: ['Pending', 'yellow'], approved: ['Approved', 'green'], flagged: ['Flagged', 'orange'], pass: ['Pass', 'green'], warning: ['Warning', 'orange'], fail: ['Fail', 'red'],
@@ -17,9 +17,6 @@ export const STATUS = {
 
 const named = (values, labels = {}) => values.split(' ').map((v) => [v, labels[v] ?? STATUS[v]?.[0] ?? humanize(v)])
 export const PROJECT_STATUS = named('draft active on_hold completed archived')
-export const SITE_TYPES = named('river lake pond reservoir groundwater well wetland coastal agricultural_field industrial_area urban_area mining_area other')
-export const SITE_STATUS = named('active inactive decommissioned')
-export const ENVIRONMENTS = named('water soil sediment solid other', { solid: 'Other solid' })
 export const SAMPLE_TYPES = named('drinking_water surface_water groundwater wastewater soil sediment other')
 export const SAMPLE_STATUS = named('collected in_transit received in_analysis analyzed rejected archived')
 export const INSTRUMENT_STATUS = named('operational maintenance calibration out_of_service retired')

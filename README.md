@@ -31,7 +31,7 @@ from the first field sample to a publication-ready report.
 ![Leaflet](https://img.shields.io/badge/Leaflet_GIS-4A862C?style=for-the-badge&logo=leaflet&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_Analytics-4A862C?style=for-the-badge&logo=python&logoColor=white)
 <br>
-![Tests](https://img.shields.io/badge/backend_tests-598_passing-8FD05F?style=flat-square&labelColor=0F3445)
+![Tests](https://img.shields.io/badge/backend_tests-684_passing-8FD05F?style=flat-square&labelColor=0F3445)
 ![API](https://img.shields.io/badge/API-v1-19A7D6?style=flat-square&labelColor=0F3445)
 ![Status](https://img.shields.io/badge/status-active_development-8FD05F?style=flat-square&labelColor=0F3445)
 ![License](https://img.shields.io/badge/license-MIT-19A7D6?style=flat-square&labelColor=0F3445)
@@ -113,7 +113,8 @@ flowchart TB
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
-| 10+ | Sampling site management, management of standards and indices, AI/ML | Planned |
+| 10 | Sampling sites: site IDs, coordinates from typing, map or GPS, depths, photos, notes, CSV and GeoJSON, live pages ([docs](SITES.md)) | **Done** |
+| 11+ | Sampling plans, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -126,13 +127,15 @@ What works today:
 - Organizations manage their own members, departments, research teams and settings. A person can belong to several and switch between them.
 - Protected dashboard routes; reference data (12 metals, 15 standards with 130 limits) served by the API and editable by administrators.
 - A normalised MySQL schema for the whole research workflow (organizations, projects, sites, samples, measurements, QA/QC, standards, indices, datasets, analyses, reports, audit), with scientific history protected against silent changes.
-- A public map page (`/map`): street, satellite and terrain maps, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
+- A public map page (`/map`): street, satellite and terrain maps, the newest satellite photo, division and district borders, main rivers, place search, measuring tools, coordinates and the limits of each metal.
 - A public data page (`/data`): limits for drinking water, rivers, farming, soil and sediment from the Bangladesh government, WHO, FAO, India, the USA, the EU, Japan and Canada, results of national surveys, and a link to every source.
 - Organizations cannot see, change or count each other's data. Every endpoint has a test that proves it.
 - One dashboard per role with charts of samples, results and metals, and all features of the role in the sidebar.
 - The way from sample to report: register, hand over, measure, sign off, approve, calculate, map, report. Only approved results are used.
 - Projects from draft to archive: objectives with progress, a study area drawn on the map, people with one role each, a timeline, and a history of every change.
-- 604 automated backend tests and 151 frontend tests.
+- Sampling sites with an ID that is never used twice, checked coordinates, a live map on the dashboard of every role with borders, rivers and the newest satellite photo, planned depths, private photos, notes and a change history.
+- Dashboard pages refresh themselves: a change by somebody else appears within about 20 seconds.
+- 703 automated backend tests and 255 frontend tests.
 
 ---
 
@@ -610,19 +613,21 @@ Project details, status, objectives, study area, researchers, timeline and histo
 Store:
 
 ```text
-Site ID
-Site Name
-Latitude
-Longitude
+Site ID and field code
+Name, type and purpose
+Coordinates with source and accuracy
 Elevation
-Location Description
-Sampling Date
-Sample Type
-Depth
-Environmental Conditions
+Administrative area
+Access directions
+Pollution sources and land use
+Planned depths
 Photos
 Notes
+Change history
 ```
+
+Coordinates are typed, picked on the map, or taken from the GPS of a phone. Sites come in from a CSV file and go
+out as CSV or GeoJSON. See **[SITES.md](SITES.md)**.
 
 ---
 
@@ -1606,7 +1611,8 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | Signed in, verified, with the matching permission |
 | `*` | `/organizations`, `/organizations/{id}/members`, `/departments`, `/teams`, `/settings`, `/invitations` | Members of the organization, by organization role ([ORGANIZATIONS.md](ORGANIZATIONS.md)) |
 | `*` | `/projects`, `/projects/{id}/objectives`, `/study-area`, `/members`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` | People of the project, by project role ([PROJECTS.md](PROJECTS.md)) |
-| `*` | `/sampling-sites`, `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
+| `*` | `/sites`, `/projects/{id}/sites`, `/sites/{id}/depths`, `/photos`, `/notes`, `/history` | People of the project, by project role ([SITES.md](SITES.md)) |
+| `*` | `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
 | `*` | `/datasets`, `/reports`, `/research-notes`, `/citations`, `/attachments`, `/papers` | same |
@@ -1979,6 +1985,9 @@ VITE_BACKEND_URL=http://127.0.0.1:8000
 
 The Vite dev server forwards `/api` and `/sanctum` to Laravel, so login cookies stay first-party, which Sanctum's cookie authentication requires.
 
+**GPS of a phone:** browsers give the position only on HTTPS or localhost. On a phone that opens
+`http://<your computer>:5173`, type the coordinates or use the map ([SITES.md](SITES.md#3-coordinates)).
+
 ## Email
 
 By default, emails go to **Mailpit** (<http://127.0.0.1:8025>). To deliver to real inboxes through Gmail, set these in `backend/.env` (an [app password](https://myaccount.google.com/apppasswords) is required) and never commit the file:
@@ -2051,6 +2060,7 @@ MetalIndex/
 ├── ACCESS.md                     Roles, permissions and user management
 ├── ORGANIZATIONS.md              Organizations, members, departments and teams
 ├── PROJECTS.md                   Projects: status, objectives, study area, people, timeline
+├── SITES.md                      Sampling sites: coordinates, depths, photos, notes, import
 ├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
 └── DATABASE.md                   Database schema
@@ -2243,6 +2253,7 @@ RUN_DOCKER_TESTS=true php artisan test --group=docker
 | Organizations | Allowed and forbidden actions per organization role, two organizations, foreign IDs, invitations, last Owner, ownership transfer, departments, teams, settings, read-only state, migration |
 | Tenant isolation | Every endpoint with records of another organization and of a hidden project, removed members, suspended organizations, files, cache, jobs, visits, migration of existing data |
 | Projects | Every project role, every change of status, read-only projects, codes, edit conflicts, boundaries, dates, last manager, deleting, duplicating, browser import |
+| Sampling sites | Site IDs, reading coordinates, warnings, depths, photos and hidden data, notes, roles, read-only projects, import, export, history |
 | Research | Sampling, results, sign-off and approval, imports, indices, statistics, maps, datasets, reports, notifications |
 | API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
 
@@ -2256,7 +2267,8 @@ npm test                      # Vitest + Testing Library (jsdom)
 ```
 
 The tests run the real app with a simulated API: protected routes, the menu of each role, access
-removed during a session, confirmation dialogs, the permission matrix, invitation links, the organization pages and the project pages.
+removed during a session, confirmation dialogs, the permission matrix, invitation links, the organization pages, the project pages, the
+sampling site pages and the live refresh.
 
 ## Scientific Calculation Tests
 
@@ -2900,15 +2912,17 @@ flowchart TB
 
 # Map Data
 
-The map page uses open data and free online services. Their credits open with the
-ⓘ button on the map; the licences require them, so keep that button.
+The maps use open data and free online services. Their credits open with the
+ⓘ button on each map; the licences require them, so keep that button.
 
 | Data | Source | Licence |
 |---|---|---|
 | Street map, rivers, place search | [OpenStreetMap](https://www.openstreetmap.org/copyright) (tiles, Nominatim) | ODbL |
 | Terrain | [OpenTopoMap](https://opentopomap.org) | CC-BY-SA |
 | Satellite images | Esri World Imagery | Esri terms of use |
+| Latest satellite photos | [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api), HLS from Landsat and Copernicus Sentinel-2 | Free and open; credit is shown |
 | Division and district borders | [geoBoundaries](https://www.geoboundaries.org), BBS, OCHA | CC BY 3.0 IGO |
+| List of divisions, districts and upazilas (2020) | [geoBoundaries BGD ADM3](https://data.humdata.org/dataset/administrative-boundaries-of-bangladesh-as-of-2015), BBS, OCHA ROAP | CC BY 3.0 IGO |
 
 Borders and rivers are stored in `frontend/src/data/geo/` and simplified for display, so they are not
 exact enough for legal or survey work. Rivers that have no name in OpenStreetMap, such as the
@@ -2918,6 +2932,10 @@ use: a busy production site needs its own map provider.
 # License
 
 MetalIndex is released under the [MIT License](LICENSE). Copyright (c) 2026 Sakin542.
+
+The example photos in `frontend/src/assets/site-types/` are not covered by it. They keep their own Creative
+Commons licenses; authors, licenses and sources are in `credits.json` there and on the page `/photo-credits`.
+The photos were resized and their metadata was removed.
 
 ---
 

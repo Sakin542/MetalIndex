@@ -2,14 +2,18 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exceptions\ApiException;
 use App\Http\Controllers\Api\V1\Research\ResearchController;
 use App\Http\Responses\ApiResponse;
 use App\Models\Attachment;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\SamplingSite;
 use App\Models\User;
 use App\Policies\RecordPolicy;
+use App\Services\Sites\SiteService;
 use App\Support\Organizations\OrganizationAccess;
+use App\Support\Projects\ProjectAccess;
 use App\Support\Research\ResearchModules;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantFiles;
@@ -20,6 +24,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -33,6 +38,7 @@ class AttachmentController extends ResearchController
     {
         [$record] = $this->target($request);
         $files = Attachment::query()->visibleTo($this->user())->where('attachable_type', $record->getMorphClass())->where('attachable_id', $record->getKey())
+            ->whereNull('thumbnail_path') // photos of a site have their own list
             ->with('user:id,name')->latest('id')->get();
 
         return ApiResponse::success($files->map($this->presentFile(...))->all(), meta: ['can_upload' => $this->mayAttach($record)]);
@@ -42,12 +48,16 @@ class AttachmentController extends ResearchController
     public function store(Request $request): JsonResponse
     {
         [$record, $type] = $this->target($request);
+        $record instanceof SamplingSite ? $this->requireOpenSite($record) : null;
         $this->mayAttach($record) || $this->access()->refuse($record->projectId());
         $values = $request->validate([
             'file' => ['required', File::types(['pdf', 'jpg', 'jpeg', 'png', 'webp', 'csv', 'txt', 'xlsx', 'docx'])->max(config('metalindex.uploads.max_kb'))],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
         $file = $request->file('file');
+        if ($record instanceof SamplingSite && str_starts_with((string) $file->getMimeType(), 'image/')) {
+            throw ValidationException::withMessages(['file' => ['Add pictures of a site to its photos. Place and device details are removed from them there.']]);
+        }
         $path = TenantFiles::store($file, 'attachments');
         $attachment = Attachment::query()->create([
             'user_id' => $this->user()->getKey(), 'project_id' => $record->projectId(), 'file_name' => basename($path), 'original_name' => mb_substr($file->getClientOriginalName(), 0, 255), 'file_path' => $path,
@@ -62,12 +72,23 @@ class AttachmentController extends ResearchController
     /** DELETE /attachments/{attachment}: who uploaded it, and managers of the project. */
     public function destroy(Attachment $attachment): JsonResponse
     {
+        abort_if($attachment->isSitePhoto(), 404);
+        if ($attachment->attachable_type === 'sampling_site') {
+            $this->requireOpenSite($attachment->attachable()->firstOrFail());
+        }
         $this->mayDelete($attachment) || $this->access()->refuse($attachment->projectId(), 'Only the person who uploaded this file or a manager can delete it.');
         $attachment->delete();
         TenantFiles::delete($attachment->file_path);
         $this->log($attachment, 'deleted');
 
         return ApiResponse::success(message: 'File deleted.');
+    }
+
+    private function requireOpenSite(SamplingSite $site): void
+    {
+        $stopped = $this->access()->stoppedAs($site->project_id);
+        $stopped === null || throw ApiException::conflict(ProjectAccess::readOnly($stopped));
+        SiteService::requireNotArchived($site);
     }
 
     /** @return array{Model, string} */

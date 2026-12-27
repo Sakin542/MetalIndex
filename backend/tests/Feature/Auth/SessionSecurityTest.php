@@ -74,7 +74,7 @@ class SessionSecurityTest extends TestCase
 
         $logout = $this->withSessionCookie($sessionId)->postJson('/api/v1/auth/logout')
             ->assertOk()
-            ->assertJsonPath('message', 'You have been logged out.');
+            ->assertJsonPath('message', 'Logged out.');
 
         // A new, anonymous session replaces the old one...
         $this->assertNotSame($sessionId, $this->sessionCookie($logout));

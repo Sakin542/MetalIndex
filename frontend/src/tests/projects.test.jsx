@@ -104,7 +104,7 @@ describe('create', () => {
   })
 
   test('leaving with unsaved changes asks first', async () => {
-    await open('/new', null)
+    const app = await open('/new', null)
     await userEvent.type(await screen.findByLabelText(/^Title/), 'Turag')
     await click('Cancel')
     expect(dialog().getByText('The changes on this page are lost.')).toBeTruthy()
@@ -113,6 +113,7 @@ describe('create', () => {
     await userEvent.click(screen.getAllByRole('button', { name: 'Cancel' })[0])
     await click('Leave', dialog())
     await waitFor(() => expect(at()).toBe('/dashboard/projects'))
+    expect(sent(app, 'POST /projects')).toEqual([])
   })
 })
 

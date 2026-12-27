@@ -336,3 +336,10 @@ body {
   .symbol, .shine::after { display: none; }
   .leafbg-leaf { display: none; }
 }
+
+/* Forms that are filled in outdoors: large targets, and 16px so that a phone does not zoom in. */
+@media (width < 48rem) {
+  .field-form :is(input:not([type="checkbox"], [type="file"]), select, textarea) { min-height: 3rem; font-size: 1rem; }
+  .field-form button:not([aria-label="Map credits"], [aria-label="Close"]) { min-height: 3rem; min-width: 3rem; }
+  .field-form input[type="checkbox"] { width: 1.5rem; height: 1.5rem; }
+}

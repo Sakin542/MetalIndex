@@ -12,10 +12,10 @@ import OrganizationFields, { organizationBody, organizationValues } from '../../
 import { VisitDialog } from '../../components/organization/WorkspaceGate.jsx'
 import { ORG_STATUS, ORG_TYPES } from '../../lib/organizations.js'
 
-/** What a platform administrator can do with an organization without opening it. [key, icon, label, when(org, user)] */
+/** What a platform administrator can do with an organization without opening it. [key, icon, label, when(org, user, the ones they can open)] */
 const ACTIONS = [
   ['owner', UserPlus, 'Assign Owner of', (o, user) => can(user, 'organizations.update') && !o.has_owner && o.status === 'active'],
-  ['visit', Eye, 'Visit', (o, user, mine) => o.status !== 'suspended' && !mine.has(o.id)],
+  ['visit', Eye, 'Visit', (o, user, rows) => o.status !== 'suspended' && !rows.get(o.id)?.is_member && !rows.get(o.id)?.visit],
   ['suspend', ShieldOff, 'Suspend', (o, user) => can(user, 'organizations.update') && o.status === 'active'],
   ['archive', Archive, 'Archive', (o, user) => can(user, 'organizations.delete') && o.status !== 'archived'],
   ['restore', RotateCcw, 'Restore', (o, user) => can(user, 'organizations.delete') && o.status !== 'active'],
@@ -37,7 +37,8 @@ export default function OrganizationsPage() {
   const [creating, setCreating] = useState(false)
   const [pending, setPending] = useState(null) // { action, org }
   const [result, setResult] = useState({ ok: true, message: '' })
-  const mine = new Set([...(organizations.data?.organizations ?? []), organizations.data?.support_visit?.organization].filter(Boolean).map((o) => o.id))
+  const visited = organizations.data?.support_visit?.organization
+  const open = new Map([...(organizations.data?.organizations ?? []), ...(visited ? [{ ...visited, visit: true }] : [])].map((o) => [o.id, o]))
   const { action, org } = pending ?? {}
   const done = ({ message, data }) => {
     setPending(null)
@@ -81,7 +82,7 @@ export default function OrganizationsPage() {
                 <tbody className="divide-y divide-ink/6">
                   {rows.map((o) => (
                     <tr key={o.id}>
-                      <td className={TD}>{mine.has(o.id) ? <Link to={`/dashboard/organizations/${o.id}`} className="font-semibold text-[#0b7a86] hover:underline">{o.name}</Link> : <span className="font-semibold">{o.name}</span>}</td>
+                      <td className={TD}>{open.has(o.id) ? <Link to={`/dashboard/organizations/${o.id}`} className="font-semibold text-[#0b7a86] hover:underline">{o.name}</Link> : <span className="font-semibold">{o.name}</span>}</td>
                       <td className={TD}>{o.code}</td>
                       <td className={TD}>{o.organization_type_label}</td>
                       <td className={TD}>{o.country}</td>
@@ -90,7 +91,7 @@ export default function OrganizationsPage() {
                       <td className={TD}><StatusBadge map={ORG_STATUS} value={o.status} /></td>
                       <td className={TD}>
                         <span className="flex gap-1">
-                          {ACTIONS.filter(([, , , when]) => when(o, user, mine)).map(([key, Icon, label]) => (
+                          {ACTIONS.filter(([, , , when]) => when(o, user, open)).map(([key, Icon, label]) => (
                             <button key={key} type="button" className={ICON_BTN} title={label.replace(' of', '')} aria-label={`${label} ${o.name}`} onClick={() => setPending({ action: key, org: o })}><Icon className="h-4 w-4" aria-hidden="true" /></button>
                           ))}
                         </span>

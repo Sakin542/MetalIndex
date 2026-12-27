@@ -63,9 +63,9 @@ Rights that come from a position, not from the table:
 An Organization Admin cannot change or remove an Owner. Nobody can give a role higher than their own.
 
 **Platform Administrators** create, suspend, archive and restore organizations and assign the first
-Owner. They see the list of organizations, not what is inside. To look inside they start a visit with
-a reason: read-only, 60 minutes, and visible to the Owner
-([TENANCY.md, section 7](TENANCY.md#7-visits-by-platform-administrators)).
+Owner. They can open every organization with the rights of its Owner. To only look, they can start a
+visit with a reason: read-only, 60 minutes, and visible to the Owner
+([TENANCY.md, section 7](TENANCY.md#7-platform-administrators)).
 
 ## 3. Members
 

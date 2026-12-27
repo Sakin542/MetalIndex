@@ -1,34 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Info } from 'lucide-react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import districts from '../../data/geo/districts.json'
 import divisions from '../../data/geo/divisions.json'
 import rivers from '../../data/geo/rivers.json'
 import { placeName } from '../../lib/geo.js'
+import { BASES } from '../../lib/mapBases.js'
+import { drawBorders } from './borders.js'
+import { CreditsButton, creditsClass } from './controls.jsx'
 
 const BANGLADESH = [[20.55, 88.0], [26.65, 92.7]]
 export const LIMITS = L.latLngBounds([19.0, 85.0], [28.5, 95.5])
-
-const OSM = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> contributors'
-export const BASES = {
-  street: { label: 'Street', url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', native: 19, credit: OSM },
-  satellite: {
-    label: 'Satellite',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-    native: 18,
-    credit: 'Imagery: Esri, Maxar, Earthstar Geographics, GIS User Community',
-  },
-  terrain: {
-    label: 'Terrain',
-    url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
-    native: 17,
-    credit: `${OSM}, SRTM | <a href="https://opentopomap.org" target="_blank" rel="noreferrer">OpenTopoMap</a> (CC-BY-SA)`,
-  },
-}
-
-// Borders: BBS / OCHA through geoBoundaries. Rivers come from OpenStreetMap.
-const BORDER_CREDIT = 'Borders: <a href="https://www.geoboundaries.org" target="_blank" rel="noreferrer">geoBoundaries</a>, BBS, OCHA (CC BY 3.0 IGO)'
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const dot = (color) => ({ radius: 7, color: '#ffffff', weight: 2, fillColor: color, fillOpacity: 1, interactive: false })
@@ -36,13 +18,12 @@ const dot = (color) => ({ radius: 7, color: '#ffffff', weight: 2, fillColor: col
 /**
  * The Leaflet map. React owns the state; every effect draws one part of it.
  * onPoint(point, districtName | null) is called for each click.
- * mapRef gets { centre(), showAll(), fit(bounds), locate() }.
+ * mapRef gets { leaflet, centre(), showAll(), fit(bounds), locate() }.
  */
 export default function MapCanvas({ base, layers, district, pin, tool, points, radiusKm, panelOpen, mapRef, onPoint, onTiles, onLocated }) {
   const el = useRef(null)
   const map = useRef(null)
   const latest = useRef({})
-  // The data licences require these credits, so the button that opens them must stay.
   const [credits, setCredits] = useState(false)
   latest.current = { tool, pin, panelOpen, onPoint, onTiles, onLocated }
 
@@ -69,6 +50,7 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
     m.on('locationfound', (e) => latest.current.onLocated({ point: { lat: e.latlng.lat, lng: e.latlng.lng }, inside: LIMITS.contains(e.latlng) }))
     m.on('locationerror', (e) => latest.current.onLocated({ denied: e.code === 1 }))
     mapRef.current = {
+      leaflet: m,
       fit,
       showAll,
       centre: () => ({ lat: m.getCenter().lat, lng: m.getCenter().lng }),
@@ -95,38 +77,9 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
     return () => { tiles.remove() }
   }, [base])
 
-  const light = base === 'satellite' // borders must stay visible on dark imagery
+  const light = base === 'satellite' || base === 'latest' // borders must stay visible on dark imagery
 
-  useEffect(() => {
-    if (!layers.districts) return undefined
-    const layer = L.geoJSON(districts, {
-      attribution: BORDER_CREDIT,
-      style: { color: light ? '#d9f2c4' : '#3b7023', weight: 1, opacity: 0.75, dashArray: '4 3', fillColor: '#4c9a3f', fillOpacity: 0.02 },
-      onEachFeature: (f, shape) => {
-        shape.bindTooltip(f.properties.name, { sticky: true })
-        shape.on('mouseover', () => { if (!latest.current.tool) shape.setStyle({ fillOpacity: 0.14 }) })
-        shape.on('mouseout', () => shape.setStyle({ fillOpacity: 0.02 }))
-      },
-    }).addTo(map.current)
-    layer.bringToBack()
-    return () => { layer.remove() }
-  }, [layers.districts, light])
-
-  useEffect(() => {
-    if (!layers.divisions) return undefined
-    const layer = L.geoJSON(divisions, { attribution: BORDER_CREDIT, interactive: false, style: { color: light ? '#ffffff' : '#0f3445', weight: 2, opacity: 0.8, fill: false } }).addTo(map.current)
-    return () => { layer.remove() }
-  }, [layers.divisions, light])
-
-  useEffect(() => {
-    if (!layers.rivers) return undefined
-    const layer = L.geoJSON(rivers, {
-      attribution: OSM,
-      style: { color: light ? '#5cc8f5' : '#1a68c0', weight: 3, opacity: 0.85 },
-      onEachFeature: (f, line) => line.bindTooltip(`${f.properties.name} River`, { sticky: true }),
-    }).addTo(map.current)
-    return () => { layer.remove() }
-  }, [layers.rivers, light])
+  useEffect(() => drawBorders(map.current, layers, light, () => !latest.current.tool), [layers, light])
 
   useEffect(() => {
     const feature = district && districts.features.find((f) => f.properties.name === district)
@@ -157,17 +110,8 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
 
   // The inner element's classes belong to Leaflet: React must never change them.
   return (
-    <div className={`[&_.leaflet-control-attribution]:mr-10! ${credits ? '' : '[&_.leaflet-control-attribution]:hidden'} ${tool ? '[&_.leaflet-container]:cursor-crosshair [&_.leaflet-interactive]:cursor-crosshair' : ''}`}>
-      <button
-        type="button"
-        aria-label="Map credits"
-        title="Map credits"
-        aria-expanded={credits}
-        onClick={() => setCredits(!credits)}
-        className="absolute bottom-1.5 right-2 z-1000 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-ink/70 shadow-sm ring-1 ring-ink/10 transition hover:bg-white hover:text-ink"
-      >
-        <Info className="h-4 w-4" aria-hidden="true" />
-      </button>
+    <div className={`${creditsClass(credits)} ${tool ? '[&_.leaflet-container]:cursor-crosshair! [&_.leaflet-interactive]:cursor-crosshair!' : ''}`}>
+      <CreditsButton open={credits} onChange={setCredits} />
       <div onPointerDown={(e) => { if (!e.target.closest('.leaflet-control')) setCredits(false) }} ref={el} className="absolute inset-0 [&_path]:outline-none" role="application" aria-label="Interactive map of Bangladesh" />
     </div>
   )

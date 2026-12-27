@@ -7,6 +7,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models;
 use App\Models\Project;
 use App\Services\Research\RecordRules;
+use App\Support\CsvFile;
 use App\Support\Research\ResearchModules;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -135,30 +136,10 @@ class ImportController extends ResearchController
     /** @return array<int, array<string, string|null>> row number in the file => values */
     private function read(string $path, array $needed): array
     {
-        $fail = fn (string $message) => throw ValidationException::withMessages(['file' => [$message]]);
-        $text = preg_replace('/^\xEF\xBB\xBF/', '', (string) file_get_contents($path));
-        mb_check_encoding($text, 'UTF-8') || $fail('Save the file as CSV UTF-8 and try again.');
-        $first = strtok($text, "\r\n") ?: '';
-        $separator = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
-        $stream = fopen('php://temp', 'r+b');
-        fwrite($stream, $text);
-        rewind($stream);
+        [$head, $rows] = CsvFile::read($path, self::MAX_ROWS);
+        $missing = array_diff($needed, array_map(strtolower(...), $head));
+        $missing === [] || throw ValidationException::withMessages(['file' => ['These columns are missing: '.implode(', ', $missing).'.']]);
 
-        $head = array_map(fn (?string $h) => strtolower(trim((string) $h)), fgetcsv($stream, separator: $separator, escape: '') ?: []);
-        $missing = array_diff($needed, $head);
-        $missing === [] || $fail('These columns are missing: '.implode(', ', $missing).'.');
-
-        $rows = [];
-        for ($number = 2; ($cells = fgetcsv($stream, separator: $separator, escape: '')) !== false; $number++) {
-            $cells = array_map(fn (?string $c) => trim((string) $c) === '' ? null : trim((string) $c), $cells);
-            if (array_filter($cells, fn ($c) => $c !== null) !== []) {
-                $rows[$number] = array_combine($head, array_pad(array_slice($cells, 0, count($head)), count($head), null));
-            }
-            count($rows) <= self::MAX_ROWS || $fail('A file can have at most '.self::MAX_ROWS.' rows. Split it.');
-        }
-        fclose($stream);
-        $rows !== [] || $fail('The file has no rows.');
-
-        return $rows;
+        return array_map(fn (array $row) => array_change_key_case($row), $rows);
     }
 }

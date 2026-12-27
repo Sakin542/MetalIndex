@@ -6,6 +6,7 @@ import { can } from '../../lib/access.js'
 import { fmtDay, fmtTime } from '../../lib/research.js'
 import { Empty, PANEL, StatRow, today } from '../dashboard/ui.jsx'
 import { Loadable, Section } from '../access/ui.jsx'
+import PointsMap from '../site/PointsMap.jsx'
 import { MetalsChart, MonthsChart, ProjectProgress, ResultStates, SampleSteps } from './DashboardCharts.jsx'
 
 const COUNTS = [
@@ -119,12 +120,28 @@ function Boxes({ user, visit, p }) {
   })
 }
 
+const EVERY_SITE = {}
+function SitesMap({ filters, empty, action }) {
+  return (
+    <Section icon={MapPin} title="Map of the sampling sites" action={action}>
+      <PointsMap filters={filters} empty={empty} label="Map of the sampling sites" className="h-96 sm:h-110" />
+    </Section>
+  )
+}
+
 /** Work of the current organization, for every role: numbers, own tasks, and what waits for a decision. */
 export default function ResearchOverview() {
   const { user, organizations, current, lost, summary, workspace, ready } = useOutletContext()
   if (!organizations.data) return null
   if (lost) return <Hint title="You no longer have access to the organization you worked in">Choose another one at the top of the page, or ask its Owner.</Hint>
-  if (!current) return <Hint title="You are not in an organization yet">Projects, samples and results belong to an organization. Ask its Owner to invite {user.email}.</Hint>
+  if (!current) {
+    return (
+      <>
+        <Hint title="You are not in an organization yet">Projects, samples and results belong to an organization. Ask its Owner to invite {user.email}.</Hint>
+        <SitesMap filters={null} empty="Your sampling sites appear here once you are in an organization." />
+      </>
+    )
+  }
   if (current.status === 'suspended') return <Hint title={`${current.name} is suspended`}>Its data cannot be opened until a MetalIndex administrator restores it.</Hint>
   if (!ready) return null
   const p = workspace.data?.organization.preferences
@@ -133,6 +150,7 @@ export default function ResearchOverview() {
   return (
     <>
       {!summary.error && <StatRow items={items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items} />}
+      {can(user, 'sampling_sites.view') && <SitesMap filters={EVERY_SITE} empty="No sampling sites yet." action={<All to="/dashboard/sampling-sites">All sites</All>} />}
       <Boxes user={user} visit={!!current.visit} p={p} />
     </>
   )

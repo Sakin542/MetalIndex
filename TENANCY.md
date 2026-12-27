@@ -14,7 +14,7 @@ Related: [ORGANIZATIONS.md](ORGANIZATIONS.md) (members, roles, settings), [ACCES
 4. [Add an endpoint safely](#4-add-an-endpoint-safely)
 5. [Files, cache, jobs and scheduled tasks](#5-files-cache-jobs-and-scheduled-tasks)
 6. [AI features (steps 57 to 72)](#6-ai-features-steps-57-to-72)
-7. [Visits by platform Administrators](#7-visits-by-platform-administrators)
+7. [Platform Administrators](#7-platform-administrators)
 8. [The web app](#8-the-web-app)
 9. [Check the data](#9-check-the-data)
 10. [Upgrade from STEP 07](#10-upgrade-from-step-07)
@@ -32,7 +32,7 @@ has an `organization_id`. Four layers protect it, so one forgotten line does not
 
 | Layer | What it does | Where |
 |---|---|---|
-| Middleware `tenant` | Reads the header, checks the membership, sets the current organization for this request only | `app/Http/Middleware/ResolveOrganization.php` |
+| Middleware `tenant` | Reads the header, checks the membership or the Administrator role, sets the current organization for this request only | `app/Http/Middleware/ResolveOrganization.php` |
 | Global scope | Limits every query of a tenant model. **Without a current organization the query fails**; it never returns everything | `app/Support/Tenancy/TenantScope.php` |
 | Model trait | Sets `organization_id`, never lets it change, refuses parents of another organization | `app/Models/Concerns/BelongsToOrganization.php` |
 | Database | Foreign keys on (`organization_id`, parent) refuse a link across organizations | migration `000016` |
@@ -42,7 +42,8 @@ Owners, Organization Admins and people with `projects.view_all` see all projects
 Everything in a project follows the access of the project (`BelongsToProject`, `ProjectAccess`,
 `RecordPolicy`). Two rules of STEP 09 come on top, for everybody: nothing in a completed or archived project
 can be changed (409), and a project itself is changed only by its Project Managers. Owners and Organization
-Admins see it and can name a manager ([PROJECTS.md](PROJECTS.md#2-roles-in-a-project)).
+Admins see it and can name a manager ([PROJECTS.md](PROJECTS.md#2-roles-in-a-project)). Platform
+Administrators have the rights of an Owner and of a Project Manager everywhere ([section 7](#7-platform-administrators)).
 
 ---
 
@@ -176,18 +177,27 @@ None of these features exists yet. When they are built, the same rule applies to
 
 ---
 
-## 7. Visits by platform Administrators
+## 7. Platform Administrators
 
-Being a platform Administrator gives no access to research data. To help an organization, an
-Administrator starts a visit:
+An Administrator sees and changes everything in every organization, without being a member:
+
+- They have the rights of its Owner, and of a Project Manager in every project. A lower role as a
+  member takes nothing away.
+- All organizations are in their switcher and on the Organizations page. They work in one at a time,
+  like everybody else, and can also open a suspended one.
+- What they change is in the activity log with their name. Opening and reading is not logged.
+- A project they create has them as Project Manager. That place counts only while they are an Administrator.
+
+These rules hold for Administrators too: private notes are only for their author, nothing changes in
+a completed or archived project or in a suspended or archived organization until it is opened again,
+and nobody changes their own membership or account role.
+
+**Read-only visits.** An Administrator who only wants to look can start a visit instead:
 
 - They choose the organization and write a reason. The Owner sees both in the activity log.
 - A visit is **read-only** and ends after 60 minutes, or earlier when they end it or lose the role.
 - A banner is shown the whole time.
-- An Administrator who is also a member works with that membership and its role instead.
-
-Creating, suspending, restoring and archiving an organization, and assigning its first Owner, need no
-visit. They show no research data.
+- After the visit the Administrator has full access again. Members of the organization cannot visit it.
 
 ---
 
@@ -200,8 +210,8 @@ visit. They show no research data.
 - Logging out clears what the app saved about the organization.
 - Projects, sites and samples that older versions saved in the browser (`metalindex.db`) are **not
   deleted and not uploaded** by themselves. Nobody knows which organization they belong to. Projects are
-  imported on request since STEP 09 ([PROJECTS.md](PROJECTS.md#10-projects-saved-in-the-browser)); sites and
-  samples follow in steps 10 and 14.
+  imported on request since STEP 09 ([PROJECTS.md](PROJECTS.md#10-projects-saved-in-the-browser)), sites since
+  STEP 10 ([SITES.md](SITES.md#12-sites-saved-in-the-browser)). Samples follow in step 14.
 
 ---
 
@@ -249,11 +259,11 @@ Tests are in `backend/tests/Feature/`. Paths are below `/api/v1`.
 | `Organizations/IsolationTest` | **Organization** |
 | `Tenancy/RequestContextTest`, `FilesCacheJobsTest`, `UserIsolationTest`, `SupportAccessTest`, `TenantScopeTest` | by name |
 
-`GET list`, `POST`, `GET export`, `GET {id}`, `PUT {id}` and `DELETE {id}` of all 16 modules:
+`GET list`, `POST`, `GET export`, `GET {id}`, `PUT {id}` and `DELETE {id}` of the 15 modules:
 
 | Endpoints | Test |
 |---|---|
-| `/projects`, `/sampling-sites`, `/samples`, `/sample-transfers`, `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records`, `/datasets`, `/analyses`, `/index-results`, `/reports`, `/research-notes`, `/citations`, `/tasks`: list, search, count, export, open, change, delete | Research: `test_records_of_others_cannot_be_listed_found_opened_changed_or_used` (once per module) |
+| `/projects`, `/samples`, `/sample-transfers`, `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records`, `/datasets`, `/analyses`, `/index-results`, `/reports`, `/research-notes`, `/citations`, `/tasks`: list, search, count, export, open, change, delete | Research: `test_records_of_others_cannot_be_listed_found_opened_changed_or_used` (once per module) |
 | `POST` on the same modules | Research: `test_ids_of_others_in_the_body_are_refused_everywhere`. Projects, laboratories, instruments, methods and datasets: `TenantScopeTest::test_the_organization_is_set_on_create_and_never_changes` and `test_a_parent_of_another_organization_is_refused_like_one_that_does_not_exist` |
 
 Other research endpoints:
@@ -262,6 +272,7 @@ Other research endpoints:
 |---|---|
 | `/projects/{id}/members` (GET, POST, DELETE), `/candidates`, `/progress` | Research: `test_records_of_others_...` |
 | `/projects/{id}/objectives`, `/study-area`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` (all methods) | Projects: `test_people_outside_the_project_get_404_for_everything` |
+| `/sites...`, `/projects/{id}/sites...` (all methods) | Research: `test_records_of_others_...` and `SiteAccessTest::test_nobody_outside_the_project_or_the_organization_finds_anything` |
 | `/projects/{id}/objectives/{objective}`, `/milestones/{milestone}` | Projects: `test_objectives_and_milestones_of_another_project_are_not_found` |
 | `/sample-transfers/{id}/receive`, `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
 | `/datasets/{id}/download`, `/versions`, `/analyses/{id}/run`, `/reports/{id}/submit`, `/review`, `/refresh`, `/export` | Research: `test_records_of_others_...` |
@@ -290,6 +301,7 @@ For all of them at once:
 | Two projects in one organization | Research and `ResearchRecordIsolationTest` (second record in each test) |
 | Cache, jobs | `FilesCacheJobsTest` |
 | Preferences, sessions, sign-ins | `UserIsolationTest` |
+| Administrators: full access, and nobody else has it | `PlatformAdminTest` |
 | Visits by Administrators | `SupportAccessTest`, `ResearchWorkflowTest`/`ResearchRulesTest` for the modules |
 
 **Nothing can be forgotten:** `ResearchApiIsolationTest::test_every_research_endpoint_is_proven` and the

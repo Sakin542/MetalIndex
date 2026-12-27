@@ -56,6 +56,7 @@ class ProjectResource extends JsonResource
             'archive' => $archive && $this->status->canBeArchived(), 'restore' => $archive && $this->status->value === 'archived',
             'manage_members' => $update && $access->may('projects.manage_members'),
             'name_manager' => $access->runsOrganization() && $access->isOpen($this->id),
+            'add_sites' => $access->worksIn($this->id) && $access->stoppedAs($this->id) === null && $access->may('sampling_sites.create'),
             'duplicate' => $access->organization->allowUnlessReadOnly()->allowed() && $access->may('projects.create'),
         ];
     }

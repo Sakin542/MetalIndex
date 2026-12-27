@@ -57,6 +57,8 @@ test('logging out clears the choice but not old drafts in the browser', async ()
   expect(sessionStorage.length).toBe(1)
   await userEvent.click(screen.getByRole('button', { name: 'Account menu' }))
   await userEvent.click(screen.getByRole('menuitem', { name: 'Log out' }))
+  await screen.findByRole('heading', { name: 'Welcome back' })
+  expect(document.querySelector('form').textContent).not.toMatch(/logged out/i)
   await waitFor(() => expect(window.location.pathname).toBe('/login'))
   expect(sessionStorage.length).toBe(0)
   expect(localStorage.getItem('metalindex.db')).toBe('{"projects":[1]}')
@@ -110,9 +112,16 @@ describe('support visit', () => {
     expect((await screen.findByText(/you are visiting/i)).textContent).toMatch(/River Institute.*read-only.*Ticket 12/)
   })
 
+  test('a member of the organization needs none', async () => {
+    await renderApp('/dashboard/organizations', admin, { ...both, 'GET /auth/organizations': list([RIVER]), 'GET /organizations': page([{ ...RIVER, members_count: 3 }, { ...SOIL, members_count: 1 }]) })
+    await screen.findByRole('button', { name: 'Visit Soil Lab' })
+    expect(screen.queryByRole('button', { name: 'Visit River Institute' })).toBeNull()
+  })
+
   test('can be ended at any time', async () => {
     const app = await renderApp('/dashboard/projects', admin, { ...both, 'GET /auth/organizations': list([], null, visit), 'DELETE /support-access': reply.success(null), 'GET /organizations': page([]) })
     await screen.findByText('River project')
+    app.on('GET /auth/organizations', list([]))
     await userEvent.click(screen.getByRole('button', { name: 'End visit' }))
     await waitFor(() => expect(screen.queryByText(/you are visiting/i)).toBeNull())
     expect(screen.queryByText('River project')).toBeNull()

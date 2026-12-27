@@ -47,7 +47,7 @@ class EmailVerificationTest extends TestCase
         // Exactly what the frontend sends to the API.
         $this->getJson("/api/v1/auth/email/verify/{$q['id']}/{$q['hash']}?expires={$q['expires']}&signature={$q['signature']}")
             ->assertOk()
-            ->assertJsonPath('message', 'Your email address has been verified.')
+            ->assertJsonPath('message', 'Email address verified.')
             ->assertJsonPath('data.already_verified', false);
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());

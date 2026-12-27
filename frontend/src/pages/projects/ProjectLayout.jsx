@@ -25,16 +25,16 @@ function ProjectNotFound() {
 
 /**
  * Loads one project for the pages below it. children(context) gets
- * project, setProject (the project a save sent back) and reload.
+ * project, setProject (the project a save sent back) and reload. live: false keeps the project as it was opened.
  */
-export function WithProject({ children }) {
+export function WithProject({ live, children }) {
   const { id } = useParams()
-  return <Loaded key={id} id={id}>{children}</Loaded>
+  return <Loaded key={id} id={id} live={live}>{children}</Loaded>
 }
 
-function Loaded({ id, children }) {
+function Loaded({ id, live, children }) {
   const context = useOutletContext()
-  const request = useApi(`/projects/${id}`)
+  const request = useApi(`/projects/${id}`, {}, null, { live })
   if (request.error?.status === 404) return <ProjectNotFound />
   if (request.error?.status === 403) return <AccessDenied />
   const change = () => {

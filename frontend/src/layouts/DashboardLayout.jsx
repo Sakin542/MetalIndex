@@ -107,7 +107,7 @@ function UserMenu({ user }) {
               try {
                 await logout()
               } finally {
-                navigate('/login', { replace: true, state: { notice: 'You have been logged out.' } })
+                navigate('/login', { replace: true })
               }
             }}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-red-600 hover:bg-red-50"
@@ -218,7 +218,7 @@ function useWorkspace(user, organizations, pathname) {
   }, [loaded, id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pages may ask for data only after every request carries the right organization.
-  const ready = id !== null && chosen === id && current.status !== 'suspended'
+  const ready = id !== null && chosen === id && (current.status !== 'suspended' || user?.roleKey === 'admin')
   return { rows, visit, current, lost, ready }
 }
 
@@ -229,7 +229,7 @@ export default function DashboardLayout() {
   // The API needs a verified email address for organizations.
   const organizations = useApi(user?.emailVerified ? '/auth/organizations' : null)
   const { rows, visit, current, lost, ready } = useWorkspace(user, organizations, pathname)
-  const workspace = useApi(ready ? `/organizations/${current.id}` : null, {}, current?.id)
+  const workspace = useApi(ready ? `/organizations/${current.id}` : null, {}, `${current?.id}${current?.visit ? ' visit' : ''}`)
   const summary = useApi(ready ? '/research/summary' : null, {}, current?.id)
   const navigate = useNavigate()
 
@@ -239,6 +239,7 @@ export default function DashboardLayout() {
 
   const endVisit = () => {
     organizations.mutate((data) => ({ ...data, support_visit: null }))
+    organizations.reload() // now it is one of those an administrator can change
     clearWorkspace()
     navigate('/dashboard/organizations')
   }

@@ -199,16 +199,15 @@ class ResearchRecordIsolationTest extends OrganizationTestCase
         $this->getJson($url, $this->here())->assertNotFound();
     }
 
-    public function test_a_platform_admin_is_an_ordinary_member_and_reads_only_on_a_visit(): void
+    public function test_a_platform_admin_reads_only_on_a_visit(): void
     {
         $project = Project::factory()->create();
         $note = Models\ResearchNote::factory()->create(['project_id' => $project->id, 'is_private' => true]);
         $admin = $this->user(UserRole::Admin);
-        $membership = $this->member(user: $admin);
         $this->actAs($admin);
-        $this->getJson(self::API.'/test/project', $this->here())->assertJsonPath('count', 0);
+        $this->getJson(self::API.'/test/project', $this->here())->assertJsonPath('ids', [$project->id]);
+        $this->putJson(self::API."/test/project/{$project->id}", ['text' => 'x'], $this->here())->assertOk();
 
-        $membership->forceFill(['status' => 'left'])->save();
         $this->visitingAdmin();
         $this->getJson(self::API.'/test/project', $this->here())->assertJsonPath('ids', [$project->id]);
         $this->getJson(self::API."/test/project/{$project->id}", $this->here())->assertOk();

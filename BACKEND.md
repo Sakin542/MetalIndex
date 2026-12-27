@@ -25,6 +25,8 @@ Built so far:
   **[TENANCY.md](TENANCY.md)**.
 - **STEP 09:** project management: status rules, objectives, study area, researchers, timeline and
   import. See **[PROJECTS.md](PROJECTS.md)**.
+- **STEP 10:** sampling sites: site IDs, coordinates, depths, photos, notes, import and export. See
+  **[SITES.md](SITES.md)**.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -375,7 +377,8 @@ until the Standards Database phase adds management endpoints.
 All paths need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-request-is-isolated)). Records of
 other organizations and of projects the person is not in answer 404.
 
-The 16 modules share the same six endpoints:
+Sampling sites have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference). The other 15
+modules share the same six:
 
 | Method | Path | Description |
 |---|---|---|
@@ -387,7 +390,6 @@ The 16 modules share the same six endpoints:
 | Module | Filters |
 |---|---|
 | `projects` | See [PROJECTS.md](PROJECTS.md#11-api-reference), also for its objectives, study area, people and milestones |
-| `sampling-sites` | `project_id`, `site_type`, `site_status` |
 | `samples` | `project_id`, `sampling_site_id`, `sample_type`, `status` |
 | `sample-transfers`, `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
 | `measurements` | `project_id`, `sample_id`, `heavy_metal_id`, `laboratory_id`, `measurement_status`, `validation_status` |

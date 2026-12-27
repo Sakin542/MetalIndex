@@ -3,6 +3,7 @@ import { MapPin, PenLine, Trash2, Undo2, Upload } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { formatArea } from '../../lib/geo.js'
 import { boundaryArea, toPolygon } from '../../lib/projects.js'
+import { LAND_USE } from '../../lib/sites.js'
 import { useCountries } from '../../data/countries.js'
 import { BTN, BTN_GHOST, Empty, Field } from '../dashboard/ui.jsx'
 import { Options } from '../organization/parts.jsx'
@@ -11,11 +12,10 @@ import { useWorkspace } from '../research/context.js'
 import SavedForm from './SavedForm.jsx'
 
 const SiteMap = lazy(() => import('../dashboard/SiteMap.jsx'))
-const LAND_USE = ['Agriculture', 'Industry', 'Residential', 'Commercial', 'Mining', 'Forest', 'Wetland', 'River and floodplain', 'Coast', 'Waste disposal', 'Mixed']
 const MAX_BYTES = 1000000 // the API refuses more
 
-export function BoundaryMap(props) {
-  return <Suspense fallback={<div className="h-72 rounded-xl bg-ink/6" />}><SiteMap className="h-72 sm:h-80" {...props} /></Suspense>
+export function BoundaryMap({ className = 'h-80 sm:h-96', ...props }) {
+  return <Suspense fallback={<div className={`rounded-xl bg-ink/6 ${className}`} />}><SiteMap className={className} {...props} /></Suspense>
 }
 
 /** The outline as GeoJSON: drawn corner by corner, or from a file. */

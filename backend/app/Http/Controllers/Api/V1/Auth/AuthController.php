@@ -34,7 +34,7 @@ class AuthController extends Controller
                 'user' => new UserResource($user),
                 'authenticated' => $request->user('web') !== null,
             ],
-            'Registration successful. We sent a verification link to your email address.',
+            'We sent a verification link to your email address.',
             201,
         );
     }
@@ -57,7 +57,7 @@ class AuthController extends Controller
     {
         $this->auth->logout($request);
 
-        return ApiResponse::success(null, 'You have been logged out.');
+        return ApiResponse::success(null, 'Logged out.');
     }
 
     /** GET /auth/me */
@@ -71,7 +71,7 @@ class AuthController extends Controller
     {
         $user = $this->auth->updateProfile($request->user(), $request->userAttributes());
 
-        return ApiResponse::success(['user' => new UserResource($user)], 'Profile updated successfully.');
+        return ApiResponse::success(['user' => new UserResource($user)], 'Profile updated.');
     }
 
     /** PUT /auth/change-password */
@@ -79,6 +79,6 @@ class AuthController extends Controller
     {
         $this->auth->changePassword($request, $request->user(), $request->validated('password'));
 
-        return ApiResponse::success(null, 'Password changed successfully. Your other sessions have been signed out.');
+        return ApiResponse::success(null, 'Password changed. Your other sessions are signed out.');
     }
 }

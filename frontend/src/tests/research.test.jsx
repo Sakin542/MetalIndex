@@ -173,7 +173,7 @@ test.each([
 ])('/dashboard/%s opens without data', async (path, permissions, title) => {
   await open(path, permissions, {
     'GET /anomalies': reply.success([]), 'GET /auth/notification-preferences': reply.success({ muted: [], kinds: [{ kind: 'task_assigned', label: 'A task was assigned to me' }] }), 'GET /compare': reply.success({ unit: 'mg/L', groups: [] }),
-    ...Object.fromEntries(['index-results', 'analyses', 'laboratories', 'sampling-sites', 'qaqc-records', 'research-notes', 'citations', 'datasets', 'reports', 'tasks'].map((m) => [`GET /${m}`, creatable([])])),
+    ...Object.fromEntries(['index-results', 'analyses', 'laboratories', 'sites', 'sites/points', 'qaqc-records', 'research-notes', 'citations', 'datasets', 'reports', 'tasks'].map((m) => [`GET /${m}`, creatable([])])),
   })
   expect(await screen.findByRole('heading', { level: 1, name: title })).toBeTruthy()
   await waitFor(() => expect(screen.queryByText('Loading…')).toBeNull())

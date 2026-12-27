@@ -28,6 +28,10 @@ use App\Http\Controllers\Api\V1\Research\ImportController;
 use App\Http\Controllers\Api\V1\Research\RecordController;
 use App\Http\Controllers\Api\V1\Research\WorkflowController;
 use App\Http\Controllers\Api\V1\Research\WorkspaceController;
+use App\Http\Controllers\Api\V1\Site\SiteController;
+use App\Http\Controllers\Api\V1\Site\SiteNoteController;
+use App\Http\Controllers\Api\V1\Site\SitePhotoController;
+use App\Http\Controllers\Api\V1\Site\SiteTransferController;
 use App\Http\Controllers\Api\V1\StandardController;
 use App\Support\Research\ResearchModules;
 use Illuminate\Support\Facades\Route;
@@ -343,9 +347,51 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
                 Route::get('{project}/candidates', 'candidates')->name('candidates');
             });
         });
+        // Who may register a site is said by SaveSiteRequest and SiteTransferController.
+        Route::middleware('can:view,project')->name('sites.')->group(function () {
+            Route::get('{project}/sites', [SiteController::class, 'index'])->name('index');
+            Route::post('{project}/sites', [SiteController::class, 'store'])->name('store');
+            Route::get('{project}/sites/check', [SiteController::class, 'check'])->name('check');
+            Route::post('{project}/sites/import', [SiteTransferController::class, 'import'])->name('import');
+        });
     });
 
-    foreach (array_diff(ResearchModules::NAMES, ['projects']) as $module) {
+    // Sampling sites. {photo} and {note} are looked up among those of the {site}.
+    Route::prefix('sites')->name('sites.')->whereNumber(['site', 'photo', 'note'])->scopeBindings()->group(function () {
+        Route::get('/', [SiteController::class, 'index'])->name('index');
+        Route::get('points', [SiteController::class, 'points'])->name('points');
+        Route::get('export', [SiteTransferController::class, 'export'])->name('export');
+        Route::get('import-template', [SiteTransferController::class, 'template'])->name('import-template');
+
+        Route::prefix('{site}')->group(function () {
+            Route::middleware('can:view,site')->group(function () {
+                Route::get('/', [SiteController::class, 'show'])->name('show');
+                Route::get('depths', [SiteController::class, 'depths'])->name('depths.index');
+                Route::get('history', [SiteController::class, 'history'])->name('history');
+                Route::get('photos', [SitePhotoController::class, 'index'])->name('photos.index');
+                Route::get('photos/{photo}/image', [SitePhotoController::class, 'image'])
+                    ->withoutMiddleware('throttle:api')->middleware('throttle:photos')->name('photos.image');
+                Route::get('notes', [SiteNoteController::class, 'index'])->name('notes.index');
+            });
+            Route::middleware('can:update,site')->group(function () {
+                Route::put('/', [SiteController::class, 'update'])->name('update');
+                Route::put('depths', [SiteController::class, 'saveDepths'])->name('depths.update');
+                Route::post('photos', [SitePhotoController::class, 'store'])->name('photos.store');
+                Route::put('photos/{photo}', [SitePhotoController::class, 'update'])->name('photos.update');
+                Route::delete('photos/{photo}', [SitePhotoController::class, 'destroy'])->name('photos.destroy');
+                Route::post('notes', [SiteNoteController::class, 'store'])->name('notes.store');
+                Route::put('notes/{note}', [SiteNoteController::class, 'update'])->name('notes.update');
+            });
+            Route::middleware('can:delete,site')->group(function () {
+                Route::delete('/', [SiteController::class, 'destroy'])->name('destroy');
+                Route::post('archive', [SiteController::class, 'archive'])->name('archive');
+                Route::post('restore', [SiteController::class, 'restore'])->name('restore');
+                Route::delete('notes/{note}', [SiteNoteController::class, 'destroy'])->name('notes.destroy');
+            });
+        });
+    });
+
+    foreach (array_diff(ResearchModules::NAMES, ['projects', 'sampling-sites']) as $module) {
         Route::controller(RecordController::class)->prefix($module)->name("{$module}.")->group(function () use ($module) {
             Route::get('/', 'index')->defaults('module', $module)->name('index');
             Route::get('export', 'export')->defaults('module', $module)->name('export');

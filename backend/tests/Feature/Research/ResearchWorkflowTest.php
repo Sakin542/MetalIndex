@@ -43,8 +43,8 @@ class ResearchWorkflowTest extends ResearchTestCase
     public function test_a_researcher_registers_sites_and_samples_and_hands_them_over(): void
     {
         $this->actAs($this->researcher);
-        $site = $this->ask('POST', '/sampling-sites', [
-            'project_id' => $this->project->id, 'site_name' => 'Bridge', 'site_type' => 'river', 'latitude' => 23.71, 'longitude' => 90.4, 'country' => 'BD', 'sampling_environment' => 'water',
+        $site = $this->ask('POST', "/projects/{$this->project->id}/sites", [
+            'site_name' => 'Bridge', 'site_type' => 'river', 'latitude' => 23.71, 'longitude' => 90.4,
         ])->assertCreated()->json('data.id');
         $body = ['project_id' => $this->project->id, 'sampling_site_id' => $site, 'sample_code' => 'W-1', 'sample_type' => 'surface_water', 'collection_date' => '2026-03-01'];
         $sample = $this->ask('POST', '/samples', $body)->assertCreated()->assertJsonPath('data.sampling_site.site_name', 'Bridge')->json('data.id');

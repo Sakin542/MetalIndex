@@ -13,8 +13,8 @@ use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 
 /**
- * Visits of platform administrators. Without one, an administrator cannot see anything
- * inside an organization. What a visit allows is decided in OrganizationAccess (reading)
+ * Read-only visits of platform administrators, who have full access otherwise.
+ * What a visit allows is decided in OrganizationAccess (reading)
  * and in the middleware `tenant` (nothing else).
  */
 class SupportAccessService

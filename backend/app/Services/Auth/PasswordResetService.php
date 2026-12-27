@@ -18,7 +18,7 @@ use function Illuminate\Support\defer;
  */
 class PasswordResetService
 {
-    public const LINK_SENT = 'If an account exists for this email address, a password reset link has been sent to it.';
+    public const LINK_SENT = 'If this email address has an account, we sent a password reset link to it.';
 
     public const INVALID_LINK = 'This password reset link is invalid or has expired. Please request a new one.';
 
