@@ -31,7 +31,7 @@ from the first field sample to a publication-ready report.
 ![Leaflet](https://img.shields.io/badge/Leaflet_GIS-4A862C?style=for-the-badge&logo=leaflet&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_Analytics-4A862C?style=for-the-badge&logo=python&logoColor=white)
 <br>
-![Tests](https://img.shields.io/badge/backend_tests-386_passing-8FD05F?style=flat-square&labelColor=0F3445)
+![Tests](https://img.shields.io/badge/backend_tests-598_passing-8FD05F?style=flat-square&labelColor=0F3445)
 ![API](https://img.shields.io/badge/API-v1-19A7D6?style=flat-square&labelColor=0F3445)
 ![Status](https://img.shields.io/badge/status-active_development-8FD05F?style=flat-square&labelColor=0F3445)
 ![License](https://img.shields.io/badge/license-MIT-19A7D6?style=flat-square&labelColor=0F3445)
@@ -112,7 +112,8 @@ flowchart TB
 | 06 | User and role management: 5 roles, 101 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
-| 09+ | Import of data saved in the browser, management of standards and indices, AI/ML | Planned |
+| 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
+| 10+ | Sampling site management, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -130,7 +131,8 @@ What works today:
 - Organizations cannot see, change or count each other's data. Every endpoint has a test that proves it.
 - One dashboard per role with charts of samples, results and metals, and all features of the role in the sidebar.
 - The way from sample to report: register, hand over, measure, sign off, approve, calculate, map, report. Only approved results are used.
-- 525 automated backend tests and 126 frontend tests.
+- Projects from draft to archive: objectives with progress, a study area drawn on the map, people with one role each, a timeline, and a history of every change.
+- 604 automated backend tests and 151 frontend tests.
 
 ---
 
@@ -598,6 +600,8 @@ References
 Files
 Activity History
 ```
+
+Project details, status, objectives, study area, researchers, timeline and history are in place. See **[PROJECTS.md](PROJECTS.md)**.
 
 ---
 
@@ -1601,7 +1605,8 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/auth/profile/photo`, `/auth/email`, `/auth/devices`, `/auth/login-history`, `/auth/role-requests` | Signed in, own account |
 | `*` | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | Signed in, verified, with the matching permission |
 | `*` | `/organizations`, `/organizations/{id}/members`, `/departments`, `/teams`, `/settings`, `/invitations` | Members of the organization, by organization role ([ORGANIZATIONS.md](ORGANIZATIONS.md)) |
-| `*` | `/projects`, `/sampling-sites`, `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
+| `*` | `/projects`, `/projects/{id}/objectives`, `/study-area`, `/members`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` | People of the project, by project role ([PROJECTS.md](PROJECTS.md)) |
+| `*` | `/sampling-sites`, `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
 | `*` | `/datasets`, `/reports`, `/research-notes`, `/citations`, `/attachments`, `/papers` | same |
@@ -2045,6 +2050,7 @@ MetalIndex/
 ├── README.md
 ├── ACCESS.md                     Roles, permissions and user management
 ├── ORGANIZATIONS.md              Organizations, members, departments and teams
+├── PROJECTS.md                   Projects: status, objectives, study area, people, timeline
 ├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
 └── DATABASE.md                   Database schema
@@ -2236,6 +2242,7 @@ RUN_DOCKER_TESTS=true php artisan test --group=docker
 | Access control | Allowed and forbidden actions per role, users, invitations, role requests, suspension, last administrator, CSV safety, upgrade from STEP 05 |
 | Organizations | Allowed and forbidden actions per organization role, two organizations, foreign IDs, invitations, last Owner, ownership transfer, departments, teams, settings, read-only state, migration |
 | Tenant isolation | Every endpoint with records of another organization and of a hidden project, removed members, suspended organizations, files, cache, jobs, visits, migration of existing data |
+| Projects | Every project role, every change of status, read-only projects, codes, edit conflicts, boundaries, dates, last manager, deleting, duplicating, browser import |
 | Research | Sampling, results, sign-off and approval, imports, indices, statistics, maps, datasets, reports, notifications |
 | API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
 
@@ -2249,7 +2256,7 @@ npm test                      # Vitest + Testing Library (jsdom)
 ```
 
 The tests run the real app with a simulated API: protected routes, the menu of each role, access
-removed during a session, confirmation dialogs, the permission matrix, invitation links, and the organization pages.
+removed during a session, confirmation dialogs, the permission matrix, invitation links, the organization pages and the project pages.
 
 ## Scientific Calculation Tests
 

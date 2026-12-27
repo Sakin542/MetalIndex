@@ -19,8 +19,6 @@ use Illuminate\Support\Str;
 /** What all controllers of the research modules share: who is asking, and which records they see. */
 abstract class ResearchController extends Controller
 {
-    private const ACCESS = 'project_access';
-
     public function __construct(protected readonly ActivityLogger $activity) {}
 
     protected function user(): User
@@ -28,16 +26,9 @@ abstract class ResearchController extends Controller
         return request()->user();
     }
 
-    /** One object per request: it remembers the projects and roles it looked up. */
     protected function access(bool $fresh = false): ProjectAccess
     {
-        $attributes = request()->attributes;
-
-        if ($fresh || ! $attributes->has(self::ACCESS)) {
-            $attributes->set(self::ACCESS, ProjectAccess::for($this->user()));
-        }
-
-        return $attributes->get(self::ACCESS);
+        return ProjectAccess::ofRequest(request(), $fresh);
     }
 
     /** A support visit may look at everything; writing is already refused by the middleware. */
@@ -70,7 +61,7 @@ abstract class ResearchController extends Controller
     {
         $id = $request->validate(['project_id' => ['required', 'integer']])['project_id'];
         $project = Project::query()->visibleTo($this->user())->findOrFail($id);
-        $this->access()->worksIn($project->id) || throw ApiException::forbidden('You do not work in this project.');
+        $this->access()->worksIn($project->id) || $this->access()->refuse($project->id, 'You do not work in this project.');
 
         return $project;
     }

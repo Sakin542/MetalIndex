@@ -16,7 +16,6 @@ final class RecordRules
     {
         $errors = match (true) {
             $record instanceof Models\Measurement => self::measurement($record),
-            $record instanceof Models\Project => $record->end_date !== null && $record->end_date->lt($record->start_date) ? ['end_date' => 'The end date must not be before the start date.'] : [],
             $record instanceof Models\ProjectTask => self::task($record),
             default => [],
         };

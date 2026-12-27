@@ -23,6 +23,8 @@ Built so far:
 - **STEP 08:** isolation of organizations, projects and people, and the research API: projects,
   sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets and reports. See
   **[TENANCY.md](TENANCY.md)**.
+- **STEP 09:** project management: status rules, objectives, study area, researchers, timeline and
+  import. See **[PROJECTS.md](PROJECTS.md)**.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -384,7 +386,7 @@ The 16 modules share the same six endpoints:
 
 | Module | Filters |
 |---|---|
-| `projects` | `status` |
+| `projects` | See [PROJECTS.md](PROJECTS.md#11-api-reference), also for its objectives, study area, people and milestones |
 | `sampling-sites` | `project_id`, `site_type`, `site_status` |
 | `samples` | `project_id`, `sampling_site_id`, `sample_type`, `status` |
 | `sample-transfers`, `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
@@ -394,8 +396,6 @@ The 16 modules share the same six endpoints:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET POST DELETE | `/projects/{id}/members` | People of the project and their role there |
-| GET | `/projects/{id}/candidates`, `/projects/{id}/progress` | Members of the organization to add; progress |
 | POST | `/samples/import`, `/measurements/import` | `project_id`, `file` (CSV, 1000 rows). All or nothing; errors name the row |
 | POST | `/sample-transfers/{id}/receive` | The laboratory confirms the arrival |
 | POST | `/measurements/{id}/sign-off`, `/review` | Analyst signs off; manager approves, rejects or flags. Only approved results are used in calculations |
@@ -515,7 +515,8 @@ backend/
 │   ├── Exceptions/                 ApiException, ApiExceptionRenderer (every exception -> JSON)
 │   ├── Http/
 │   │   ├── Controllers/Api/V1/     Health, Metal, Standard, Attachment
-│   │   │   ├── Research/           Record (16 modules), Workflow, Analysis, Import, ProjectMember, Workspace
+│   │   │   ├── Project/            Project, ProjectPlan (objectives, study area, milestones), ProjectMember
+│   │   │   ├── Research/           Record (15 modules), Workflow, Analysis, Import, Workspace
 │   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
 │   │   │   ├── Organization/       Organization, Member, Department, Team, Setting, Invitation, MyOrganization
 │   │   │   └── Auth/               AuthController, AccountController, EmailVerificationController, PasswordResetController
@@ -523,7 +524,7 @@ backend/
 │   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
 │   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     40 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
+│   ├── Models/                     43 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
 │   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
 │   ├── Policies/                   UserPolicy, OrganizationPolicy, RecordPolicy (everything in a project), ...
 │   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, permission gate, strict models
@@ -531,6 +532,7 @@ backend/
 │   ├── Services/Auth/              AuthService, EmailVerificationService, PasswordResetService, SessionService
 │   ├── Services/Access/            Users, invitations, role requests, role permissions, profile
 │   ├── Services/Organizations/     Organizations, members, departments, teams, settings, invitations
+│   ├── Services/Projects/          Projects, plan, members, history, import
 │   ├── Services/Research/          Index calculator, statistics, reports, notifications
 │   └── Support/                    CommonRules, FrontendUrl, Access/, Tenancy/, Projects/, Research/
 ├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php

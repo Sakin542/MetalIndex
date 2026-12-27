@@ -39,13 +39,7 @@ final class ResearchModules
         return match ($name) {
             'projects' => new Module(
                 Models\Project::class, 'Project', ['manager:id,name'], ['name', 'project_code'], ['status'],
-                fn (?Model $r) => [
-                    'name' => ['required', 'string', 'max:255'], 'project_code' => $code(Models\Project::class, 'project_code', $r),
-                    'description' => ['required', 'string', 'max:5000'], 'objectives' => $text(5000),
-                    'start_date' => ['required', 'date_format:Y-m-d'], 'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
-                    'status' => [Rule::enum(Enums\ProjectStatus::class)],
-                ],
-                code: ['project_code', 'P'], author: 'project_manager_id',
+                fn () => [], // created and changed by ProjectService
             ),
             'sampling-sites' => new Module(
                 Models\SamplingSite::class, 'Sampling site', ['project:id,name'], ['site_name', 'site_code', 'district', 'city'], ['project_id', 'site_type', 'site_status'],

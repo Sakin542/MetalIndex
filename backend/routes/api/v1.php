@@ -20,9 +20,11 @@ use App\Http\Controllers\Api\V1\Organization\OrganizationInvitationController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationSettingController;
 use App\Http\Controllers\Api\V1\Organization\SupportAccessController;
 use App\Http\Controllers\Api\V1\Organization\TeamController;
+use App\Http\Controllers\Api\V1\Project\ProjectController;
+use App\Http\Controllers\Api\V1\Project\ProjectMemberController;
+use App\Http\Controllers\Api\V1\Project\ProjectPlanController;
 use App\Http\Controllers\Api\V1\Research\AnalysisController;
 use App\Http\Controllers\Api\V1\Research\ImportController;
-use App\Http\Controllers\Api\V1\Research\ProjectMemberController;
 use App\Http\Controllers\Api\V1\Research\RecordController;
 use App\Http\Controllers\Api\V1\Research\WorkflowController;
 use App\Http\Controllers\Api\V1\Research\WorkspaceController;
@@ -295,7 +297,55 @@ Route::get('files/{organizationId}/{userId}/{attachmentId}', [AttachmentControll
 // Records are looked up among those the person can see, so all others answer 404.
 // Permissions: RecordPolicy, LaboratoryPolicy and Workflow, not the route.
 Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber(['id', 'userId'])->group(function () {
-    foreach (ResearchModules::NAMES as $module) {
+    // The policy decides who and, for a completed or archived project, whether at all.
+    Route::prefix('projects')->name('projects.')->whereNumber(['project', 'objective', 'milestone'])->scopeBindings()->group(function () {
+        Route::controller(ProjectController::class)->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::get('export', 'export')->name('export');
+            Route::post('import', 'import')->name('import');
+            Route::get('{project}', 'show')->middleware('can:view,project')->name('show');
+            Route::put('{project}', 'update')->middleware('can:update,project')->name('update');
+            Route::delete('{project}', 'destroy')->middleware('can:delete,project')->name('destroy');
+            Route::post('{project}/status', 'status')->middleware('can:changeStatus,project')->name('status');
+            Route::post('{project}/archive', 'archive')->middleware('can:archive,project')->name('archive');
+            Route::post('{project}/restore', 'restore')->middleware('can:archive,project')->name('restore');
+            Route::post('{project}/duplicate', 'duplicate')->middleware('can:duplicate,project')->name('duplicate');
+            Route::get('{project}/activity', 'activity')->middleware('can:view,project')->name('activity');
+        });
+        Route::controller(ProjectPlanController::class)->group(function () {
+            Route::middleware('can:view,project')->group(function () {
+                Route::get('{project}/objectives', 'objectives')->name('objectives.index');
+                Route::get('{project}/study-area', 'studyArea')->name('study-area.show');
+                Route::get('{project}/milestones', 'milestones')->name('milestones.index');
+            });
+            Route::middleware('can:update,project')->group(function () {
+                Route::post('{project}/objectives', 'storeObjective')->name('objectives.store');
+                Route::put('{project}/objectives/order', 'orderObjectives')->name('objectives.order');
+                Route::put('{project}/objectives/{objective}', 'updateObjective')->name('objectives.update');
+                Route::delete('{project}/objectives/{objective}', 'destroyObjective')->name('objectives.destroy');
+                Route::put('{project}/study-area', 'saveStudyArea')->name('study-area.update');
+                Route::post('{project}/milestones', 'storeMilestone')->name('milestones.store');
+                Route::post('{project}/milestones/starter', 'starterMilestones')->name('milestones.starter');
+                Route::put('{project}/milestones/{milestone}', 'updateMilestone')->name('milestones.update');
+                Route::delete('{project}/milestones/{milestone}', 'destroyMilestone')->name('milestones.destroy');
+            });
+            // Their owner may do this too.
+            Route::put('{project}/objectives/{objective}/status', 'reportObjective')->middleware('can:report,objective')->name('objectives.status');
+            Route::put('{project}/milestones/{milestone}/status', 'reportMilestone')->middleware('can:report,milestone')->name('milestones.status');
+        });
+        Route::controller(ProjectMemberController::class)->group(function () {
+            Route::get('{project}/members', 'index')->middleware('can:view,project')->name('members.index');
+            Route::get('{project}/progress', 'progress')->name('progress');
+            Route::middleware('can:manageMembers,project')->group(function () {
+                Route::post('{project}/members', 'store')->name('members.store');
+                Route::delete('{project}/members/{userId}', 'destroy')->name('members.destroy');
+                Route::get('{project}/candidates', 'candidates')->name('candidates');
+            });
+        });
+    });
+
+    foreach (array_diff(ResearchModules::NAMES, ['projects']) as $module) {
         Route::controller(RecordController::class)->prefix($module)->name("{$module}.")->group(function () use ($module) {
             Route::get('/', 'index')->defaults('module', $module)->name('index');
             Route::get('export', 'export')->defaults('module', $module)->name('export');
@@ -307,14 +357,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
             }
         });
     }
-
-    Route::controller(ProjectMemberController::class)->prefix('projects/{id}')->name('projects.')->group(function () {
-        Route::get('members', 'index')->name('members.index');
-        Route::post('members', 'store')->name('members.store');
-        Route::delete('members/{userId}', 'destroy')->name('members.destroy');
-        Route::get('candidates', 'candidates')->name('candidates');
-        Route::get('progress', 'progress')->name('progress');
-    });
 
     Route::post('samples/import', [ImportController::class, 'samples'])->name('samples.import');
     Route::post('measurements/import', [ImportController::class, 'measurements'])->name('measurements.import');

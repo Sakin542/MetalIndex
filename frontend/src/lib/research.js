@@ -5,17 +5,18 @@ import { humanize } from './access.js'
 
 /** value -> [label, badge tone] */
 export const STATUS = {
-  planning: ['Planning', 'orange'], active: ['Active', 'green'], on_hold: ['On hold', 'yellow'], completed: ['Completed', 'blue'], archived: ['Archived', 'gray'],
+  active: ['Active', 'green'], on_hold: ['On hold', 'yellow'], completed: ['Completed', 'blue'], archived: ['Archived', 'gray'],
   inactive: ['Inactive', 'gray'], decommissioned: ['Decommissioned', 'gray'],
   collected: ['Collected', 'gray'], in_transit: ['In transit', 'yellow'], received: ['Received', 'blue'], in_analysis: ['In analysis', 'purple'], analyzed: ['Analyzed', 'green'], rejected: ['Rejected', 'red'],
   operational: ['Operational', 'green'], maintenance: ['Maintenance', 'orange'], calibration: ['Calibration', 'yellow'], out_of_service: ['Out of service', 'red'], retired: ['Retired', 'gray'],
   pending: ['Pending', 'yellow'], approved: ['Approved', 'green'], flagged: ['Flagged', 'orange'], pass: ['Pass', 'green'], warning: ['Warning', 'orange'], fail: ['Fail', 'red'],
   draft: ['Draft', 'gray'], processing: ['Processing', 'yellow'], validated: ['Validated', 'blue'], published: ['Published', 'green'], in_review: ['In review', 'purple'],
   open: ['Open', 'yellow'], done: ['Done', 'green'],
+  not_started: ['Not started', 'gray'], in_progress: ['In progress', 'blue'], achieved: ['Achieved', 'green'], dropped: ['Dropped', 'gray'], planned: ['Planned', 'gray'], cancelled: ['Cancelled', 'gray'], overdue: ['Overdue', 'red'],
 }
 
 const named = (values, labels = {}) => values.split(' ').map((v) => [v, labels[v] ?? STATUS[v]?.[0] ?? humanize(v)])
-export const PROJECT_STATUS = named('planning active on_hold completed archived')
+export const PROJECT_STATUS = named('draft active on_hold completed archived')
 export const SITE_TYPES = named('river lake pond reservoir groundwater well wetland coastal agricultural_field industrial_area urban_area mining_area other')
 export const SITE_STATUS = named('active inactive decommissioned')
 export const ENVIRONMENTS = named('water soil sediment solid other', { solid: 'Other solid' })
@@ -31,7 +32,6 @@ export const DATASET_STATUS = named('draft validated published archived')
 export const REPORT_TYPES = named('research_report pollution_assessment laboratory_report gis_report project_report qaqc_report', { gis_report: 'GIS report', qaqc_report: 'QA/QC report' })
 export const REPORT_STATUS = named('draft in_review approved published archived')
 export const NOTE_TYPES = named('observation hypothesis methodology meeting documentation other')
-export const MEMBER_ROLES = named('manager researcher analyst reviewer viewer')
 export const TASK_KINDS = [['task', 'Task'], ['sampling', 'Planned sampling']]
 export const ANALYSIS_TYPES = [['descriptive_statistics', 'Statistics'], ['correlation', 'Correlation'], ['trend', 'Trend'], ['spatial', 'Spatial analysis'], ['regression', 'Prediction'], ['pollution_index', 'Pollution indices']]
 export const MEDIA = [['water', 'Water'], ['solid', 'Soil and sediment']]

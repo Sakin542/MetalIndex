@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
-/** STEP 08 on a database that already holds research data. */
+/** STEP 08 and STEP 09 on a database that already holds research data. */
 class ExistingDataMigrationTest extends TestCase
 {
     use DatabaseMigrations;
 
-    /** Migrations 000014 to 000020. */
-    private const STEPS = 7;
+    /** Migrations 2026_12_25_000014 to 2026_12_26_000002. */
+    private const STEPS = 9;
 
     protected function setUp(): void
     {
@@ -96,6 +96,32 @@ class ExistingDataMigrationTest extends TestCase
         DB::table('sampling_sites')->where('project_id', $second)->update(['site_code' => 'ST-2']);
         $this->artisan('migrate')->assertSuccessful();
         $this->assertSame(2, DB::table('sampling_sites')->where('organization_id', $a['organization'])->count());
+    }
+
+    public function test_old_projects_keep_their_text_status_and_code_and_the_step_can_be_undone(): void
+    {
+        $user = $this->user();
+        $id = $this->research('AAA', $user)['project'];
+        $project = fn (int $id) => (array) DB::table('projects')->where('id', $id)->first();
+        $long = "Measure lead\nCompare with the WHO guideline";
+        DB::table('projects')->where('id', $id)->update(['objectives' => $long]);
+        $more = fn (string $code, array $values) => $this->insert('projects', ['organization_id' => $project($id)['organization_id'], 'name' => $code, 'project_code' => $code, 'description' => 'x', 'start_date' => '2026-01-01', 'project_manager_id' => $user, ...$values]);
+        $planning = $more('P-2', ['status' => 'planning', 'objectives' => 'One line']);
+        $deleted = $more('P-3', ['status' => 'active', 'deleted_at' => now()]);
+        $completed = $more('P-4', ['status' => 'completed', 'deleted_at' => now()]);
+
+        $this->artisan('migrate')->assertSuccessful();
+
+        $this->assertSame(['active', 'P-AAA', 1], [$project($id)['status'], $project($id)['project_code'], (int) $project($id)['version']]);
+        $this->assertSame([['Measure lead', $long]], DB::table('project_objectives')->where('project_id', $id)->get()->map(fn ($o) => [$o->title, $o->description])->all());
+        $this->assertSame(['One line', null], [DB::table('project_objectives')->where('project_id', $planning)->value('title'), DB::table('project_objectives')->where('project_id', $planning)->value('description')]);
+        $this->assertSame('draft', $project($planning)['status']);
+        foreach ([$deleted => 'on_hold', $completed => 'completed'] as $archived => $before) {
+            $this->assertSame(['archived', $before, null], [$project($archived)['status'], $project($archived)['status_before_archive'], $project($archived)['deleted_at']]);
+        }
+
+        $this->artisan('migrate:rollback', ['--step' => 1])->assertSuccessful();
+        $this->assertSame([$long, 'planning'], [$project($id)['objectives'], $project($planning)['status']]);
     }
 
     public function test_the_check_only_reports(): void

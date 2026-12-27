@@ -4,8 +4,12 @@ namespace App\Policies;
 
 use App\Models;
 use App\Models\Attachment;
+use App\Models\Concerns\PartOfProjectPlan;
 use App\Models\Project;
+use App\Models\ProjectMilestone;
+use App\Models\ProjectObjective;
 use App\Models\User;
+use App\Services\Projects\ProjectPlan;
 use App\Support\Projects\ProjectAccess;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,8 +21,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * To look:  see the project (ProjectAccess) and hold the view permission.
  * To write: work in the project as manager, researcher or analyst, and hold the permission.
- *           Only its managers change the project itself.
- * Owners and Organization Admins may do both in every project of their organization.
+ * Owners and Organization Admins may do both in every project of their organization, with
+ * one difference: the project itself, its plan, people and status are changed only by its
+ * Project Managers. Owners and Organization Admins see all of it and can name a manager.
+ *
+ * Nothing in a completed or archived project can be changed: 409.
  *
  * A record the person cannot see answers 404, like one that does not exist.
  */
@@ -41,6 +48,9 @@ class RecordPolicy
         Models\ResearchNote::class => ['research_notes.view', 'research_notes.create', 'research_notes.create', 'research_notes.create'],
         Models\Citation::class => [null, 'citations.manage', 'citations.manage', 'citations.manage'],
         Models\Attachment::class => [null, null, null, null],
+        Models\ProjectObjective::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
+        Models\ProjectStudyArea::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
+        Models\ProjectMilestone::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
         Models\ProjectTask::class => ['projects.view', 'tasks.assign', 'tasks.assign', 'tasks.assign'],
     ];
 
@@ -62,7 +72,7 @@ class RecordPolicy
         $access = ProjectAccess::for($user);
         $place = $record instanceof Project
             ? $access->organization->allowUnlessReadOnly()
-            : $this->allowIf($access->worksIn($record->projectId()));
+            : $this->inOpenProject($access, $record, $access->worksIn($record->projectId()));
 
         return $place->allowed() ? $this->holds($access, $record, 1) : $place;
     }
@@ -96,13 +106,90 @@ class RecordPolicy
     {
         $user = $access->user;
         $works = match (true) {
-            $record instanceof Project => $access->manages($record->getKey()),
+            $record instanceof Project, in_array(PartOfProjectPlan::class, class_uses($record), true) => $access->isOpen($record->projectId()) && $access->leads($record->projectId()),
             // A file that is not in a project yet belongs to whoever uploaded it.
             $record instanceof Attachment && $record->projectId() === null && $record->user_id === $user->getKey() => $access->organization->allowUnlessReadOnly()->allowed(),
             default => $access->worksIn($record->projectId()),
         };
 
-        return $works ? $this->holds($access, $record, $action) : $this->allowIf(false);
+        return $works ? $this->holds($access, $record, $action) : $this->inOpenProject($access, $record, false);
+    }
+
+    /** Active, on hold, completed, active again. Not refused for a completed project: that is how it is reopened. */
+    public function changeStatus(User $user, Project $project): Response
+    {
+        return $this->lead($user, $project, 'projects.update');
+    }
+
+    public function archive(User $user, Project $project): Response
+    {
+        return $this->lead($user, $project, 'projects.delete');
+    }
+
+    /** Setting up a new project like one that can be seen. */
+    public function duplicate(User $user, Project $project): Response
+    {
+        return $this->isVisible($user, $project) ? $this->create($user, new Project) : Response::denyAsNotFound();
+    }
+
+    /** Project Managers. Owners and Organization Admins too, but only to name a manager (ProjectMembers checks it). */
+    public function manageMembers(User $user, Project $project): Response
+    {
+        if (! $this->isVisible($user, $project)) {
+            return Response::denyAsNotFound();
+        }
+        $access = ProjectAccess::for($user);
+
+        return match (true) {
+            $access->isOpen($project->getKey()) && $access->leads($project->getKey()) => $this->allowIf($access->may('projects.manage_members')),
+            $this->mayNameManager($access, $project) => Response::allow(),
+            default => $this->inOpenProject($access, $project, false),
+        };
+    }
+
+    /** A closed project without a manager could never be reopened or restored, so it can get one. */
+    public function mayNameManager(ProjectAccess $access, Project $project): bool
+    {
+        return $access->runsOrganization() && $access->organization->allowUnlessReadOnly()->allowed()
+            && ($access->isOpen($project->getKey()) || $project->activeManagers()->doesntExist());
+    }
+
+    /** The status of an objective or milestone: its owner, and the managers. */
+    public function report(User $user, ProjectObjective|ProjectMilestone $item): Response
+    {
+        if (! $this->isVisible($user, $item)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->reportVisible(ProjectAccess::for($user), $item);
+    }
+
+    public function reportVisible(ProjectAccess $access, ProjectObjective|ProjectMilestone $item): Response
+    {
+        $owns = $item->owner_id === $access->user->getKey() && in_array($access->roleIn($item->project_id), ProjectPlan::ownerRoles($item), true);
+
+        return $owns && $access->isOpen($item->project_id) ? Response::allow() : $this->changeVisible($access, $item, 2);
+    }
+
+    private function lead(User $user, Project $project, string $permission): Response
+    {
+        if (! $this->isVisible($user, $project)) {
+            return Response::denyAsNotFound();
+        }
+
+        return $this->mayLead(ProjectAccess::for($user), $project, $permission);
+    }
+
+    public function mayLead(ProjectAccess $access, Project $project, string $permission): Response
+    {
+        return $this->allowIf($access->leads($project->getKey()) && $access->may($permission));
+    }
+
+    private function inOpenProject(ProjectAccess $access, Model $record, bool $allowed): Response
+    {
+        $closed = $access->closedAs($record->projectId());
+
+        return $closed === null ? $this->allowIf($allowed) : Response::denyWithStatus(409, ProjectAccess::readOnly($closed));
     }
 
     private function isVisible(User $user, Model $record): bool

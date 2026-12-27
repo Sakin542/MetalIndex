@@ -6,7 +6,7 @@ import { Loadable } from './ui.jsx'
 const show = (value) => (Array.isArray(value) ? value.join(', ') || 'none' : value === null || value === '' ? 'empty' : typeof value === 'object' ? JSON.stringify(value) : String(value))
 
 /** Old and new values of one entry. */
-function Changes({ entry }) {
+export function Changes({ entry }) {
   const before = entry.old_values ?? {}
   const after = entry.new_values ?? {}
   const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => show(before[k] ?? null) !== 'none' && show(after[k] ?? null) !== 'none')

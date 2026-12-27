@@ -34,7 +34,7 @@ The schema is normalised to third normal form and grouped into eight areas:
 | Area | Tables |
 |---|---|
 | Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories`, `user_preferences` |
-| Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_tasks` |
+| Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_objectives`, `project_study_areas`, `project_milestones`, `project_tasks` |
 | Sampling | `sampling_sites`, `samples`, `sample_transfers` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
@@ -150,6 +150,9 @@ erDiagram
 
 ```mermaid
 erDiagram
+    PROJECTS ||--o{ PROJECT_OBJECTIVES : has
+    PROJECTS ||--o| PROJECT_STUDY_AREAS : has
+    PROJECTS ||--o{ PROJECT_MILESTONES : has
     PROJECTS ||--o{ SAMPLING_SITES : contains
     PROJECTS ||--o{ SAMPLES : contains
     SAMPLING_SITES ||--o{ SAMPLES : "collected at (same project)"
@@ -372,8 +375,11 @@ have `organization_id`, except `heavy_metals`. It is required, or empty for shar
 | teams | Research teams | `department_id` nullable; `research_focus`; `status` |
 | team_members | People in teams | unique (`team_id`, `organization_member_id`); `role` leader or member |
 | organization_settings | Settings | unique (`organization_id`, `key`); only values that were changed are stored |
-| projects | Projects | unique (`organization_id`, `project_code`); `project_manager_id` → users; soft deletes |
-| project_user | Team | unique (`project_id`, `user_id`); `member_role`, `joined_at` |
+| projects | Projects | unique (`organization_id`, `project_code`); `project_manager_id` → users; `status`, `status_before_archive`; JSON `environments`, `target_metals`, `keywords`; `version`; unique (`organization_id`, `import_key`) |
+| project_user | Team | unique (`project_id`, `user_id`); `member_role`, `responsibility`, `joined_at` |
+| project_objectives | Objectives | `position`, `owner_id` → users, `status`, `target_date`, `success_measure`, `version` |
+| project_study_areas | Study area | unique (`organization_id`, `project_id`); `boundary` GeoJSON, `area_km2`, `version` |
+| project_milestones | Timeline | `category`, `start_date`, `due_date`, `owner_id` → users, `status`, `version`; overdue is not stored |
 | project_tasks | Tasks and planned samplings | `kind`, `assigned_to`, `due_date`, `status` |
 | user_preferences | Display settings of a person | unique `user_id`; NULL = setting of the organization; `muted_notifications` JSON |
 | support_accesses | Visits of platform Administrators | `reason`, `started_at`, `expires_at`, `ended_at`; never deleted |
@@ -473,6 +479,8 @@ repeats it. MySQL adds an index for every foreign key that no other index starts
 |---|---|
 | Projects of an organization, by code | unique (`organization_id`, `project_code`) |
 | Projects by status and start date | (`status`, `start_date`) |
+| Projects of an organization by status or dates | (`organization_id`, `status`), (`organization_id`, `start_date`, `end_date`) |
+| Milestones of a project by due date | (`organization_id`, `project_id`, `due_date`) |
 | Sites of an organization, by code | unique (`organization_id`, `site_code`) |
 | Sites in a map bounding box | (`latitude`, `longitude`); MySQL also SPATIAL (`location`) |
 | Samples of a site over time | (`sampling_site_id`, `collection_date`) |
@@ -554,6 +562,11 @@ STEP 08 adds 7 migrations (`2026_12_25_000014` to `000020`). They work in stages
 | 000018 | `support_accesses` |
 | 000019 | keeps the platform-wide lists of people for Administrators only; every removal is logged |
 | 000020 | `project_tasks` and muted notifications |
+
+STEP 09 adds 2 migrations (`2026_12_26_000001` and `000002`): the tables for objectives, study areas and
+milestones, and the new columns of `projects`. *planning* becomes *draft*, the text with the objectives becomes
+the first objective, and soft-deleted projects become *archived*
+([PROJECTS.md](PROJECTS.md#12-upgrading-from-step-08)).
 
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 

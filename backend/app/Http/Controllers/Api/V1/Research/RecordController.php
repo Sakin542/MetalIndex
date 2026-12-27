@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Research;
 
 use App\Enums\MeasurementStatus;
-use App\Enums\ProjectMemberRole;
 use App\Enums\SampleStatus;
 use App\Enums\ValidationStatus;
 use App\Exceptions\ApiException;
@@ -31,7 +30,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** List, open, create, change, archive and export of every module in ResearchModules. */
+/** List, open, create, change, archive and export of every module in ResearchModules except projects (ProjectController). */
 class RecordController extends ResearchController
 {
     public function __construct(ActivityLogger $activity, private readonly Notifier $notifier, private readonly ReportBuilder $reports)
@@ -54,7 +53,7 @@ class RecordController extends ResearchController
     public function export(Request $request, string $module): StreamedResponse
     {
         $this->requireView(match ($module) {
-            'projects' => 'projects.export', 'reports' => 'reports.export', 'datasets' => 'datasets.download', default => null,
+            'reports' => 'reports.export', 'datasets' => 'datasets.download', default => null,
         });
         // Read before the answer starts: the organization is only set during the request.
         $rows = $this->rows($request, $module)->limit(10000)->get()->map(Present::flat(...));
@@ -97,9 +96,6 @@ class RecordController extends ResearchController
 
         DB::transaction(function () use ($record) {
             $record->save();
-            if ($record instanceof Models\Project) {
-                $record->members()->attach($this->user()->getKey(), ['member_role' => ProjectMemberRole::Manager->value, 'joined_at' => now()]);
-            }
             if ($record instanceof Models\SampleTransfer) {
                 $record->sample->update(['status' => SampleStatus::InTransit]);
             }
@@ -205,7 +201,6 @@ class RecordController extends ResearchController
     {
         $model = $query->getModel();
         match (true) {
-            $model instanceof Models\Project => $query->whereKey($projectId),
             $model->projectPath() === [] => $query->where($query->qualifyColumn('project_id'), $projectId),
             default => $query->whereHas($model->projectPath()[0], fn (Builder $q) => $this->inProject($q, $projectId)),
         };

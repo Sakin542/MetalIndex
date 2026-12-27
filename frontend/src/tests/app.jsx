@@ -35,6 +35,15 @@ export function makeOrganization(id, name, role) {
 /** The same organization in GET /auth/organizations. */
 export const membership = ({ id, name, code, status, logo_url, my_role }) => ({ id, name, code, status, logo_url, role: my_role, role_label: my_role })
 
+/** A project as GET /projects/{id} returns it. can: what the person may do. */
+export const makeProject = (id, name, extra = {}, can = {}) => ({
+  id, name, project_code: `MI-2026-00${id}`, summary: null, description: null, research_type: 'monitoring', environments: ['surface_water'], target_metals: [1], keywords: [], start_date: '2026-01-01', end_date: '2026-12-31',
+  funding_source: null, grant_number: null, status: 'active', status_before_archive: null, version: 1, manager: { id: 1, name: 'Rahim Uddin' }, managers: [{ id: 1, name: 'Rahim Uddin' }], members_count: 1,
+  progress: { achieved: 0, counted: 0, dropped: 0, percent: null }, objectives: [], study_area: null, next_milestones: [], milestones_count: { total: 0, done: 0, overdue: 0 }, recent_activity: [],
+  missing: [], has_active_manager: true, next_statuses: [], my_role: 'manager', today: '2026-06-15', ...extra,
+  can: { update: false, delete: false, change_status: false, archive: false, restore: false, manage_members: false, name_manager: false, duplicate: false, ...can },
+})
+
 const DEFAULTS = {
   'GET /auth/organizations': success({ current_organization_id: null, organizations: [], support_visit: null }),
   'GET /research/summary': success({ projects: 0, sampling_sites: 0, samples: 0, measurements: 0, analyses: 0, reports: 0, datasets: 0, tasks: 0, unread_notifications: 0 }),
@@ -50,7 +59,6 @@ const DEFAULTS = {
   'GET /users': page([]),
   'GET /users/summary': success({ users: { total: 3, by_role: {}, by_status: { active: 2 } }, pending_role_requests: 0, open_invitations: 0, failed_logins_24h: 0 }),
   'GET /activity-logs': page([]),
-  'GET /auth/access': success({ groups: [] }),
   'GET /auth/login-history': page([]),
   'GET /auth/role-requests': success({ requests: [], requestable_roles: [] }),
 }
@@ -86,10 +94,10 @@ export async function renderApp(path, user, routes = {}) {
   axios.defaults.adapter = adapter
 
   window.history.replaceState(null, '', path)
-  const [{ BrowserRouter }, { default: App }] = await Promise.all([import('react-router-dom'), import('../App.jsx')])
+  const [{ createBrowserRouter, RouterProvider }, { default: App }] = await Promise.all([import('react-router-dom'), import('../App.jsx')])
   const { restoreSession } = await import('../auth.js')
   restoreSession() // like main.jsx
-  render(<StrictMode><BrowserRouter><App /></BrowserRouter></StrictMode>)
+  render(<StrictMode><RouterProvider router={createBrowserRouter([{ path: '*', element: <App /> }])} /></StrictMode>)
   /** Keeps answers of a request back until the returned function is called. */
   const hold = (key) => {
     let release
