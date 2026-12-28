@@ -45,7 +45,7 @@ function BoundaryField({ value, onChange, error }) {
   return (
     <fieldset className="space-y-2.5 sm:col-span-2">
       <legend className="text-[12.5px] font-semibold text-ink">Boundary <span className="font-normal text-ink/65">(optional)</span></legend>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="btn-row">
         {corners === null ? (
           <>
             <button type="button" className={BTN_GHOST} onClick={() => { setCorners([]); setFailure('') }}><PenLine className="h-4 w-4" aria-hidden="true" /> {value ? 'Draw again' : 'Draw on the map'}</button>

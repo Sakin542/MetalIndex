@@ -55,6 +55,15 @@ export function polygonsOf(geojson) {
   return polygons
 }
 
+/** Lines of a GeoJSON geometry, feature or collection: [[[lng, lat], …], …]. Throws when it is something else. */
+export function linesOf(geojson) {
+  if (geojson.type === 'FeatureCollection') return geojson.features.flatMap(linesOf)
+  if (geojson.type === 'Feature') return linesOf(geojson.geometry)
+  const lines = { LineString: [geojson.coordinates], MultiLineString: geojson.coordinates }[geojson.type]
+  if (!lines?.every((line) => line.length > 1 && line.every((point) => Number.isFinite(point[0]) && Number.isFinite(point[1])))) throw new TypeError('Not a line')
+  return lines
+}
+
 /** km² on the surface of the Earth, holes left out. */
 export const boundaryArea = (geojson) =>
   polygonsOf(geojson).reduce((sum, rings) => sum + rings.reduce((total, ring, i) => total + (i ? -1 : 1) * areaKm2(ring.map(([lng, lat]) => ({ lat, lng }))), 0), 0)

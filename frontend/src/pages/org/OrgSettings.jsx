@@ -76,7 +76,7 @@ function Logo({ org, disabled, onSaved }) {
       <div className="flex flex-1 flex-wrap items-center gap-5">
         <OrganizationLogo org={org} className="h-20 w-20 text-[24px]" />
         {!disabled && (
-          <div className="flex flex-wrap gap-2">
+          <div className="btn-row">
             <input ref={input} id="logo" type="file" accept="image/jpeg,image/png,image/webp" className="peer sr-only" disabled={busy} onChange={(e) => choose(e.target.files[0])} />
             <label htmlFor="logo" className={`${BTN_GHOST} cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-leaf-600`}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />} {org.logo_url ? 'Change logo' : 'Upload logo'}

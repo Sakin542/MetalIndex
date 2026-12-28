@@ -1,5 +1,5 @@
 import {
-  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Home, KeyRound, Landmark, LineChart, Lock,
+  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, LineChart, Lock,
   MailPlus, Map, MapPin, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, TestTube, TrendingUp, UserRound, Users,
 } from 'lucide-react'
 
@@ -13,6 +13,8 @@ export const NAV = [
   ['Projects and sampling', [
     ['Projects', FolderKanban, 'projects', ['projects.view']],
     ['Tasks', ClipboardList, 'tasks', ['projects.view']],
+    ['Sampling plans', Grid3x3, 'sampling-plans', ['sampling_plans.view']],
+    ['Schedule', CalendarDays, 'schedule', ['sampling_plans.view']],
     ['Sampling sites', MapPin, 'sampling-sites', ['sampling_sites.view']],
     ['Samples', TestTube, 'samples', ['samples.view']],
   ]],

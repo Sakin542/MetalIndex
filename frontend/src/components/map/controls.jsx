@@ -69,12 +69,13 @@ export function CreditsButton({ open, onChange }) {
 }
 export const creditsClass = (open) => `[&_.leaflet-control-attribution]:mr-10! ${open ? '' : '[&_.leaflet-control-attribution]:hidden'}`
 
+/** items: [[label, colour, hollow]] */
 export function MapLegend({ items }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1">
-      {items.map(([label, color]) => (
+      {items.map(([label, color, hollow]) => (
         <li key={label} className="flex items-center gap-1.5 text-[11.5px] text-ink/70">
-          <span className="h-2.5 w-2.5 rounded-full ring-2 ring-white" style={{ background: color }} />
+          <span className="h-2.5 w-2.5 rounded-full ring-2 ring-white" style={hollow ? { border: `2px solid ${color}` } : { background: color }} />
           {label}
         </li>
       ))}

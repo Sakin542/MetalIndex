@@ -50,7 +50,7 @@ function Review({ project, onDone }) {
           ['Researchers', String(project.members_count)], ['Milestones', String(count.total)], ['Objectives', objectives.map((o, i) => `${i + 1}. ${o.title}`).join('\n'), true],
         ]}
       />
-      <div className="flex flex-wrap gap-2 border-t border-ink/8 pt-4">
+      <div className="btn-row border-t border-ink/8 pt-4">
         <StatusButtons project={project} onDone={onDone} />
         <Link to={`/dashboard/projects/${project.id}`} className={BTN_GHOST}>Keep as draft</Link>
       </div>
@@ -75,7 +75,7 @@ function Setup({ context }) {
   const form = { project, buttons: SAVE, onReload: reload, onSaved }
   // These save every change at once, so they only need a way on.
   const next = (
-    <div className="flex flex-wrap gap-2">
+    <div className="btn-row">
       <Link to={`?step=${STEPS[at + 1]?.[0]}`} className={BTN}>Continue <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
       <Link to={home} className={BTN_GHOST}>Close, keep the draft</Link>
     </div>

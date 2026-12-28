@@ -50,6 +50,13 @@ class SchemaTest extends TestCase
         $this->assertFalse(Schema::hasColumn('heavy_metals', 'atomic_weight'));
     }
 
+    /** SQLite takes any length, MySQL stops in the middle of the migration. */
+    public function test_index_names_are_short_enough_for_mysql(): void
+    {
+        $long = collect(Schema::getTables())->flatMap(fn (array $table) => array_column(Schema::getIndexes($table['name']), 'name'))->filter(fn (string $name) => strlen($name) > 64);
+        $this->assertSame([], $long->values()->all());
+    }
+
     public function test_users_table_carries_organization_profile_and_soft_deletes(): void
     {
         $this->assertTrue(Schema::hasColumns('users', ['organization_id', 'affiliation', 'profile_photo_path', 'deleted_at', 'status', 'last_login_at']));

@@ -131,6 +131,12 @@ class SamplingSite extends Model
         return $this->hasMany(SiteNote::class);
     }
 
+    /** The points of sampling plans this site stands for, in several versions of a plan. @return HasMany<SamplingPlanPoint, $this> */
+    public function planPoints(): HasMany
+    {
+        return $this->hasMany(SamplingPlanPoint::class);
+    }
+
     /** Photos and other files. @return MorphMany<Attachment, $this> */
     public function attachments(): MorphMany
     {

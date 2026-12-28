@@ -46,7 +46,7 @@ export default function OrgDepartments() {
         {orgCan(org, 'departments.manage') && <button type="button" className={BTN} onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" /> New department</button>}
       </PageHeader>
       <section className={PANEL} aria-label="Departments">
-        <div className="flex flex-wrap gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Department name" />
           <select aria-label="Status" value={params.status} onChange={(e) => setParams({ status: e.target.value })} className={`${INPUT} sm:w-40`}>
             <Options list={[['active', 'Active'], ['archived', 'Archived'], ['all', 'All']]} />

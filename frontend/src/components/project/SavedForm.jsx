@@ -44,7 +44,7 @@ export default function SavedForm({ initial, send, onSaved, buttons = [['save', 
       <div ref={top}><Notice>{form.failure}</Notice></div>
       {conflict && <button type="button" className={BTN_GHOST} onClick={onReload}>Load the newest version (what you typed here is lost)</button>}
       {children(form)}
-      <div className="flex flex-wrap gap-2 border-t border-ink/8 pt-4">
+      <div className="btn-row border-t border-ink/8 pt-4">
         {buttons.map(([key, label], i) => (
           <button key={key} type="submit" className={i ? BTN_GHOST : BTN} disabled={form.busy} onClick={() => { button.current = key }}>
             {form.busy && button.current === key && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} {label}

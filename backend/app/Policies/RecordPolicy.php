@@ -9,6 +9,8 @@ use App\Models\Concerns\PartOfProjectPlan;
 use App\Models\Project;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectObjective;
+use App\Models\SamplingPlan;
+use App\Models\SamplingVisit;
 use App\Models\User;
 use App\Services\Projects\ProjectPlan;
 use App\Support\Projects\ProjectAccess;
@@ -26,19 +28,34 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * one difference: the project itself, its plan, people and status are changed only by its
  * Project Managers. Owners and Organization Admins see all of it and can name a manager.
  *
- * Nothing in a completed or archived project can be changed, and no sampling site in a
- * project on hold: 409.
+ * Nothing in a completed or archived project can be changed, and no sampling site or plan
+ * in a project on hold: 409.
  *
  * A record the person cannot see answers 404, like one that does not exist.
  */
 class RecordPolicy
 {
+    /** Drafts are written by researchers; what binds the project is up to its managers, see managePlan(). */
+    private const PLAN = ['sampling_plans.view', 'sampling_plans.create', 'sampling_plans.create', 'sampling_plans.manage'];
+
+    /** Read-only in a project on hold, not only in a closed one. */
+    private const STOPS_ON_HOLD = [
+        Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class, Models\SamplingPlan::class, Models\SamplingPlanZone::class,
+        Models\SamplingPlanRun::class, Models\SamplingPlanPoint::class, Models\SamplingVisit::class, Models\SamplingVisitMember::class,
+    ];
+
     /** model => [view, create, update, delete]; null = no permission beyond access to the project. */
     public const PERMISSIONS = [
         Models\Project::class => ['projects.view', 'projects.create', 'projects.update', 'projects.delete'],
         Models\SamplingSite::class => ['sampling_sites.view', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete'],
         Models\SiteDepth::class => ['sampling_sites.view', 'sampling_sites.update', 'sampling_sites.update', 'sampling_sites.update'],
         Models\SiteNote::class => ['sampling_sites.view', 'sampling_sites.update', 'sampling_sites.update', 'sampling_sites.delete'],
+        Models\SamplingPlan::class => self::PLAN,
+        Models\SamplingPlanZone::class => self::PLAN,
+        Models\SamplingPlanRun::class => self::PLAN,
+        Models\SamplingPlanPoint::class => self::PLAN,
+        Models\SamplingVisit::class => ['sampling_plans.view', 'sampling_plans.manage', 'sampling_plans.manage', 'sampling_plans.manage'],
+        Models\SamplingVisitMember::class => ['sampling_plans.view', 'sampling_plans.manage', 'sampling_plans.manage', 'sampling_plans.manage'],
         Models\Sample::class => ['samples.view', 'samples.create', 'samples.update', 'samples.delete'],
         Models\SampleTransfer::class => ['samples.view', 'samples.transfer', 'samples.transfer', 'samples.transfer'],
         Models\Measurement::class => ['measurements.view', 'measurements.create', 'measurements.update', 'measurements.update'],
@@ -175,6 +192,30 @@ class RecordPolicy
         return $owns && $access->isOpen($item->project_id) ? Response::allow() : $this->changeVisible($access, $item, 2);
     }
 
+    /** Approve, archive, make sites and plan visits: the managers of the project. */
+    public function managePlan(User $user, SamplingPlan|SamplingVisit $record): Response
+    {
+        return $this->isVisible($user, $record) ? $this->managePlanVisible(ProjectAccess::for($user), $record) : Response::denyAsNotFound();
+    }
+
+    public function managePlanVisible(ProjectAccess $access, SamplingPlan|SamplingVisit $record): Response
+    {
+        return $this->inOpenProject($access, $record, $access->manages($record->projectId()) && $access->may('sampling_plans.manage'));
+    }
+
+    /** The status and notes of a visit: its team, and the managers. */
+    public function reportVisit(User $user, SamplingVisit $visit): Response
+    {
+        return $this->isVisible($user, $visit) ? $this->reportVisitVisible(ProjectAccess::for($user), $visit) : Response::denyAsNotFound();
+    }
+
+    public function reportVisitVisible(ProjectAccess $access, SamplingVisit $visit): Response
+    {
+        $inTeam = $access->worksIn($visit->projectId()) && $access->may('sampling_plans.create') && $visit->team->contains('user_id', $access->user->getKey());
+
+        return $inTeam ? $this->inOpenProject($access, $visit, true) : $this->managePlanVisible($access, $visit);
+    }
+
     private function lead(User $user, Project $project, string $permission): Response
     {
         if (! $this->isVisible($user, $project)) {
@@ -199,7 +240,7 @@ class RecordPolicy
     /** The status of the project, when it keeps this record from being changed. */
     private function stopped(ProjectAccess $access, Model $record): ?ProjectStatus
     {
-        $ofSite = in_array($record::class, [Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class], true)
+        $ofSite = in_array($record::class, self::STOPS_ON_HOLD, true)
             || ($record instanceof Attachment && $record->attachable_type === 'sampling_site');
 
         return $ofSite ? $access->stoppedAs($record->projectId()) : $access->closedAs($record->projectId());

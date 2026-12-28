@@ -16,7 +16,11 @@ class SiteResource extends JsonResource
     /** What the resource needs, so a list asks the database only once. */
     public static function load($query)
     {
-        return $query->with(['project:id,name,project_code,status', 'creator:id,name', 'cover:id,attachable_type,attachable_id,description', 'depths'])
+        return $query->with([
+            'project:id,name,project_code,status', 'creator:id,name', 'cover:id,attachable_type,attachable_id,description', 'depths',
+            // Viewers do not see drafts and older versions.
+            'planPoints' => fn ($q) => $q->visibleTo(request()->user())->with('plan:id,organization_id,project_id,name,version_number')->latest('id'),
+        ])
             ->withCount(['samples' => fn ($q) => $q->withTrashed(), 'photos']);
     }
 
@@ -41,6 +45,7 @@ class SiteResource extends JsonResource
                 'min_depth_m' => (float) $depth->min_depth_m, 'max_depth_m' => (float) $depth->max_depth_m,
             ])->all(),
             'cover' => $this->cover === null ? null : ['id' => $this->cover->id, 'caption' => $this->cover->description],
+            'plan' => ($point = $this->planPoints->first()) === null ? null : ['id' => $point->plan->id, 'name' => $point->plan->name, 'version_number' => $point->plan->version_number, 'label' => $point->label],
             'photos_count' => $this->photos_count, 'samples_count' => $this->samples_count,
             'created_by' => $this->creator?->name, 'created_at' => $this->created_at?->toIso8601String(), 'updated_at' => $this->updated_at?->toIso8601String(), 'version' => $this->version,
             'can' => $this->abilities($access),

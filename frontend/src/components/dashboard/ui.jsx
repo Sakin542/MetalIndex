@@ -34,7 +34,7 @@ export function Badge({ tone = 'gray', children }) {
 
 export function PageHeader({ icon: Icon, title, desc, children }) {
   return (
-    <div className="flex flex-col gap-3 border-b border-ink/12 pb-4 md:flex-row md:items-end md:justify-between">
+    <div className="flex flex-col gap-3 border-b border-ink/12 pb-4 md:flex-row md:flex-wrap md:items-end md:justify-between">
       <div className="min-w-0">
         <h1 className="flex items-center gap-2.5 font-display text-[24px] font-semibold leading-tight text-ink sm:text-[28px]">
           <Icon className="h-6 w-6 shrink-0 text-leaf-600" aria-hidden="true" />
@@ -42,7 +42,7 @@ export function PageHeader({ icon: Icon, title, desc, children }) {
         </h1>
         {desc && <p className="mt-1 max-w-[70ch] text-[13.5px] text-ink/70">{desc}</p>}
       </div>
-      {children && <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end print:hidden">{children}</div>}
+      {children && <div className="btn-row max-w-full md:justify-end print:hidden">{children}</div>}
     </div>
   )
 }

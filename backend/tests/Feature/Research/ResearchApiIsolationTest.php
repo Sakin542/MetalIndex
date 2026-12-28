@@ -34,7 +34,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
         'projects' => [
             ['GET', '/members'], ['POST', '/members'], ['DELETE', '/members/1'], ['GET', '/candidates'], ['GET', '/progress'], ['GET', '/activity'],
             ['POST', '/status'], ['POST', '/archive'], ['POST', '/restore'], ['POST', '/duplicate'],
-            ['GET', '/sites'], ['POST', '/sites'], ['GET', '/sites/check'], ['POST', '/sites/import'],
+            ['GET', '/sites'], ['POST', '/sites'], ['GET', '/sites/check'], ['POST', '/sites/import'], ['GET', '/sampling-plans'], ['POST', '/sampling-plans'],
             ['GET', '/objectives'], ['POST', '/objectives'], ['PUT', '/objectives/order'], ['PUT', '/objectives/1'], ['DELETE', '/objectives/1'], ['PUT', '/objectives/1/status'],
             ['GET', '/study-area'], ['PUT', '/study-area'],
             ['GET', '/milestones'], ['POST', '/milestones'], ['POST', '/milestones/starter'], ['PUT', '/milestones/1'], ['DELETE', '/milestones/1'], ['PUT', '/milestones/1/status'],
@@ -237,6 +237,11 @@ class ResearchApiIsolationTest extends ResearchTestCase
             'POST projects/import',
             // SiteAccessTest
             'GET sites/points', 'GET sites/import-template',
+            // Sampling\PlanAccessTest
+            'GET sampling-visits', 'GET sampling-plans', 'GET sampling-plans/sample-size', 'GET sampling-plans/{}', 'PUT sampling-plans/{}',
+            ...array_map(fn (string $path) => "GET sampling-plans/{}/{$path}", ['strata', 'exclusions', 'map', 'generate', 'points', 'visits', 'versions', 'history', 'export']),
+            ...array_map(fn (string $path) => "POST sampling-plans/{}/{$path}", ['check', 'generate', 'points', 'points/decide', 'points/suggest', 'points/{}/replace', 'versions', 'approve', 'archive', 'restore', 'create-sites', 'visits']),
+            'PUT sampling-plans/{}/strata', 'PUT sampling-plans/{}/exclusions', 'DELETE sampling-plans/{}/generate', 'PUT sampling-plans/{}/points/{}', 'PUT sampling-plans/{}/visits/{}', 'PUT sampling-plans/{}/visits/{}/status',
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

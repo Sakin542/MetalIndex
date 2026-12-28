@@ -52,6 +52,8 @@ const sections = () => import('./pages/projects/sections.jsx')
 const siteForms = () => import('./pages/sites/SiteFormPages.jsx')
 const NewSite = page(siteForms, 'NewSite')
 const ImportSites = page(() => import('./pages/sites/ImportSites.jsx'))
+const planBuilder = () => import('./pages/sampling/PlanBuilder.jsx')
+const NewPlan = page(planBuilder, 'NewPlan')
 const PROJECT_SECTIONS = Object.entries({
   objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
 }).map(([path, name]) => [path, page(sections, name)])
@@ -59,6 +61,11 @@ const PROJECT_SECTIONS = Object.entries({
 /** Page in the sidebar -> { its address: component }. Who may open it stands in layouts/nav.js. */
 const RESEARCH = {
   ...Object.fromEntries(['tasks', 'measurements', 'qaqc', 'research-notes', 'citations', 'datasets'].map((path) => [path, { [path]: () => <ListPage page={path} /> }])),
+  'sampling-plans': {
+    'sampling-plans': page(() => import('./pages/sampling/PlansPage.jsx')), 'sampling-plans/compare': page(() => import('./pages/sampling/ComparePlans.jsx')), 'sampling-plans/:id': page(() => import('./pages/sampling/PlanPage.jsx')),
+    'sampling-plans/:id/edit': page(planBuilder, 'EditPlan'), 'sampling-plans/:id/sheet': page(() => import('./pages/sampling/FieldSheet.jsx')),
+  },
+  schedule: { schedule: page(() => import('./pages/sampling/SchedulePage.jsx')) },
   'sampling-sites': {
     'sampling-sites': page(() => import('./pages/sites/SitesPage.jsx')), 'sampling-sites/:id': page(() => import('./pages/sites/SiteDetails.jsx')), 'sampling-sites/:id/edit': page(siteForms, 'EditSite'),
   },
@@ -160,6 +167,9 @@ export default function App() {
         ))}
         <Route element={<RequirePermission any={['samples.print_labels']} />}>
           <Route element={<WorkspaceGate />}><Route path="samples/labels" element={<SampleLabels />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['sampling_plans.create']} />}>
+          <Route element={<WorkspaceGate />}><Route path="sampling-plans/new" element={<NewPlan />} /></Route>
         </Route>
         <Route element={<RequirePermission any={['sampling_sites.create']} />}>
           <Route element={<WorkspaceGate />}>

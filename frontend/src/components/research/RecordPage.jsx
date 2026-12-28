@@ -230,7 +230,7 @@ export default function RecordPage({ config, header, embedded = false, fixedPara
       {!embedded && <PageHeader icon={config.icon} title={config.title} desc={config.desc}>{tools}</PageHeader>}
       <Notice ok={result.ok}>{result.message}</Notice>
       <section className={PANEL} aria-label={config.title}>
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder={`Search ${config.title.toLowerCase()}`} />
           {config.project && !fixedParams.project_id && <ProjectFilter value={params.project_id} onChange={(id) => setParams({ project_id: id })} />}
           {(config.filters ?? []).map(({ key, all, options }) => (
@@ -239,7 +239,7 @@ export default function RecordPage({ config, header, embedded = false, fixedPara
               <Options list={options} />
             </select>
           ))}
-          {embedded && <span className="flex flex-wrap gap-2 sm:ml-auto">{tools}</span>}
+          {embedded && <span className="contents">{tools}</span>}
         </div>
         <Loadable request={request} empty={<Empty icon={config.icon} title={`No ${config.title.toLowerCase()} found`}>{mayCreate ? config.empty : 'Records appear here when somebody in your projects adds them.'}</Empty>}>
           {(rows) => <RecordTable config={config} rows={rows} onDone={done} onFail={fail} />}

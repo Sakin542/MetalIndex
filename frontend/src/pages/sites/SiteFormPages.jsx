@@ -46,7 +46,7 @@ function Attach({ site, note, queue, onDone }) {
       <Notice ok>{`Site ${site.site_code} is registered. Its photos and note are being added.`}</Notice>
       <Notice>{failure}</Notice>
       {queue.items.length > 0 && <Section title="Photos"><div className="p-4 sm:px-5"><PhotoQueue queue={queue} busy={busy} /></div></Section>}
-      <div className="flex flex-wrap gap-2">
+      <div className="btn-row">
         <button type="button" className={BTN} onClick={send} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />} {busy ? 'Sending…' : 'Try again'}</button>
         {!busy && <button type="button" className={BTN_GHOST} onClick={onDone}>Continue without them <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>}
       </div>

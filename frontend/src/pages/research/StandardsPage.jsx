@@ -52,7 +52,7 @@ export default function StandardsPage() {
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={Ruler} title="Standards" desc="Published limits and natural amounts of heavy metals. Calculations and maps use them as reference." />
       <section className={PANEL} aria-label="Standards">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Search standards" />
           {select('medium', 'Medium', 'All media', MEDIUMS)}
           {select('metal_id', 'Metal', 'All metals', metals)}

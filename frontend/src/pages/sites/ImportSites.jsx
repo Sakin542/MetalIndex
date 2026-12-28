@@ -90,7 +90,7 @@ function Importer({ preset }) {
             <Notice ok>{done
               ? `${sites(counts.imported)} imported into ${project.name}. ${counts.exists} were already there, ${counts.invalid} had mistakes and were left out.`
               : `${sites(counts.ready)} can be imported. ${counts.exists} are already there, ${counts.invalid} have mistakes. Nothing is saved yet.`}</Notice>
-            <div className="flex flex-wrap gap-2">
+            <div className="btn-row">
               {!done && <button type="button" className={BTN} disabled={busy || !counts.ready} onClick={() => setAsking(true)}>Import {sites(counts.ready)}</button>}
               {done && <Link to={`${SITES_HOME}?project_id=${project.id}`} className={BTN}>Open the sites of this project</Link>}
             </div>

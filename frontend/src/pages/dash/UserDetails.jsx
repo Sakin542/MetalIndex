@@ -150,11 +150,11 @@ function Details({ user, me, onChange }) {
             )}
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap gap-2">
+        <div className="btn-row mt-4">
           {abilities.assignRole && button('role', UserCog, 'Change role')}
           {abilities.activate && user.status !== 'active' && button('activate', CheckCircle2, 'Activate')}
-          {abilities.sendPasswordReset && !blocked && button('password-reset', KeyRound, 'Send password reset')}
-          {abilities.forceLogout && !blocked && button('force-logout', LogOut, 'Sign out everywhere')}
+          {abilities.sendPasswordReset && !blocked && button('password-reset', KeyRound, 'Reset password')}
+          {abilities.forceLogout && !blocked && button('force-logout', LogOut, 'Sign out all')}
           {abilities.suspend && !blocked && button('suspend', PauseCircle, 'Suspend')}
           {abilities.deactivate && user.status !== 'deactivated' && button('deactivate', Ban, 'Deactivate', BTN_DANGER)}
         </div>

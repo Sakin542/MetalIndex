@@ -42,7 +42,7 @@ function PhotoCard({ user }) {
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="flex flex-1 flex-wrap items-center gap-5">
           <Avatar name={user.name} photoUrl={user.photo_url} className="h-28 w-28 text-[34px]" />
-          <div className="flex flex-wrap gap-2">
+          <div className="btn-row">
             <input ref={input} id="photo" type="file" accept="image/jpeg,image/png,image/webp" className="peer sr-only" onChange={(e) => choose(e.target.files[0])} disabled={busy} />
             <label htmlFor="photo" className={`${BTN_GHOST} cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-leaf-600`}>
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Camera className="h-4 w-4" aria-hidden="true" />} {user.photo_url ? 'Change photo' : 'Upload photo'}

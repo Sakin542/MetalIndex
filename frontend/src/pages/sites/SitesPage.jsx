@@ -63,7 +63,7 @@ export default function SitesPage() {
       <Notice>{failure}</Notice>
       {mayCreate && <BrowserSites onImported={() => { request.reload(); summary.reload() }} />}
       <section className={`${PANEL} p-4`} aria-label="Filters">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="filter-row">
           <SearchBox value={search} onChange={setSearch} placeholder="Search sites" />
           <ProjectFilter value={params.project_id} onChange={(id) => setParams({ project_id: id })} />
           {select('site_type', 'Type', 'All types', SITE_TYPES)}

@@ -57,7 +57,7 @@ export default function OrganizationsPage() {
       </PageHeader>
       <Notice ok={result.ok}>{result.message}</Notice>
       <section className={PANEL} aria-label="Organizations">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Name or short code" />
           <select aria-label="Type" value={params.type} onChange={(e) => setParams({ type: e.target.value })} className={`${INPUT} sm:w-44`}>
             <option value="">All types</option>

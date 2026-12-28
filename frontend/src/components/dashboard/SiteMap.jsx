@@ -4,7 +4,7 @@ import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import { esc } from './ui.jsx'
 import { loadPhoto } from '../../lib/photos.js'
-import { polygonsOf } from '../../lib/projects.js'
+import { linesOf, polygonsOf } from '../../lib/projects.js'
 import { BASES } from '../../lib/mapBases.js'
 import { ALL_LAYERS, CreditsButton, creditsClass, LayerPicker, MapButtons, StylePicker } from '../map/controls.jsx'
 import LatestPhoto from './LatestPhoto.jsx'
@@ -15,6 +15,13 @@ const BANGLADESH = [
 ]
 const NONE = []
 const LINE = { color: '#0f3445', weight: 2, fillColor: '#4a862c', fillOpacity: 0.18 }
+/** Shapes of a sampling plan, see `shapes`. Every kind differs in more than its colour. */
+const SHAPES = {
+  area: { color: '#0f3445', weight: 2, fillColor: '#4a862c', fillOpacity: 0.08 }, exclusion: { color: '#b3261e', weight: 2, dashArray: '6 4', fillColor: '#b3261e', fillOpacity: 0.22 },
+  stratum: { weight: 1.5, fillOpacity: 0.22 }, overlap: { color: '#6a3fb0', weight: 2, fillColor: '#6a3fb0', fillOpacity: 0.55 }, uncovered: { color: '#5f6f76', weight: 2, dashArray: '2 5', fillColor: '#5f6f76', fillOpacity: 0.45 },
+  line: { color: '#1a68c0', weight: 4 }, grid: { color: '#0f3445', weight: 1, opacity: 0.4 },
+}
+const TEXT = 'rounded! border-0! bg-white/85! px-1! py-0! text-[11px]! font-semibold! leading-4! text-ink! shadow-none! before:hidden!'
 const PIN = L.divIcon({ className: '', iconSize: [30, 38], iconAnchor: [15, 37], html: '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 37C15 37 28 23.5 28 14.5A13 13 0 1 0 2 14.5C2 23.5 15 37 15 37Z" fill="#19a7d6" stroke="#0f3445" stroke-width="2"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>' })
 /** Popup of a point. The size is fixed, so the popup does not move when the private picture arrives. */
 const popupOf = (html, photo) => () => {
@@ -30,14 +37,22 @@ const popupOf = (html, photo) => () => {
   box.append(picture)
   return box
 }
+/** South-west and north-east of a shape. */
+const cornersOf = ({ coordinates }) => {
+  const all = coordinates.flat(Infinity) // lng, lat, lng, lat, …
+  const [lngs, lats] = [0, 1].map((axis) => all.filter((_, i) => i % 2 === axis))
+  return [Math.min, Math.max].map((edge) => ({ lat: lats.reduce((a, b) => edge(a, b)), lng: lngs.reduce((a, b) => edge(a, b)) }))
+}
 const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180
 
 /**
  * Leaflet map around its points (Bangladesh while there are none).
  * points: [{ id, name, lat, lng, color, href, lines: [text…], photo: { url, alt } or null for "No photo" }]; onPick(latlng) enables click-to-pick; picked shows the chosen spot as a pin that can be dragged.
- * outline: GeoJSON polygon to show; corners: [{ lat, lng }] of one that is being drawn.
+ * outline: GeoJSON polygon to show; corners: [{ lat, lng }] of one that is being drawn, or of a line with open.
+ * shapes: [{ kind (see SHAPES), geometry, name, color }]; gaps: [{ lat, lng, metres, name }]. A point can be hollow, and from: { lat, lng } shows where it was before.
+ * labels: the names of the points are always visible.
  */
-export default function SiteMap({ points = NONE, onPick, picked, outline = null, corners = null, className = 'h-80', label = 'Map of the sampling sites' }) {
+export default function SiteMap({ points = NONE, onPick, picked, outline = null, corners = null, open = false, shapes = NONE, gaps = NONE, labels = false, className = 'h-80', label = 'Map of the sampling sites' }) {
   const el = useRef(null)
   const page = useRef(null)
   const [credits, setCredits] = useState(false)
@@ -55,6 +70,8 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
   pick.current = onPick
   const spot = useRef(null)
   spot.current = isPoint(picked) ? picked : null
+  const closest = useRef(12)
+  closest.current = shapes.length ? 16 : 12 // a plan can be as small as one field
 
   useEffect(() => {
     const m = L.map(el.current, {
@@ -80,7 +97,7 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
     const fit = () => {
       m.invalidateSize()
       if (!area.current.length && spot.current) m.setView(spot.current, 15)
-      else m.fitBounds(area.current.length ? area.current : BANGLADESH, { paddingTopLeft: [32, 60], paddingBottomRight: [60, 32], maxZoom: 12 })
+      else m.fitBounds(area.current.length ? area.current : BANGLADESH, { paddingTopLeft: [32, 60], paddingBottomRight: [60, 32], maxZoom: closest.current })
     }
     fitMap.current = fit
     fit()
@@ -122,16 +139,25 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
     g.clearLayers()
     const turn = ([lng, lat]) => [lat, lng]
     if (outline) L.polygon(polygonsOf(outline).map((rings) => rings.map((ring) => ring.map(turn))), line).addTo(g)
+    for (const { kind, geometry, name, color } of shapes) {
+      const style = { ...SHAPES[kind], ...(color ? { color, fillColor: color } : {}), ...(light && ['area', 'grid'].includes(kind) ? { color: '#ffffff' } : {}) }
+      const shape = ['line', 'grid'].includes(kind) ? L.polyline(linesOf(geometry).map((l) => l.map(turn)), { ...style, interactive: !!name }) : L.polygon(polygonsOf(geometry).map((rings) => rings.map((ring) => ring.map(turn))), { ...style, interactive: !!name })
+      if (name) shape.bindTooltip(esc(name), { sticky: true })
+      shape.addTo(g)
+    }
+    for (const gap of gaps) L.circle(gap, { radius: gap.metres, color: '#c2410c', weight: 2, dashArray: '4 6', fill: false }).bindTooltip(esc(gap.name), { sticky: true }).addTo(g)
     if (corners) {
-      if (corners.length > 1) L.polygon(corners, { ...line, dashArray: '6 5' }).addTo(g)
+      if (corners.length > 1) (open ? L.polyline : L.polygon)(corners, { ...line, dashArray: '6 5' }).addTo(g)
       corners.forEach((corner) => L.circleMarker(corner, { radius: 5, color: '#ffffff', weight: 2, fillColor: '#0f3445', fillOpacity: 1, interactive: false }).addTo(g))
     }
+    const drawn = points.length > 500 ? { renderer: L.canvas({ padding: 0.3 }) } : {} // thousands of SVG circles make the map slow
     for (const p of points) {
       if (!isPoint(p)) continue
+      if (p.from) L.polyline([p.from, p], { color: light ? '#ffffff' : '#0f3445', weight: 1.5, dashArray: '3 4', interactive: false }).addTo(g)
       const name = p.href ? `<a href="${esc(p.href)}">${esc(p.name)}</a>` : esc(p.name)
       const html = `<strong>${name}</strong>${(p.lines || []).map((l) => `<br/>${esc(l)}`).join('')}`
-      L.circleMarker([p.lat, p.lng], { radius: 8, color: '#ffffff', weight: 2, fillColor: p.color || '#4a862c', fillOpacity: 0.95 })
-        .bindTooltip(esc(p.name))
+      L.circleMarker([p.lat, p.lng], { ...drawn, radius: points.length > 500 ? 4 : p.hollow ? 6 : 8, color: p.hollow ? p.color : '#ffffff', weight: points.length > 500 ? 1 : 2, fillColor: p.hollow ? '#ffffff' : p.color || '#4a862c', fillOpacity: 0.95 })
+        .bindTooltip(esc(p.name), labels ? { permanent: true, direction: 'right', offset: [6, 0], className: TEXT } : {})
         .bindPopup(popupOf(html, p.photo))
         .addTo(g)
     }
@@ -140,7 +166,7 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
       const pin = L.marker([picked.lat, picked.lng], { icon: PIN, draggable: !!pick.current, keyboard: false }).addTo(g)
       pin.on('dragend', () => pick.current?.(pin.getLatLng()))
     }
-  }, [points, picked, outline, corners, light])
+  }, [points, picked, outline, corners, open, shapes, gaps, labels, light])
 
   // Typed coordinates or a GPS position can lie outside the view.
   const [lat, lng] = isPoint(picked) ? [picked.lat, picked.lng] : [null, null]
@@ -150,7 +176,8 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
 
   // Move the view only when there are other places, not on every new array with the same ones.
   const edge = outline ? polygonsOf(outline).flatMap(([ring]) => ring.map(([lng, lat]) => ({ lat, lng }))) : []
-  const places = JSON.stringify([...edge, ...points].filter(isPoint).map((p) => [p.lat, p.lng]))
+  const frame = shapes.flatMap(({ kind, geometry }) => (['overlap', 'uncovered', 'grid'].includes(kind) ? [] : cornersOf(geometry)))
+  const places = JSON.stringify([...edge, ...frame, ...points].filter(isPoint).map((p) => [p.lat, p.lng]))
   useEffect(() => {
     area.current = JSON.parse(places)
     if (area.current.length) fitMap.current()
