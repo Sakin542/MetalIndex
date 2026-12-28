@@ -242,7 +242,7 @@ final class PermissionCatalogue
             UserRole::Admin => self::slugs(),
             UserRole::ProjectManager => [...self::READ, ...self::READ_WORKING,
                 'projects.create', 'projects.update', 'projects.delete', 'projects.manage_members',
-                'projects.view_progress', 'projects.export', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete', 'sampling_plans.create', 'sampling_plans.manage', 'gis.layers.upload', 'gis.layers.manage', 'alerts.view', 'tasks.assign',
+                'projects.view_progress', 'projects.export', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete', 'sampling_plans.create', 'sampling_plans.manage', 'gis.analyze', 'gis.export', 'gis.layers.upload', 'gis.layers.manage', 'alerts.view', 'tasks.assign',
                 'submissions.review', 'measurements.approve', 'analyses.approve', 'reports.create', 'reports.approve',
                 'ai.assistant.use', 'ai.agents.approve'],
             UserRole::Researcher => [...self::READ, ...self::READ_WORKING, 'role_requests.create',

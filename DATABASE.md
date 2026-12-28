@@ -600,6 +600,14 @@ shapes need MySQL 8 ([MAPS.md](MAPS.md)).
 | `map_features` | The shapes: original geometry with SRID 4326 and spatial index, name, class and code |
 | `map_views` | Saved views |
 
+STEP 13 adds 2 migrations (`2026_12_30_000001` and `000002`): 2 tables, and `gis.analyze` and `gis.export` for Project
+Managers. No existing record is changed ([SPATIAL.md](SPATIAL.md)).
+
+| Table | Content |
+|---|---|
+| `spatial_analyses` | Method, data filters, settings, seed, state and progress. `mode` is live or snapshot; `source_id` names the analysis of a snapshot |
+| `spatial_analysis_versions` | Every result with its data, settings, software versions and reason. Never changed |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash

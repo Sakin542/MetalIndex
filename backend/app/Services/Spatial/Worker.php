@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Services\Spatial;
+
+use App\Exceptions\ApiException;
+use Closure;
+use RuntimeException;
+use Symfony\Component\Process\Exception\ProcessTimedOutException;
+use Symfony\Component\Process\Process;
+
+/**
+ * Runs one calculation in Python (spatial/worker.py) as a child process. It gets only the
+ * numbers it needs: no database, no address, and none of the environment of the application.
+ */
+class Worker
+{
+    /**
+     * @param  array<string, mixed>  $job
+     * @param  Closure(int): void|null  $progress  Percent; may throw to stop the calculation
+     * @return array{result: array<string, mixed>, software: array<string, string>}
+     */
+    public function run(array $job, ?Closure $progress = null): array
+    {
+        $seconds = (int) config('spatial.limits.seconds');
+        $input = json_encode([...$job, 'max_cells' => config('spatial.limits.cells'), 'max_memory_mb' => config('spatial.limits.memory_mb')], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
+        $process = new Process([config('spatial.python'), '-I', '-X', 'utf8', '-c', 'import sys, runpy; sys.path.insert(0, sys.argv[1]); runpy.run_path(sys.argv[1] + "/worker.py", run_name="__main__")', base_path('spatial')], base_path('spatial'), $this->environment(), $input, $seconds);
+
+        try {
+            $process->start();
+            while ($process->isRunning()) {
+                $process->checkTimeout();
+                if (preg_match_all('/^P (\d+)/m', $process->getIncrementalErrorOutput(), $steps) > 0 || $progress !== null) {
+                    $progress === null || $progress((int) (end($steps[1]) ?: 0));
+                }
+                usleep(20_000);
+            }
+        } catch (ProcessTimedOutException) {
+            throw ApiException::unprocessable("The calculation took longer than {$seconds} seconds and was stopped. Use fewer sites, larger cells or fewer permutations.");
+        } finally {
+            $process->isRunning() && $process->stop(0);
+        }
+
+        $answer = json_decode($process->getOutput(), true);
+        if (! $process->isSuccessful() || ! is_array($answer)) {
+            throw new RuntimeException('The spatial worker stopped with code '.$process->getExitCode().': '.mb_substr(trim($process->getErrorOutput()), -1500));
+        }
+        isset($answer['refused']) && throw ApiException::unprocessable($answer['refused']);
+
+        return $answer;
+    }
+
+    /** Everything of the application is switched off, passwords included; only what a program needs to start stays. @return array<string, string|false> */
+    private function environment(): array
+    {
+        $keep = array_flip(['PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL', 'HOME', 'USERPROFILE']);
+        $off = array_filter(array_fill_keys(array_keys([...getenv(), ...$_ENV, ...$_SERVER]), false), fn ($v, $name) => ! isset($keep[strtoupper((string) $name)]), ARRAY_FILTER_USE_BOTH);
+
+        return [...$off, 'OMP_NUM_THREADS' => '2', 'OPENBLAS_NUM_THREADS' => '2'];
+    }
+}

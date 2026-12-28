@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\ProjectStatus;
 use App\Models;
 use App\Models\User;
 use App\Policies\LaboratoryPolicy;
@@ -9,6 +10,7 @@ use App\Policies\RecordPolicy;
 use App\Services\Map\Places\NominatimSearch;
 use App\Services\Map\Places\NoPlaceSearch;
 use App\Services\Map\Places\PlaceSearch;
+use App\Services\Spatial\LiveUpdates;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request and per queued job, never shared between them.
         $this->app->scoped(TenantContext::class);
+        $this->app->scoped(LiveUpdates::class);
 
         // Another place search: write a class for it and choose it here.
         $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
@@ -46,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureGates();
         $this->configureMorphMap();
         $this->configureQueue();
+        $this->configureLiveUpdates();
 
         // {organization} in a route checks access first; everything below it is looked up inside it.
         Route::bind('organization', fn (string $id) => OrganizationAccess::bind(request(), $id));
@@ -149,6 +153,7 @@ class AppServiceProvider extends ServiceProvider
             'team' => Models\Team::class,
             'map_layer' => Models\MapLayer::class,
             'map_view' => Models\MapView::class,
+            'spatial_analysis' => Models\SpatialAnalysis::class,
             'user_invitation' => Models\UserInvitation::class,
             'role_request' => Models\RoleRequest::class,
             'support_access' => Models\SupportAccess::class,
@@ -179,6 +184,31 @@ class AppServiceProvider extends ServiceProvider
         });
         Queue::after($finish);
         Queue::exceptionOccurred($finish);
+    }
+
+    /** Every saved change that a spatial analysis can be made from. What it concerns is found out after the commit. */
+    private function configureLiveUpdates(): void
+    {
+        $live = fn (): LiveUpdates => $this->app->make(LiveUpdates::class);
+        $approved = fn (Models\Measurement $m): bool => in_array('approved', [$m->getRawOriginal('validation_status'), $m->validation_status->value], true);
+
+        // In "updated" the record is saved, and still knows what it was before.
+        Models\Measurement::updated(fn (Models\Measurement $m) => $m->isDirty(['validation_status', 'measured_value', 'value_qualifier', 'unit', 'detection_limit', 'analytical_method_id', 'heavy_metal_id', 'sample_id']) ? $live()->measurement($m, $approved($m)) : null);
+        Models\Measurement::created(fn (Models\Measurement $m) => $live()->measurement($m, $approved($m)));
+        Models\Measurement::deleted(fn (Models\Measurement $m) => $live()->measurement($m, $approved($m)));
+        Models\QAQCRecord::saved(fn (Models\QAQCRecord $r) => $r->measurement_id === null || $r->measurement === null ? null : $live()->measurement($r->measurement, $approved($r->measurement)));
+        Models\QAQCRecord::deleted(fn (Models\QAQCRecord $r) => $r->measurement_id === null || $r->measurement === null ? null : $live()->measurement($r->measurement, $approved($r->measurement)));
+        Models\IndexResult::saved(fn (Models\IndexResult $r) => $r->sample_id === null ? null : $live()->index($r->sample_id, $r->pollution_index_id));
+        Models\Sample::updated(fn (Models\Sample $s) => $s->isDirty(['project_id', 'sampling_site_id', 'sample_type', 'collection_date', 'sample_depth', 'depth_unit']) ? $live()->sample($s) : null);
+        Models\Sample::deleted(fn (Models\Sample $s) => $live()->sample($s));
+        Models\Sample::restored(fn (Models\Sample $s) => $live()->sample($s));
+        Models\SamplingSite::updated(fn (Models\SamplingSite $s) => $s->isDirty(['latitude', 'longitude']) ? $live()->site($s, 'A site was moved') : null);
+        Models\SamplingSite::deleted(fn (Models\SamplingSite $s) => $live()->site($s, 'A site was removed'));
+        Models\SamplingSite::restored(fn (Models\SamplingSite $s) => $live()->site($s, 'A site was restored'));
+        Models\MapLayer::updated(fn (Models\MapLayer $l) => $l->wasChanged(['current_version_id', 'status']) ? $live()->dependency($l) : null);
+        Models\StandardLimit::updated(fn (Models\StandardLimit $l) => $live()->dependency($l));
+        Models\ProjectStudyArea::saved(fn (Models\ProjectStudyArea $a) => $a->wasRecentlyCreated || $a->wasChanged('boundary') ? $live()->dependency($a) : null);
+        Models\Project::updated(fn (Models\Project $p) => $p->wasChanged('status') && $p->status === ProjectStatus::Active ? $live()->reopened($p) : null);
     }
 
     /**

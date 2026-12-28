@@ -10,6 +10,17 @@ final class IndexCalculator
 {
     public const VERSION = '1.0';
 
+    /** code => [names of the classes, upper ends of all but the last], for maps. The same limits as calculate(). */
+    public const CLASSES = [
+        'HPI' => [['Below critical', 'Above critical'], [100]],
+        'HEI' => [['Low', 'Medium', 'High'], [10, 20]],
+        'PLI' => [['Unpolluted', 'Polluted'], [1]],
+        'CF' => [['Low', 'Moderate', 'Considerable', 'Very high'], [1, 3, 6]],
+        'IGEO' => [['Class 0: unpolluted', 'Class 1: unpolluted to moderate', 'Class 2: moderate', 'Class 3: moderate to heavy', 'Class 4: heavy', 'Class 5: heavy to extreme', 'Class 6: extreme'], [0, 1, 2, 3, 4, 5]],
+        'EF' => [['Minimal', 'Moderate', 'Significant', 'Very high', 'Extremely high'], [2, 5, 20, 40]],
+        'NEMEROW' => [['Clean', 'Warning', 'Slight', 'Moderate', 'Heavy'], [0.7, 1, 2, 3]],
+    ];
+
     /**
      * @param  array<string, float>  $values  metal => concentration
      * @param  array<string, float>  $limits  metal => limit or background

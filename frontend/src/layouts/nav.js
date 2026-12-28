@@ -1,5 +1,5 @@
 import {
-  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, Lock,
+  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, Lock,
   MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, TestTube, TrendingUp, UserRound, Users, Waypoints,
 } from 'lucide-react'
 
@@ -30,6 +30,7 @@ export const NAV = [
     ['Organization map', MapPinned, 'organization-map', ['gis.view']],
     ['Map layers', Layers, 'map-layers', ['gis.view']],
     ['Maps and GIS', Waypoints, 'gis', ['gis.view']],
+    ['Spatial analysis', ChartScatter, 'spatial', ['gis.view']],
     ['Analyses', LineChart, 'analyses', ['analyses.view']],
     ['Compare data', GitCompare, 'compare', ['analyses.compare']],
     ['Predictions', TrendingUp, 'predictions', ['ai.predictions.run']],
