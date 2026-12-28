@@ -1,6 +1,6 @@
 import {
-  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, LineChart, Lock,
-  MailPlus, Map, MapPin, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, TestTube, TrendingUp, UserRound, Users,
+  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, Lock,
+  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, TestTube, TrendingUp, UserRound, Users, Waypoints,
 } from 'lucide-react'
 
 /** Section -> [label, icon, path, permissions (any of them)]. App.jsx guards the research pages with the same permissions. */
@@ -26,7 +26,10 @@ export const NAV = [
   ]],
   ['Analysis', [
     ['Pollution indices', Calculator, 'indices', ['indices.view']],
-    ['Maps and GIS', Map, 'gis', ['gis.view']],
+    ['Project map', Map, 'project-map', ['gis.view']],
+    ['Organization map', MapPinned, 'organization-map', ['gis.view']],
+    ['Map layers', Layers, 'map-layers', ['gis.view']],
+    ['Maps and GIS', Waypoints, 'gis', ['gis.view']],
     ['Analyses', LineChart, 'analyses', ['analyses.view']],
     ['Compare data', GitCompare, 'compare', ['analyses.compare']],
     ['Predictions', TrendingUp, 'predictions', ['ai.predictions.run']],

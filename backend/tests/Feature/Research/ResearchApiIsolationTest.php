@@ -242,6 +242,13 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ...array_map(fn (string $path) => "GET sampling-plans/{}/{$path}", ['strata', 'exclusions', 'map', 'generate', 'points', 'visits', 'versions', 'history', 'export']),
             ...array_map(fn (string $path) => "POST sampling-plans/{}/{$path}", ['check', 'generate', 'points', 'points/decide', 'points/suggest', 'points/{}/replace', 'versions', 'approve', 'archive', 'restore', 'create-sites', 'visits']),
             'PUT sampling-plans/{}/strata', 'PUT sampling-plans/{}/exclusions', 'DELETE sampling-plans/{}/generate', 'PUT sampling-plans/{}/points/{}', 'PUT sampling-plans/{}/visits/{}', 'PUT sampling-plans/{}/visits/{}/status',
+            // Map\MapSitesTest, SurroundingsTest, MapSearchTest; map/areas has only shapes that everybody may see
+            'GET map/sites', 'GET map/extent', 'GET map/overlays', 'GET projects/{}/map/sites', 'GET projects/{}/map/extent', 'GET projects/{}/map/overlays', 'GET sites/{}/surroundings', 'GET map/search', 'GET map/areas', 'GET map/areas/{}',
+            // Map\MapLayerTest
+            'GET map/layers', 'GET projects/{}/map/layers', 'POST projects/{}/map/layers', 'GET map/layers/{}', 'GET map/layers/{}/features', 'GET map/layers/{}/tiles/{}/{}/{}', 'PUT map/layers/{}', 'DELETE map/layers/{}',
+            ...array_map(fn (string $action) => "POST map/layers/{}/{$action}", ['file', 'publish', 'archive', 'restore']),
+            // Map\MapViewTest
+            'GET map/views', 'POST map/views', 'PUT map/views/{}', 'DELETE map/views/{}', 'POST map/exports',
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

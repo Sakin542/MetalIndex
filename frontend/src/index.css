@@ -285,6 +285,8 @@ body {
 .dash-table { width: 100%; table-layout: fixed; }
 .dash-table tbody tr { height: 4.25rem; }
 .dash-table-tall tbody tr { height: 5.75rem; }
+.dash-table-small tbody tr { height: 3.25rem; }
+.dash-table-small tbody tr > * { padding-block: 0.375rem; }
 .dash-table tbody tr:has(> [colspan]) { height: auto; }
 .dash-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
 .dash-table thead th { background: #f3f8ec; }
@@ -303,6 +305,15 @@ body {
   .dash-cards tbody tr > :first-child { padding-left: 0.875rem; background: #f3f8ec; font-weight: 600; }
   .dash-cards tbody tr > :first-child::before { content: none; }
   .dash-cards tbody tr > [colspan]:not([colspan="1"]) { padding-left: 0.875rem; }
+
+  .dash-cards.dash-table-small tbody tr > :not(:first-child) { min-height: 3.75rem; }
+
+  /* Map layers: medium square cards, in the middle, all of one size. */
+  .dash-cards.layer-cards tbody { grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 20rem)); justify-content: center; }
+  .dash-cards.layer-cards tbody tr { display: flex; flex-direction: column; aspect-ratio: 1; overflow: clip; }
+  .dash-cards.layer-cards tbody tr > * { flex: 1 1 auto; display: flex; align-items: center; min-height: 2rem; padding-block: 0.25rem; padding-left: 7.5rem; }
+  .dash-cards.layer-cards tbody tr > *::before { top: 0; bottom: 0; width: 6.5rem; display: flex; align-items: center; }
+  .dash-cards.layer-cards tbody tr > :first-child { flex: none; min-height: 2.75rem; padding-left: 0.875rem; }
 
   /* Permission grids scroll sideways; the name of the row stays visible. */
   .dash-sticky tr > :first-child { position: sticky; left: 0; z-index: 1; background: #fff; box-shadow: 1px 0 0 rgba(15, 52, 69, 0.1); }
@@ -355,3 +366,16 @@ body {
   .field-form button:not([aria-label="Map credits"], [aria-label="Close"]) { min-height: 3rem; min-width: 3rem; }
   .field-form input[type="checkbox"] { width: 1.5rem; height: 1.5rem; }
 }
+
+/* The credits of a map open with its ⓘ button (mapCredits.js). */
+.leaflet-container .leaflet-bottom.leaflet-right { display: flex; align-items: flex-end; gap: 0.25rem; max-width: calc(100% - 7.5rem); text-align: right; }
+.leaflet-container .leaflet-control-attribution { order: -1; font-size: 10.5px; line-height: 1.35; }
+.leaflet-container .leaflet-control-attribution[hidden] { display: none; }
+.leaflet-container .map-credits { flex: none; width: 1.5rem; height: 1.5rem; margin: 0 0.375rem 0.375rem 0; border-radius: 9999px; background: rgb(255 255 255 / 0.9); color: #0f3445; font: 600 13px/1 Georgia, serif; box-shadow: 0 0 0 1px rgb(15 52 69 / 0.15); cursor: pointer; }
+.leaflet-container .map-credits:hover { background: #fff; }
+
+/* Marks of the project and organization maps. */
+.gis-mark:hover, .gis-mark:focus-visible { z-index: 9999 !important; }
+.gis-mark:focus-visible, .gis-cluster:focus-visible { outline: 3px solid #f26b3a; outline-offset: 1px; border-radius: 6px; }
+.leaflet-marker-icon.gis-cluster { display: grid; place-items: center; border-radius: 9999px; border: 3px solid #fff; background: #0f3445; color: #fff; font: 600 12.5px var(--font-sans); box-shadow: 0 1px 4px rgb(15 52 69 / 0.45); }
+.gis-cluster:focus-visible { border-radius: 9999px; }

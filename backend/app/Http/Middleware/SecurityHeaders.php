@@ -24,7 +24,9 @@ class SecurityHeaders
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'no-referrer');
         $response->headers->set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
-        $response->headers->set('Cache-Control', 'no-store, private');
+        // A controller may allow the browser of this one person to keep something, e.g. map shapes. Nobody else ever.
+        $keeps = $response->headers->hasCacheControlDirective('max-age') && $response->headers->hasCacheControlDirective('private');
+        $keeps || $response->headers->set('Cache-Control', 'no-store, private');
 
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

@@ -58,7 +58,7 @@ export default function OrganizationSwitcher({ user, organizations, current: sel
   }
 
   return (
-    <div ref={root} className="relative min-w-0">
+    <div ref={root} className="relative shrink-0 md:min-w-0 md:shrink">
       <button
         ref={button}
         type="button"
@@ -66,11 +66,11 @@ export default function OrganizationSwitcher({ user, organizations, current: sel
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={`Switch organization, now ${current.name}`}
-        className="flex max-w-full items-center gap-2 rounded-xl px-2.5 py-2 text-ink ring-1 ring-ink/12 transition hover:bg-mint"
+        className="flex max-w-full items-center gap-2 rounded-xl p-1.5 md:px-2.5 md:py-2 text-ink ring-1 ring-ink/12 transition hover:bg-mint"
       >
         <OrganizationLogo org={current} className="h-7 w-7 text-[11px]" />
-        <span className="min-w-0 max-w-56 truncate text-[13px] font-semibold sm:text-[13.5px]">{current.name}</span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-ink/60 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <span className="hidden min-w-0 max-w-56 truncate text-[13px] md:block font-semibold sm:text-[13.5px]">{current.name}</span>
+        <ChevronDown className={`hidden h-4 w-4 shrink-0 text-ink/60 transition md:block ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
         <div role="menu" aria-label="Your organizations" className="animate-fade-up fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-ink/10 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mt-2 sm:w-80">

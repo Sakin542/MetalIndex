@@ -13,11 +13,10 @@ const choose = async (name) => {
   await userEvent.click(screen.getByRole('radio', { name }))
 }
 const lines = (color) => document.querySelectorAll(`path[stroke="${color}"]`).length
-// NASA sends a small transparent picture for a place that was not photographed on that day, and 404 for a day that is not ready.
+// NASA sends a small empty picture for a day without a photo of the place.
 const answer = (days) => vi.fn(async (url) => {
-  const hit = days.some((d) => url.includes(`/${dayBefore(d)}/`))
-  if (url.includes(`/${dayBefore(0)}/`)) return { ok: false, blob: async () => ({ size: 5000 }) }
-  return { ok: true, blob: async () => ({ size: hit ? 90000 : 334 }) }
+  const hit = days.some((d) => url.includes(`time=${dayBefore(d)}`))
+  return { ok: true, blob: async () => ({ size: hit ? 826 : 75 }) }
 })
 
 beforeEach(() => vi.stubGlobal('fetch', answer([4, 9])))
@@ -35,7 +34,6 @@ describe('SiteMap background', () => {
     await choose('Satellite')
     expect(screen.getByRole('radio', { name: 'Satellite' }).checked).toBe(true)
     expect(tiles().every((url) => url.includes('World_Imagery'))).toBe(true)
-    await press('Map credits')
     expect(screen.getByText(/Imagery: Esri/)).toBeTruthy()
 
     await choose('Street')
@@ -48,7 +46,7 @@ describe('SiteMap background', () => {
     await choose('Latest')
     const day = (d) => new Date(`${dayBefore(d)}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC' })
     expect(await screen.findByText(`Photo of ${day(4)}`)).toBeTruthy()
-    expect(tiles().some((url) => url.includes('gibs.earthdata.nasa.gov') && url.includes(`/${dayBefore(4)}/`))).toBe(true)
+    expect(tiles().some((url) => url.includes('gibs.earthdata.nasa.gov') && url.includes(`time=${dayBefore(4)}`))).toBe(true)
     expect(screen.getByRole('button', { name: 'Newer photo' }).disabled).toBe(true)
 
     await press('Older photo')

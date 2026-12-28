@@ -6,6 +6,9 @@ use App\Models;
 use App\Models\User;
 use App\Policies\LaboratoryPolicy;
 use App\Policies\RecordPolicy;
+use App\Services\Map\Places\NominatimSearch;
+use App\Services\Map\Places\NoPlaceSearch;
+use App\Services\Map\Places\PlaceSearch;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -28,6 +31,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // One per request and per queued job, never shared between them.
         $this->app->scoped(TenantContext::class);
+
+        // Another place search: write a class for it and choose it here.
+        $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
+            'nominatim' => new NominatimSearch(config('map.search')),
+            default => new NoPlaceSearch,
+        });
     }
 
     public function boot(): void
@@ -85,6 +94,13 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('photos', fn (Request $request) => Limit::perMinute(600)
             ->by('photos|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
 
+        // Moving a map asks for many small answers; they must not use up the api limit.
+        RateLimiter::for('map', fn (Request $request) => Limit::perMinute(config('map.limits.requests_per_minute'))
+            ->by('map|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+        RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(20)->by('uploads|'.$request->user()?->getAuthIdentifier()));
+        // Places of an outside service; also for visitors of the public map.
+        RateLimiter::for('places', fn (Request $request) => Limit::perMinute(15)->by('places|'.($request->user()?->getAuthIdentifier() ?: $request->ip())));
+
         // The search asks an outside service.
         RateLimiter::for('papers', fn (Request $request) => Limit::perMinute(20)->by('papers|'.$request->user()?->getAuthIdentifier()));
 
@@ -131,6 +147,8 @@ class AppServiceProvider extends ServiceProvider
             'role' => Models\Role::class,
             'department' => Models\Department::class,
             'team' => Models\Team::class,
+            'map_layer' => Models\MapLayer::class,
+            'map_view' => Models\MapView::class,
             'user_invitation' => Models\UserInvitation::class,
             'role_request' => Models\RoleRequest::class,
             'support_access' => Models\SupportAccess::class,

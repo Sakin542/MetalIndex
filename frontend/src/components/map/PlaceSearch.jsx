@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { MapPin, Search } from 'lucide-react'
+import { api, apiError } from '../../lib/api.js'
 
-// OpenStreetMap's free search. Its rules: no search while typing, at most one request per second.
-const SEARCH = 'https://nominatim.openstreetmap.org/search'
-
+/** Asks the API, which asks OpenStreetMap: no search while typing, and one request per second for everybody together. */
 export default function PlaceSearch({ onPlace }) {
   const [text, setText] = useState('')
   const [state, setState] = useState({ places: null, busy: false, error: '' })
@@ -17,12 +16,10 @@ export default function PlaceSearch({ onPlace }) {
     request.current = controller
     setState({ places: null, busy: true, error: '' })
     try {
-      const query = new URLSearchParams({ q: text.trim(), countrycodes: 'bd', format: 'jsonv2', limit: '5', 'accept-language': 'en' })
-      const response = await fetch(`${SEARCH}?${query}`, { signal: controller.signal })
-      if (!response.ok) throw new Error('search failed')
-      setState({ places: await response.json(), busy: false, error: '' })
-    } catch {
-      if (!controller.signal.aborted) setState({ places: null, busy: false, error: 'The place search is not available right now. Please try again later.' })
+      const { data } = await api.get('/map/places', { params: { q: text.trim() }, signal: controller.signal })
+      setState({ places: data.data, busy: false, error: '' })
+    } catch (err) {
+      if (!controller.signal.aborted) setState({ places: null, busy: false, error: apiError(err).message })
     }
   }
 
@@ -42,6 +39,7 @@ export default function PlaceSearch({ onPlace }) {
           <Search className="h-4 w-4" aria-hidden="true" />
         </button>
       </form>
+      <p className="mt-1.5 text-[11.5px] text-ink/70">Your text is sent to the search of OpenStreetMap.</p>
       <div aria-live="polite" className="text-[12px] text-ink/75">
         {state.busy && <p className="mt-2">Searching…</p>}
         {state.error && <p className="mt-2 text-red-700">{state.error}</p>}
@@ -50,18 +48,18 @@ export default function PlaceSearch({ onPlace }) {
       {state.places?.length > 0 && (
         <ul className="mt-2 divide-y divide-ink/8 rounded-lg border border-ink/10 bg-white">
           {state.places.map((p) => (
-            <li key={p.place_id}>
+            <li key={`${p.detail} ${p.latitude}`}>
               <button
                 type="button"
                 className="flex w-full items-start gap-2 px-3 py-2 text-left text-[12px] text-ink transition hover:bg-mint"
                 onClick={() => {
-                  const [south, north, west, east] = p.boundingbox.map(Number)
+                  const [west, south, east, north] = p.bounds ?? [p.longitude, p.latitude, p.longitude, p.latitude]
                   setState({ places: null, busy: false, error: '' })
                   setText('')
-                  onPlace({ point: { lat: Number(p.lat), lng: Number(p.lon) }, bounds: [[south, west], [north, east]], name: p.display_name.split(',')[0] })
+                  onPlace({ point: { lat: p.latitude, lng: p.longitude }, bounds: [[south, west], [north, east]], name: p.name })
                 }}
               >
-                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-leaf-700" aria-hidden="true" /> {p.display_name}
+                <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-leaf-700" aria-hidden="true" /> {p.detail}
               </button>
             </li>
           ))}

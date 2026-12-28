@@ -590,6 +590,16 @@ changed ([SAMPLING.md](SAMPLING.md#18-upgrading-from-step-10)).
 | `sampling_visits` | Visits to the field and their status |
 | `sampling_visit_members` | The team of a visit |
 
+STEP 12 adds 2 migrations (`2026_12_29_000001` and `000002`): 4 tables and 3 permissions. No existing record is changed. The
+shapes need MySQL 8 ([MAPS.md](MAPS.md)).
+
+| Table | Content |
+|---|---|
+| `map_layers` | Name, category, source, license, credit, style and status. Without an organization: a layer of the platform |
+| `map_layer_versions` | Every import or upload with its file, counts and errors |
+| `map_features` | The shapes: original geometry with SRID 4326 and spatial index, name, class and code |
+| `map_views` | Saved views |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash
@@ -617,7 +627,7 @@ php artisan db:seed
 | Seeder | Inserts | Key |
 |---|---|---|
 | RoleSeeder | The five platform roles | `slug` |
-| PermissionSeeder | 103 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
+| PermissionSeeder | 106 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
 | HeavyMetalSeeder | Pb, Cd, Cr, As, Hg, Ni, Cu, Zn, Fe, Mn (+ Co, Mo already present) with IUPAC atomic data | `symbol` |
 | PollutionIndexSeeder | HPI, HEI, CF, PLI, EF, Igeo, Nemerow, Custom: formula text and original reference, version 1.0 | `code` + `version` |
 | ReferenceStandardSeeder | WHO drinking-water guideline values (7) and Turekian & Wedepohl (1961) average shale background (12) | authority + document; limit scope |

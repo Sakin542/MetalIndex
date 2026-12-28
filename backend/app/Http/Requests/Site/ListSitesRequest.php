@@ -8,8 +8,12 @@ use App\Enums\SiteType;
 use App\Http\Requests\ApiListRequest;
 use App\Models\Project;
 use App\Models\SamplingSite;
+use App\Services\Map\LayerFeatures;
+use App\Support\Map\Box;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** The list of sites, their points on the map and the export. Archived sites are left out unless site_status=archived. */
 class ListSitesRequest extends ApiListRequest
@@ -28,6 +32,10 @@ class ListSitesRequest extends ApiListRequest
             // Registered between these days.
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', ...($this->filled('from') ? ['after_or_equal:from'] : [])],
+            // The map: west,south,east,north; an administrative area; an outline "lng,lat;lng,lat;..." that was drawn.
+            'bbox' => ['nullable', 'string', fn (string $name, mixed $value, \Closure $fail) => Box::parse($value) === null ? $fail('The part of the map is not valid.') : null],
+            'admin_area' => ['nullable', 'string', 'regex:/^(division|district|upazila|union):[A-Za-z0-9]{1,60}$/D'],
+            'drawn' => ['nullable', 'string', 'max:6000', 'regex:/^-?\d{1,3}(\.\d+)?,-?\d{1,2}(\.\d+)?(;-?\d{1,3}(\.\d+)?,-?\d{1,2}(\.\d+)?){2,199}$/D'],
             'sort' => ['nullable', Rule::in(['site_code', 'site_name', 'site_type', 'site_status', 'district', 'created_at', 'updated_at'])],
             'direction' => ['nullable', Rule::in(['asc', 'desc'])],
         ];
@@ -55,6 +63,26 @@ class ListSitesRequest extends ApiListRequest
             ->when($filters['search'] ?? null, fn (Builder $q, $text) => $q->tap($any(['site_name', 'site_code', 'field_code'], $text)))
             ->when($filters['from'] ?? null, fn (Builder $q, $day) => $q->where('created_at', '>=', "{$day} 00:00:00"))
             ->when($filters['to'] ?? null, fn (Builder $q, $day) => $q->where('created_at', '<=', "{$day} 23:59:59"))
+            ->when(Box::parse($filters['bbox'] ?? null), fn (Builder $q, Box $box) => $q->withinBounds($box->south, $box->west, $box->north, $box->east))
+            ->when($filters['admin_area'] ?? null, fn (Builder $q, $area) => $q->whereRaw('ST_Contains((SELECT geom FROM map_features WHERE id = ?), sampling_sites.location)', [app(LayerFeatures::class)->area($area) ?? 0]))
+            ->when($filters['drawn'] ?? null, fn (Builder $q, $outline) => $q->whereRaw("ST_Contains(ST_GeomFromText(?, 4326, 'axis-order=long-lat'), sampling_sites.location)", [self::polygon($outline)]))
             ->orderBy($filters['sort'] ?? 'id', $filters['direction'] ?? (isset($filters['sort']) ? 'asc' : 'desc'))->orderByDesc('id');
+    }
+
+    /** Closed here; what was drawn is only a list of corners. */
+    private static function polygon(string $outline): string
+    {
+        $corners = array_map(fn (string $pair) => array_map(floatval(...), explode(',', $pair)), explode(';', $outline));
+        $corners[0] === end($corners) || $corners[] = $corners[0];
+        foreach ($corners as [$x, $y]) {
+            abs($x) <= 180 && abs($y) <= 90 || throw ValidationException::withMessages(['drawn' => ['The drawn area is outside the Earth.']]);
+        }
+        count($corners) >= 4 || throw ValidationException::withMessages(['drawn' => ['A drawn area needs at least three corners.']]);
+
+        $polygon = 'POLYGON(('.implode(',', array_map(fn (array $c) => sprintf('%.7F %.7F', ...$c), $corners)).'))';
+        DB::selectOne("SELECT ST_IsValid(ST_GeomFromText(?, 4326, 'axis-order=long-lat')) AS ok", [$polygon])->ok
+            || throw ValidationException::withMessages(['drawn' => ['The drawn area crosses itself. Draw it again.']]);
+
+        return $polygon;
     }
 }

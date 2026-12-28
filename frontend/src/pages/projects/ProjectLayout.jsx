@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useOutletContext, useParams } from 'react-router-dom'
-import { FolderKanban, FolderX, ListChecks, Lock } from 'lucide-react'
+import { FolderKanban, FolderX, ListChecks, Lock, Map } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
+import { can } from '../../lib/access.js'
 import { BTN, BTN_GHOST, PageHeader, PANEL } from '../../components/dashboard/ui.jsx'
 import { Loadable, Notice } from '../../components/access/ui.jsx'
 import { Status } from '../../components/research/RecordPage.jsx'
@@ -61,6 +62,7 @@ function Frame({ context }) {
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={FolderKanban} title={project.name} desc={<span className="flex flex-wrap items-center gap-2">{project.project_code} <Status value={project.status} /></span>}>
         {project.status === 'draft' && project.can.update && <Link to="setup" className={BTN_GHOST}><ListChecks className="h-4 w-4" aria-hidden="true" /> Finish setup</Link>}
+        {can(context.user, 'gis.view') && <Link to={`/dashboard/project-map?project=${project.id}`} className={BTN_GHOST}><Map className="h-4 w-4" aria-hidden="true" /> Map</Link>}
         <StatusButtons project={project} onDone={(body) => { setProject(body.data); setMessage(body.message) }} />
       </PageHeader>
       <Notice ok>{message}</Notice>

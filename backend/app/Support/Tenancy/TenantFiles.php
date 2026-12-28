@@ -44,6 +44,14 @@ final class TenantFiles
         return self::owns($path) ? Storage::disk(self::DISK)->get($path) : null;
     }
 
+    /** Of a file that is read piece by piece because it is large. */
+    public static function path(string $path): string
+    {
+        self::owns($path) && Storage::disk(self::DISK)->exists($path) || throw new ApiException('The file does not exist any more. Upload it again.', 404);
+
+        return Storage::disk(self::DISK)->path($path);
+    }
+
     public static function delete(?string $path): void
     {
         if (self::owns($path)) {

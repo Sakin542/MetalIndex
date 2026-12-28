@@ -22,7 +22,7 @@ export function areaKm2(points) {
 }
 
 // Even-odd rule over every ring, so holes and separate parts (islands) work.
-function contains({ type, coordinates }, { lat, lng }) {
+export function contains({ type, coordinates }, { lat, lng }) {
   const rings = type === 'MultiPolygon' ? coordinates.flat() : coordinates
   let inside = false
   for (const ring of rings) {

@@ -54,6 +54,9 @@ const NewSite = page(siteForms, 'NewSite')
 const ImportSites = page(() => import('./pages/sites/ImportSites.jsx'))
 const planBuilder = () => import('./pages/sampling/PlanBuilder.jsx')
 const NewPlan = page(planBuilder, 'NewPlan')
+const maps = () => import('./pages/gis/MapPages.jsx')
+const mapLayers = () => import('./pages/gis/LayerPages.jsx')
+const UploadLayer = page(mapLayers, 'UploadLayer')
 const PROJECT_SECTIONS = Object.entries({
   objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
 }).map(([path, name]) => [path, page(sections, name)])
@@ -78,6 +81,9 @@ const RESEARCH = {
   predictions: { predictions: page(analyses, 'PredictionsPage') },
   analyses: { analyses: page(analyses, 'AnalysesPage'), 'analyses/:id': page(() => import('./pages/research/AnalysisPage.jsx')) },
   gis: { gis: page(() => import('./pages/research/GisPage.jsx')) },
+  'project-map': { 'project-map': page(maps, 'ProjectMap') },
+  'organization-map': { 'organization-map': page(maps, 'OrganizationMap') },
+  'map-layers': { 'map-layers': page(mapLayers, 'LayersPage'), 'map-layers/:id': page(mapLayers, 'LayerPage') },
   compare: { compare: page(() => import('./pages/research/ComparePage.jsx')) },
   standards: { standards: page(() => import('./pages/research/StandardsPage.jsx')) },
   papers: { papers: page(() => import('./pages/research/PapersPage.jsx')) },
@@ -170,6 +176,9 @@ export default function App() {
         </Route>
         <Route element={<RequirePermission any={['sampling_plans.create']} />}>
           <Route element={<WorkspaceGate />}><Route path="sampling-plans/new" element={<NewPlan />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['gis.layers.upload']} />}>
+          <Route element={<WorkspaceGate />}><Route path="map-layers/new" element={<UploadLayer />} /></Route>
         </Route>
         <Route element={<RequirePermission any={['sampling_sites.create']} />}>
           <Route element={<WorkspaceGate />}>

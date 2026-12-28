@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import L from 'leaflet'
 import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
-import { CREDIT, daysAgo, findPicture, MAX_DAYS, pictureUrls, ZOOM } from '../../lib/recentPictures.js'
+import { CREDIT, daysAgo, findPicture, MAX_DAYS, pictureOf, WMS, ZOOM } from '../../lib/recentPictures.js'
 import { fmtDay } from '../../lib/research.js'
 
 const tileAt = (map, zoom) => map.project(map.getCenter(), zoom).divideBy(256).floor()
@@ -47,8 +47,8 @@ export default function LatestPhoto({ map, className = '' }) {
   const day = days[at]
   useEffect(() => {
     if (!day) return undefined
-    const layers = pictureUrls(day).map((url) => L.tileLayer(url, { maxZoom: 19, maxNativeZoom: ZOOM, zIndex: 2, attribution: CREDIT }).addTo(map))
-    return () => layers.forEach((layer) => layer.remove())
+    const photo = L.tileLayer.wms(WMS, { ...pictureOf(day), maxZoom: 19, maxNativeZoom: ZOOM, zIndex: 2, attribution: CREDIT }).addTo(map)
+    return () => { photo.remove() }
   }, [map, day])
 
   const older = async () => {
