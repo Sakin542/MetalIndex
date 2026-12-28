@@ -11,6 +11,7 @@ export const STATUS = {
   operational: ['Operational', 'green'], maintenance: ['Maintenance', 'orange'], calibration: ['Calibration', 'yellow'], out_of_service: ['Out of service', 'red'], retired: ['Retired', 'gray'],
   pending: ['Pending', 'yellow'], approved: ['Approved', 'green'], flagged: ['Flagged', 'orange'], pass: ['Pass', 'green'], warning: ['Warning', 'orange'], fail: ['Fail', 'red'],
   draft: ['Draft', 'gray'], processing: ['Processing', 'yellow'], validated: ['Validated', 'blue'], published: ['Published', 'green'], in_review: ['In review', 'purple'],
+  superseded: ['Superseded', 'gray'], suggested: ['Suggested', 'blue'], accepted: ['Accepted', 'green'], replaced: ['Replaced', 'gray'], missed: ['Missed', 'orange'],
   open: ['Open', 'yellow'], done: ['Done', 'green'],
   not_started: ['Not started', 'gray'], in_progress: ['In progress', 'blue'], achieved: ['Achieved', 'green'], dropped: ['Dropped', 'gray'], planned: ['Planned', 'gray'], cancelled: ['Cancelled', 'gray'], overdue: ['Overdue', 'red'],
 }

@@ -57,7 +57,7 @@ export default function GisPage() {
       </PageHeader>
       <Notice>{failure}</Notice>
       <section className={`${PANEL} overflow-hidden`} aria-label="Map">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <select aria-label="Metal" value={params.metal} onChange={(e) => setParams({ metal: e.target.value })} className={`${INPUT} sm:w-44`}><Options list={metals.length ? metals : [[params.metal, params.metal]]} /></select>
           <select aria-label="Medium" value={params.medium} onChange={(e) => setParams({ medium: e.target.value, standard_id: '' })} className={`${INPUT} sm:w-44`}><Options list={MEDIA} /></select>
           <ProjectFilter value={params.project_id} onChange={(id) => setParams({ project_id: id })} />

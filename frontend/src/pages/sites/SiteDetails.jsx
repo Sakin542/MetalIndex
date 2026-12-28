@@ -51,7 +51,7 @@ function Facts({ site }) {
       <div className="px-4 pb-4 pt-2 sm:px-5">
         <Details
           rows={[
-            ['Project', <Link key="p" to={`/dashboard/projects/${site.project.id}`} className={LINK}>{site.project.name}</Link>], ['Field code', site.field_code], ['Type', site.site_type === 'other' ? site.type_description : labelOf(SITE_TYPES, site.site_type)], ['Purpose', site.purpose && labelOf(PURPOSES, site.purpose)],
+            ['Project', <Link key="p" to={`/dashboard/projects/${site.project.id}`} className={LINK}>{site.project.name}</Link>], ['Field code', site.field_code], site.plan && ['Sampling plan', <Link key="s" to={`/dashboard/sampling-plans/${site.plan.id}`} className={LINK}>{site.plan.name}, version {site.plan.version_number}, {site.plan.label}</Link>], ['Type', site.site_type === 'other' ? site.type_description : labelOf(SITE_TYPES, site.site_type)], ['Purpose', site.purpose && labelOf(PURPOSES, site.purpose)],
             ['Sampled', labelOf(ENVIRONMENTS, site.sampling_environment)], ['Land use', site.land_use],
             ...detailsOf(site.site_type).map(({ key, label, unit, options }) => {
               const value = site.details[key]

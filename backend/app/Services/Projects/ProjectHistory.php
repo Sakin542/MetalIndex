@@ -5,23 +5,27 @@ namespace App\Services\Projects;
 use App\Models\HeavyMetal;
 use App\Models\Project;
 use App\Models\ProjectStudyArea;
+use App\Models\SamplingPlan;
 use App\Models\SamplingSite;
 use App\Models\User;
 use App\Services\Access\ActivityLogger;
 use BackedEnum;
 use Illuminate\Database\Eloquent\Model;
 
-/** The change history of a project or a sampling site: who, what, when, old value and new value. */
+/** The change history of a project, a sampling site or a sampling plan: who, what, when, old value and new value. */
 class ProjectHistory
 {
-    private const HIDDEN = ['id', 'organization_id', 'project_id', 'version', 'created_at', 'updated_at', 'position', 'project_manager_id', 'import_key', 'status_before_archive', 'sampling_site_id', 'created_by'];
+    private const HIDDEN = ['id', 'organization_id', 'project_id', 'version', 'created_at', 'updated_at', 'position', 'project_manager_id', 'import_key', 'status_before_archive', 'sampling_site_id', 'created_by', 'root_plan_id', 'version_number'];
 
     public function __construct(private readonly ActivityLogger $activity) {}
 
     /** @param  array<string, mixed>|null  $old  @param  array<string, mixed>|null  $new */
-    public function add(Project|SamplingSite $subject, string $action, string $description, ?array $old = null, ?array $new = null, ?string $reason = null): void
+    public function add(Project|SamplingSite|SamplingPlan $subject, string $action, string $description, ?array $old = null, ?array $new = null, ?string $reason = null, ?User $actor = null): void
     {
-        $this->activity->log($subject instanceof Project ? 'projects' : 'sites', $action, $description, $subject, $old ?: null, $new ?: null, $reason);
+        $module = match ($subject::class) {
+            Project::class => 'projects', SamplingSite::class => 'sites', SamplingPlan::class => 'sampling',
+        };
+        $this->activity->log($module, $action, $description, $subject, $old ?: null, $new ?: null, $reason, $actor);
     }
 
     /** Saves the record and notes what changed. Without a change nothing is written. */
@@ -66,6 +70,9 @@ class ProjectHistory
                 $key === 'owner_id' => User::query()->whereKey($value)->value('name'),
                 $key === 'target_metals' => HeavyMetal::query()->whereIn('id', $value)->orderBy('symbol')->pluck('symbol')->implode(', '),
                 $key === 'boundary' && $record instanceof ProjectStudyArea => $this->points($value).' points',
+                in_array($key, ['area', 'line'], true) && $record instanceof SamplingPlan => $this->countPoints($value['coordinates']).' points',
+                $key === 'seasons' => implode(', ', array_map(fn (array $s) => "{$s['name']} {$s['from']} to {$s['to']}", $value)),
+                $key === 'settings' => implode(', ', array_map(fn ($v, $k) => str_replace('_', ' ', $k).': '.(is_array($v) ? implode(' ', $v) : $v), $value, array_keys($value))),
                 $value instanceof BackedEnum => $value->value,
                 $key === 'coordinates_captured_at' => $value->format('Y-m-d H:i'),
                 $value instanceof \DateTimeInterface => $value->format('Y-m-d'),
@@ -83,5 +90,11 @@ class ProjectHistory
         $rings = $boundary['type'] === 'Polygon' ? $boundary['coordinates'] : array_merge(...$boundary['coordinates']);
 
         return array_sum(array_map(count(...), $rings));
+    }
+
+    /** In coordinates of any depth. */
+    private function countPoints(array $coordinates): int
+    {
+        return is_array($coordinates[0]) ? array_sum(array_map($this->countPoints(...), $coordinates)) : 1;
     }
 }

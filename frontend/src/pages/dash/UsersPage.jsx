@@ -65,7 +65,7 @@ export default function UsersPage() {
       <Notice>{failure}</Notice>
 
       <section className={PANEL} aria-label="User list">
-        <div className="flex flex-wrap gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Name, email or institution" />
           <select aria-label="Role" value={params.role} onChange={(e) => setParams({ role: e.target.value })} className={`${INPUT} sm:w-48`}>
             <option value="">All roles</option>

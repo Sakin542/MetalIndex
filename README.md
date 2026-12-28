@@ -109,12 +109,13 @@ flowchart TB
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
-| 06 | User and role management: 5 roles, 101 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 06 | User and role management: 5 roles, 103 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
 | 10 | Sampling sites: site IDs, coordinates from typing, map or GPS, depths, photos, notes, CSV and GeoJSON, live pages ([docs](SITES.md)) | **Done** |
-| 11+ | Sampling plans, management of standards and indices, AI/ML | Planned |
+| 11 | Sampling planning: grid, random, stratified and line sampling with saved seed, versions and approval, point review, schedule, CSV, GeoJSON, GPX and field sheets ([docs](SAMPLING.md)) | **Done** |
+| 12+ | GIS layers, interpolation, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -134,8 +135,9 @@ What works today:
 - The way from sample to report: register, hand over, measure, sign off, approve, calculate, map, report. Only approved results are used.
 - Projects from draft to archive: objectives with progress, a study area drawn on the map, people with one role each, a timeline, and a history of every change.
 - Sampling sites with an ID that is never used twice, checked coordinates, a live map on the dashboard of every role with borders, rivers and the newest satellite photo, planned depths, private photos, notes and a change history.
+- Sampling plans that can be repeated exactly: rule-based points on a map, exclusion zones, density and gaps, approval, versions, a visit schedule, and a method summary for a paper.
 - Dashboard pages refresh themselves: a change by somebody else appears within about 20 seconds.
-- 703 automated backend tests and 255 frontend tests.
+- 755 automated backend tests and 285 frontend tests.
 
 ---
 
@@ -643,6 +645,18 @@ Support:
 * Sampling targets
 * Site assignment
 * Field status tracking
+
+Points come from four methods, or are placed by hand:
+
+| Method | Rule |
+|---|---|
+| Grid | Square: `d²` per point. Triangular: `d² · √3 / 2` per point |
+| Random | Every square metre has the same chance; optional minimum distance |
+| Stratified | `n · wᵢ / Σw` points per stratum, largest remainder method |
+| Line | Every `d` metres along a river or road |
+
+The seed, settings and algorithm version are saved, so the same points can be made again. Formulas, limits and the
+schedule: **[SAMPLING.md](SAMPLING.md)**.
 
 ---
 
@@ -1612,6 +1626,7 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/organizations`, `/organizations/{id}/members`, `/departments`, `/teams`, `/settings`, `/invitations` | Members of the organization, by organization role ([ORGANIZATIONS.md](ORGANIZATIONS.md)) |
 | `*` | `/projects`, `/projects/{id}/objectives`, `/study-area`, `/members`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` | People of the project, by project role ([PROJECTS.md](PROJECTS.md)) |
 | `*` | `/sites`, `/projects/{id}/sites`, `/sites/{id}/depths`, `/photos`, `/notes`, `/history` | People of the project, by project role ([SITES.md](SITES.md)) |
+| `*` | `/sampling-plans`, `/sampling-plans/{id}/generate`, `/points`, `/approve`, `/versions`, `/create-sites`, `/visits`, `/export`, `/sampling-visits` | People of the project, by project role ([SAMPLING.md](SAMPLING.md)) |
 | `*` | `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
@@ -2061,6 +2076,7 @@ MetalIndex/
 ├── ORGANIZATIONS.md              Organizations, members, departments and teams
 ├── PROJECTS.md                   Projects: status, objectives, study area, people, timeline
 ├── SITES.md                      Sampling sites: coordinates, depths, photos, notes, import
+├── SAMPLING.md                   Sampling plans: methods, formulas, limits, schedule, export
 ├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
 └── DATABASE.md                   Database schema
@@ -2424,6 +2440,8 @@ PONG
 cd metalindex/backend
 php artisan queue:work
 ```
+
+Sampling plans with more than about 1,000 points are generated here.
 
 ---
 

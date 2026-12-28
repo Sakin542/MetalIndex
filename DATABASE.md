@@ -578,6 +578,18 @@ STEP 10 adds 2 migrations (`2026_12_27_000001` and `000002`): the new columns of
 `site_depths` and `site_notes`, photo columns of `attachments`, and the site permissions of Project Managers.
 What happens to existing sites is in [SITES.md](SITES.md#15-upgrading-from-step-09).
 
+STEP 11 adds 2 migrations (`2026_12_28_000001` and `000002`): 6 tables and 2 permissions. No existing record is
+changed ([SAMPLING.md](SAMPLING.md#18-upgrading-from-step-10)).
+
+| Table | Content |
+|---|---|
+| `sampling_plans` | Method, settings, area, line, target, status and version. `root_plan_id` connects the versions |
+| `sampling_plan_zones` | Strata and exclusion zones |
+| `sampling_plan_runs` | Every generation: complete input, algorithm version, progress and result |
+| `sampling_plan_points` | Points with their first coordinates, decision, reason and the site made from them |
+| `sampling_visits` | Visits to the field and their status |
+| `sampling_visit_members` | The team of a visit |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash
@@ -605,7 +617,7 @@ php artisan db:seed
 | Seeder | Inserts | Key |
 |---|---|---|
 | RoleSeeder | The five platform roles | `slug` |
-| PermissionSeeder | 101 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
+| PermissionSeeder | 103 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
 | HeavyMetalSeeder | Pb, Cd, Cr, As, Hg, Ni, Cu, Zn, Fe, Mn (+ Co, Mo already present) with IUPAC atomic data | `symbol` |
 | PollutionIndexSeeder | HPI, HEI, CF, PLI, EF, Igeo, Nemerow, Custom: formula text and original reference, version 1.0 | `code` + `version` |
 | ReferenceStandardSeeder | WHO drinking-water guideline values (7) and Turekian & Wedepohl (1961) average shale background (12) | authority + document; limit scope |

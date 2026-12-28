@@ -138,6 +138,7 @@ class SiteService
             $files->each->delete();
             $site->depths->each->delete();
             $site->notes->each->delete();
+            $site->planPoints()->update(['sampling_site_id' => null]);
             $this->history->add($project, 'site_deleted', "Deleted the site {$site->site_code} {$site->site_name}", $site->only(['site_code', 'site_name', 'latitude', 'longitude']));
             $site->forceDelete();
             DB::afterCommit(fn () => array_map(TenantFiles::delete(...), $paths));

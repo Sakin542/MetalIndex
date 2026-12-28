@@ -76,7 +76,7 @@ export default function InvitationsPage() {
       <Notice ok={result.ok}>{result.message}</Notice>
 
       <section className={PANEL} aria-label="Invitations">
-        <div className="flex flex-wrap gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Email address" />
           <select aria-label="Status" value={params.status} onChange={(e) => setParams({ status: e.target.value })} className={`${INPUT} sm:w-40`}>
             <option value="">All statuses</option>

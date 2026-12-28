@@ -80,15 +80,15 @@ export default function ProjectsPage() {
       {mayCreate && <BrowserImport onImported={() => { request.reload(); summary.reload() }} />}
       <section aria-label="Projects" className="space-y-4">
         <div className={`${PANEL} p-4`}>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="filter-row">
             <SearchBox value={search} onChange={setSearch} placeholder="Search projects" />
             {select('status', 'Status', 'All but archived', PROJECT_STATUS)}
             {select('research_type', 'Research type', 'All types', RESEARCH_TYPES)}
             <select aria-label="Sort by" value={sort} onChange={(e) => setParams({ sort: e.target.value })} className={`${INPUT} sm:w-40`}><Options list={SORT} /></select>
             <label className="flex items-center gap-2 px-1 py-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={params.mine === '1'} onChange={(e) => setParams({ mine: e.target.checked ? '1' : '' })} /> My projects</label>
             <button type="button" className={BTN_GHOST} aria-expanded={more} onClick={() => setMore(!more)}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> More filters{extra > 0 && ` (${extra})`}</button>
-            <span role="group" aria-label="View" className="flex overflow-hidden rounded-lg ring-1 ring-ink/12 xl:ml-auto">
-              {VIEWS.map(([key, label, Icon]) => <button key={label} type="button" aria-pressed={view === key} onClick={() => setParams({ view: key, page: params.page })} className={`flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold focus-visible:-outline-offset-2 ${view === key ? 'bg-mint text-leaf-700' : 'bg-white text-ink/75 hover:bg-mint'}`}><Icon className="h-4 w-4" aria-hidden="true" /> {label}</button>)}
+            <span role="group" aria-label="View" className="flex overflow-hidden rounded-lg ring-1 ring-ink/12">
+              {VIEWS.map(([key, label, Icon]) => <button key={label} type="button" aria-pressed={view === key} onClick={() => setParams({ view: key, page: params.page })} className={`flex flex-1 items-center justify-center gap-1.5 px-2 py-2 text-[13px] font-semibold focus-visible:-outline-offset-2 ${view === key ? 'bg-mint text-leaf-700' : 'bg-white text-ink/75 hover:bg-mint'}`}><Icon className="h-4 w-4" aria-hidden="true" /> {label}</button>)}
             </span>
           </div>
           {more && (

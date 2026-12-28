@@ -28,6 +28,10 @@ use App\Http\Controllers\Api\V1\Research\ImportController;
 use App\Http\Controllers\Api\V1\Research\RecordController;
 use App\Http\Controllers\Api\V1\Research\WorkflowController;
 use App\Http\Controllers\Api\V1\Research\WorkspaceController;
+use App\Http\Controllers\Api\V1\Sampling\PlanController;
+use App\Http\Controllers\Api\V1\Sampling\PlanExportController;
+use App\Http\Controllers\Api\V1\Sampling\PlanPointController;
+use App\Http\Controllers\Api\V1\Sampling\VisitController;
 use App\Http\Controllers\Api\V1\Site\SiteController;
 use App\Http\Controllers\Api\V1\Site\SiteNoteController;
 use App\Http\Controllers\Api\V1\Site\SitePhotoController;
@@ -354,6 +358,11 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
             Route::get('{project}/sites/check', [SiteController::class, 'check'])->name('check');
             Route::post('{project}/sites/import', [SiteTransferController::class, 'import'])->name('import');
         });
+        // Who may draft a plan is said by SavePlanRequest.
+        Route::middleware('can:view,project')->controller(PlanController::class)->name('sampling-plans.')->group(function () {
+            Route::get('{project}/sampling-plans', 'index')->name('index');
+            Route::post('{project}/sampling-plans', 'store')->name('store');
+        });
     });
 
     // Sampling sites. {photo} and {note} are looked up among those of the {site}.
@@ -388,6 +397,53 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
                 Route::post('restore', [SiteController::class, 'restore'])->name('restore');
                 Route::delete('notes/{note}', [SiteNoteController::class, 'destroy'])->name('notes.destroy');
             });
+        });
+    });
+
+    // Sampling plans and the schedule. Who may write a draft is said by the policy; the services
+    // refuse a change to a plan that is not a draft any more (visits excepted).
+    Route::get('sampling-visits', [VisitController::class, 'index'])->name('sampling-visits.index');
+    Route::prefix('sampling-plans')->name('sampling-plans.')->whereNumber(['plan', 'point', 'visit'])->scopeBindings()->group(function () {
+        Route::get('/', [PlanController::class, 'index'])->name('index');
+        Route::get('sample-size', [PlanController::class, 'sampleSize'])->name('sample-size');
+
+        Route::prefix('{plan}')->group(function () {
+            Route::middleware('can:view,plan')->group(function () {
+                Route::get('/', [PlanController::class, 'show'])->name('show');
+                Route::get('strata', [PlanController::class, 'zones'])->name('strata.index');
+                Route::get('exclusions', [PlanController::class, 'zones'])->name('exclusions.index');
+                Route::get('map', [PlanController::class, 'map'])->name('map');
+                Route::get('generate', [PlanController::class, 'generation'])->name('generation');
+                Route::get('points', [PlanPointController::class, 'index'])->name('points.index');
+                Route::get('visits', [VisitController::class, 'index'])->name('visits.index');
+                Route::get('versions', [PlanController::class, 'versions'])->name('versions.index');
+                Route::get('history', [PlanController::class, 'history'])->name('history');
+                Route::get('export', PlanExportController::class)->name('export');
+            });
+            Route::middleware('can:update,plan')->group(function () {
+                Route::put('/', [PlanController::class, 'update'])->name('update');
+                Route::put('strata', [PlanController::class, 'saveZones'])->name('strata.update');
+                Route::put('exclusions', [PlanController::class, 'saveZones'])->name('exclusions.update');
+                Route::post('check', [PlanController::class, 'check'])->name('check');
+                Route::post('generate', [PlanController::class, 'generate'])->name('generate');
+                Route::delete('generate', [PlanController::class, 'cancelGeneration'])->name('generate.cancel');
+                Route::post('points', [PlanPointController::class, 'store'])->name('points.store');
+                Route::post('points/decide', [PlanPointController::class, 'decide'])->name('points.decide');
+                Route::post('points/suggest', [PlanPointController::class, 'suggest'])->name('points.suggest');
+                Route::put('points/{point}', [PlanPointController::class, 'update'])->name('points.update');
+                Route::post('points/{point}/replace', [PlanPointController::class, 'replace'])->name('points.replace');
+                Route::post('versions', [PlanController::class, 'storeVersion'])->name('versions.store');
+            });
+            Route::middleware('can:managePlan,plan')->group(function () {
+                Route::post('approve', [PlanController::class, 'approve'])->name('approve');
+                Route::post('archive', [PlanController::class, 'archive'])->name('archive');
+                Route::post('restore', [PlanController::class, 'restore'])->name('restore');
+                Route::post('create-sites', [PlanPointController::class, 'createSites'])->name('create-sites');
+                Route::post('visits', [VisitController::class, 'store'])->name('visits.store');
+                Route::put('visits/{visit}', [VisitController::class, 'update'])->name('visits.update');
+            });
+            // Its team may do this too.
+            Route::put('visits/{visit}/status', [VisitController::class, 'report'])->middleware('can:reportVisit,visit')->name('visits.status');
         });
     });
 

@@ -18,7 +18,7 @@ export default function ComparePage() {
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={GitCompare} title="Compare data" desc="Approved results side by side: sites, projects, sample types or periods." />
       <section className={PANEL} aria-label="Comparison">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <select aria-label="Compare by" value={params.group_by} onChange={(e) => setParams({ group_by: e.target.value })} className={`${INPUT} sm:w-44`}><Options list={GROUPS.slice(1)} /></select>
           <select aria-label="Medium" value={params.medium} onChange={(e) => setParams({ medium: e.target.value })} className={`${INPUT} sm:w-44`}><Options list={MEDIA} /></select>
           <ProjectFilter value={params.project_id} onChange={(id) => setParams({ project_id: id })} />

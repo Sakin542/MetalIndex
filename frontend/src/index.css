@@ -269,6 +269,18 @@ body {
 .leafbg-leaf { animation: leafbg-fall 18s linear infinite; }
 .leafbg-tile { animation: leafbg-flip 7s ease-in-out infinite; }
 
+/* Buttons next to each other are all of one size: two in a row on phones, 11rem wide from there on. */
+.btn-row { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.btn-row > :is(a, button, label, select, .btn-cell), .btn-row > .contents > * { width: 100%; min-height: 2.375rem; text-align: center; }
+@media (min-width: 640px) {
+  .btn-row { display: flex; flex-wrap: wrap; }
+  .btn-row > :is(a, button, label, select, .btn-cell), .btn-row > .contents > * { width: 11rem; }
+}
+/* Filters above a list: columns of one width that fill the row. */
+.filter-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5rem), 1fr)); gap: 0.5rem; }
+.filter-row > :not(.contents), .filter-row > .contents > :is(a, button) { width: 100%; min-height: 2.375rem; }
+.filter-row > label { padding: 0 0.75rem; border: 1px solid rgba(15, 52, 69, 0.15); border-radius: 0.5rem; }
+
 /* Dashboard tables: every column has the same width and every row the same height. Longer text wraps. */
 .dash-table { width: 100%; table-layout: fixed; }
 .dash-table tbody tr { height: 4.25rem; }

@@ -60,7 +60,7 @@ export default function OrgTeams() {
         {org.can_create_teams && <button type="button" className={BTN} onClick={() => setCreating(true)}><Plus className="h-4 w-4" aria-hidden="true" /> New team</button>}
       </PageHeader>
       <section className={PANEL} aria-label="Research teams">
-        <div className="flex flex-wrap items-center gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Team name" />
           <select aria-label="Department" value={params.department} onChange={(e) => setParams({ department: e.target.value })} className={`${INPUT} sm:w-44`}>
             <option value="">All departments</option><Options list={(departments.data ?? []).map((d) => [d.id, d.name])} />

@@ -77,7 +77,7 @@ export default function OrgMembers() {
       </PageHeader>
       <Notice ok>{message}</Notice>
       <section className={PANEL} aria-label="Members">
-        <div className="flex flex-wrap gap-2 border-b border-ink/8 p-4">
+        <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder={details ? 'Name or email' : 'Name'} />
           <select aria-label="Role" value={params.role} onChange={(e) => setParams({ role: e.target.value })} className={`${INPUT} sm:w-44`}>
             <option value="">All roles</option><Options list={ORG_ROLES} />

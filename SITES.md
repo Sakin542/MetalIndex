@@ -3,7 +3,7 @@
 A sampling site is one exact place, described so that anyone can find it again and trust its
 coordinates. It belongs to one project. Samples are taken at sites.
 
-Related: [PROJECTS.md](PROJECTS.md) (projects and their roles), [ACCESS.md](ACCESS.md) (platform
+Related: [PROJECTS.md](PROJECTS.md) (projects and their roles), [SAMPLING.md](SAMPLING.md) (plans that sites can come from), [ACCESS.md](ACCESS.md) (platform
 roles), [TENANCY.md](TENANCY.md) (how data is kept apart), [BACKEND.md](BACKEND.md) (API conventions),
 [DATABASE.md](DATABASE.md) (tables).
 

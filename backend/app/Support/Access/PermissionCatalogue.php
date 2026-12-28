@@ -60,7 +60,9 @@ final class PermissionCatalogue
             'sampling_sites.create' => ['Register sampling sites', 'Register and import sites with coordinates, depths, photos and notes', null],
             'sampling_sites.update' => ['Edit sampling sites', 'Change sites and add photos and notes', null],
             'sampling_sites.delete' => ['Archive and delete sampling sites', 'Archive and restore sites, delete sites without samples, and remove notes', null],
-            'sampling_plans.manage' => ['Plan sampling', 'Plan sampling and schedules', null],
+            'sampling_plans.view' => ['View sampling plans', 'See sampling plans and the schedule', null],
+            'sampling_plans.create' => ['Draft sampling plans', 'Create and edit drafts, generate and review their points', null],
+            'sampling_plans.manage' => ['Manage sampling plans', 'Approve and archive sampling plans, create sites from them and plan visits', null],
             'samples.view' => ['View samples', 'See samples', null],
             'samples.create' => ['Register samples', 'Register collected samples', null],
             'samples.update' => ['Edit samples', 'Change samples', null],
@@ -194,7 +196,7 @@ final class PermissionCatalogue
 
     /** Read access to approved research data, shared by every role. */
     private const READ = [
-        'projects.view', 'sampling_sites.view', 'samples.view', 'measurements.view', 'standards.view',
+        'projects.view', 'sampling_sites.view', 'sampling_plans.view', 'samples.view', 'measurements.view', 'standards.view',
         'indices.view', 'gis.view', 'analyses.view', 'analyses.compare', 'datasets.view', 'datasets.download',
         'reports.view', 'reports.export', 'ai.summaries.view', 'notifications.update_preferences',
     ];
@@ -236,11 +238,11 @@ final class PermissionCatalogue
             UserRole::Admin => self::slugs(),
             UserRole::ProjectManager => [...self::READ, ...self::READ_WORKING,
                 'projects.create', 'projects.update', 'projects.delete', 'projects.manage_members',
-                'projects.view_progress', 'projects.export', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete', 'sampling_plans.manage', 'alerts.view', 'tasks.assign',
+                'projects.view_progress', 'projects.export', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete', 'sampling_plans.create', 'sampling_plans.manage', 'alerts.view', 'tasks.assign',
                 'submissions.review', 'measurements.approve', 'analyses.approve', 'reports.create', 'reports.approve',
                 'ai.assistant.use', 'ai.agents.approve'],
             UserRole::Researcher => [...self::READ, ...self::READ_WORKING, 'role_requests.create',
-                'sampling_sites.create', 'sampling_sites.update', 'gis.analyze', 'gis.export',
+                'sampling_sites.create', 'sampling_sites.update', 'sampling_plans.create', 'gis.analyze', 'gis.export',
                 'samples.create', 'samples.update', 'samples.print_labels', 'samples.transfer', 'field_data.import',
                 'datasets.upload', 'indices.calculate', 'analyses.run', 'submissions.create',
                 'research_notes.create', 'citations.manage', 'reports.create',

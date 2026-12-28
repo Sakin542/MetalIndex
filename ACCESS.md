@@ -236,7 +236,9 @@ current state. "Step N" means the permission exists, but its feature is built in
 | `sampling_sites.create` | Register sampling sites | **Now** | ✓ | ✓ | ✓ |  |  |
 | `sampling_sites.update` | Edit sampling sites | **Now** | ✓ | ✓ | ✓ |  |  |
 | `sampling_sites.delete` | Archive and delete sampling sites | **Now** | ✓ | ✓ |  |  |  |
-| `sampling_plans.manage` | Plan sampling | **Now** | ✓ | ✓ |  |  |  |
+| `sampling_plans.view` | View sampling plans | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `sampling_plans.create` | Draft sampling plans | **Now** | ✓ | ✓ | ✓ |  |  |
+| `sampling_plans.manage` | Manage sampling plans | **Now** | ✓ | ✓ |  |  |  |
 | `samples.view` | View samples | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `samples.create` | Register samples | **Now** | ✓ |  | ✓ |  |  |
 | `samples.update` | Edit samples | **Now** | ✓ |  | ✓ |  |  |
