@@ -12,6 +12,7 @@ use App\Models\ProjectMilestone;
 use App\Models\ProjectObjective;
 use App\Models\SamplingPlan;
 use App\Models\SamplingVisit;
+use App\Models\SpatialAnalysis;
 use App\Models\User;
 use App\Services\Projects\ProjectPlan;
 use App\Support\Projects\ProjectAccess;
@@ -29,8 +30,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * one difference: the project itself, its plan, people and status are changed only by its
  * Project Managers. Owners and Organization Admins see all of it and can name a manager.
  *
- * Nothing in a completed or archived project can be changed, and no sampling site or plan
- * in a project on hold: 409.
+ * Nothing in a completed or archived project can be changed, and no sampling site, plan or
+ * spatial analysis in a project on hold: 409.
  *
  * A record the person cannot see answers 404, like one that does not exist.
  */
@@ -43,6 +44,7 @@ class RecordPolicy
     private const STOPS_ON_HOLD = [
         Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class, Models\SamplingPlan::class, Models\SamplingPlanZone::class,
         Models\SamplingPlanRun::class, Models\SamplingPlanPoint::class, Models\SamplingVisit::class, Models\SamplingVisitMember::class, Models\MapLayer::class,
+        Models\SpatialAnalysis::class, Models\SpatialAnalysisVersion::class,
     ];
 
     /** model => [view, create, update, delete]; null = no permission beyond access to the project. */
@@ -74,6 +76,9 @@ class RecordPolicy
         Models\MapLayer::class => ['gis.view', 'gis.layers.upload', 'gis.layers.upload', 'gis.layers.manage'],
         // Personal; MapViewController checks the owner.
         Models\MapView::class => ['gis.view', 'gis.view', 'gis.view', 'gis.view'],
+        // Those of others only as a manager of the project, see holds().
+        Models\SpatialAnalysis::class => ['gis.view', 'gis.analyze', 'gis.analyze', 'gis.analyze'],
+        Models\SpatialAnalysisVersion::class => ['gis.view', 'gis.analyze', 'gis.analyze', 'gis.analyze'],
         Models\ProjectObjective::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
         Models\ProjectStudyArea::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
         Models\ProjectMilestone::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
@@ -222,6 +227,17 @@ class RecordPolicy
         return $inTeam ? $this->inOpenProject($access, $visit, true) : $this->managePlanVisible($access, $visit);
     }
 
+    /** A copy that stays as it is: whoever may analyse, also of the analyses of others. */
+    public function snapshot(User $user, SpatialAnalysis $analysis): Response
+    {
+        return $this->isVisible($user, $analysis) ? $this->snapshotVisible(ProjectAccess::for($user), $analysis) : Response::denyAsNotFound();
+    }
+
+    public function snapshotVisible(ProjectAccess $access, SpatialAnalysis $analysis): Response
+    {
+        return $this->inOpenProject($access, $analysis, $access->worksIn($analysis->project_id) && $access->may('gis.analyze'));
+    }
+
     private function lead(User $user, Project $project, string $permission): Response
     {
         if (! $this->isVisible($user, $project)) {
@@ -271,6 +287,10 @@ class RecordPolicy
 
         if ($record instanceof MapLayer && $action === 2 && $record->created_by !== $access->user->getKey()) {
             $permission = 'gis.layers.manage';
+        }
+
+        if ($record instanceof SpatialAnalysis && ($action === 3 || ($action === 2 && $record->created_by !== $access->user->getKey())) && ! $access->manages($record->project_id)) {
+            return $this->allowIf(false);
         }
 
         return $this->allowIf($permission === null || $access->may($permission));

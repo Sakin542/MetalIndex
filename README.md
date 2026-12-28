@@ -116,7 +116,8 @@ flowchart TB
 | 10 | Sampling sites: site IDs, coordinates from typing, map or GPS, depths, photos, notes, CSV and GeoJSON, live pages ([docs](SITES.md)) | **Done** |
 | 11 | Sampling planning: grid, random, stratified and line sampling with saved seed, versions and approval, point review, schedule, CSV, GeoJSON, GPX and field sheets ([docs](SAMPLING.md)) | **Done** |
 | 12 | Project and organization maps: boundaries, water, roads, industry, farmland, land use and land cover from open data, layer upload, search, site surroundings, export ([docs](MAPS.md)) | **Done** |
-| 13+ | Interpolation, management of standards and indices, AI/ML | Planned |
+| 13 | Advanced spatial analysis with live updates: distribution, heatmaps, hotspots, buffers, distance, interpolation, contours, pollution zones, versions, snapshots, exports ([docs](SPATIAL.md)) | **Done** |
+| 14+ | Management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -138,7 +139,8 @@ What works today:
 - Sampling sites with an ID that is never used twice, checked coordinates, a live map on the dashboard of every role with borders, rivers and the newest satellite photo, planned depths, private photos, notes and a change history.
 - Sampling plans that can be repeated exactly: rule-based points on a map, exclusion zones, density and gaps, approval, versions, a visit schedule, and a method summary for a paper.
 - Dashboard pages refresh themselves: a change by somebody else appears within about 20 seconds.
-- 755 automated backend tests and 285 frontend tests.
+- Spatial analyses that follow the approved results by themselves: a newly approved result redraws the open maps and the dashboard map within seconds, without a refresh. Each map names its data, method, limits and uncertainty.
+- 862 automated backend tests, 335 frontend tests and 30 tests of the Python calculations.
 
 ---
 
@@ -693,6 +695,8 @@ Custom Layers
 * Distance analysis
 * Spatial comparison
 * Custom GIS layers
+
+Formulas, assumptions, limits, live updates and measured times are in **[SPATIAL.md](SPATIAL.md)**.
 
 ### GIS Workflow
 
@@ -1631,6 +1635,7 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
+| `*` | `/spatial-analyses`, `/projects/{id}/spatial-analyses`, `/projects/{id}/spatial-options`, `/broadcasting/config` | People of the project; viewers see what is shared ([SPATIAL.md](SPATIAL.md#10-api-reference)) |
 | `*` | `/datasets`, `/reports`, `/research-notes`, `/citations`, `/attachments`, `/papers` | same |
 
 </div>
@@ -2025,10 +2030,13 @@ MAIL_FROM_ADDRESS="you@gmail.com"
 | 1 | `MetalIndex/` | `docker compose up -d` | `:3307` `:8080` `:8025` |
 | 2 | `MetalIndex/backend` | `php artisan serve` | `:8000` |
 | 3 | `MetalIndex/frontend` | `npm run dev` | `:5173` |
+| 4 | `MetalIndex/backend` | `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | |
+| 5 | `MetalIndex/backend` | `php artisan reverb:start` | `:8090` |
 
 </div>
 
-Later steps add the Python analytics service (`uvicorn main:app --port 8001`), queue workers and Laravel Horizon.
+Terminals 4 and 5 are for the spatial analyses and their live updates. They need Python and a few settings first: [SPATIAL.md](SPATIAL.md#1-setup).
+Later steps add the Python analytics service (`uvicorn main:app --port 8001`) and Laravel Horizon.
 
 ---
 
@@ -2078,6 +2086,7 @@ MetalIndex/
 ├── PROJECTS.md                   Projects: status, objectives, study area, people, timeline
 ├── SITES.md                      Sampling sites: coordinates, depths, photos, notes, import
 ├── SAMPLING.md                   Sampling plans: methods, formulas, limits, schedule, export
+├── SPATIAL.md                    Spatial analysis: formulas, limits, live updates, setup
 ├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
 └── DATABASE.md                   Database schema
@@ -2442,7 +2451,11 @@ cd metalindex/backend
 php artisan queue:work
 ```
 
-Sampling plans with more than about 1,000 points are generated here.
+Sampling plans with more than about 1,000 points are generated here. Spatial analyses use two more queues:
+
+```bash
+php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1
+```
 
 ---
 

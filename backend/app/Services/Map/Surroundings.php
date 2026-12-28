@@ -27,7 +27,7 @@ class Surroundings
     private const FAR_M = 100_000;
 
     /** key => [label, layer, classes or NULL for all] */
-    private const NEAREST = [
+    public const NEAREST = [
         'river' => ['River', 'waterways', ['river', 'riverbank']], 'canal' => ['Canal, stream or drain', 'waterways', ['canal', 'stream', 'drain']],
         'lake' => ['Lake, pond or wetland', 'water_bodies', null], 'road' => ['Road', 'roads', ['highway', 'primary', 'secondary', 'tertiary', 'local']],
         'industrial' => ['Industrial area', 'industrial', null], 'farmland' => ['Farmland', 'farmland', null],

@@ -5,6 +5,7 @@ namespace App\Support\Tenancy;
 use App\Models\HeavyMetal;
 use App\Models\Organization;
 use App\Models\OrganizationMember;
+use App\Models\SpatialAnalysis;
 use App\Models\SupportAccess;
 use App\Models\User;
 use App\Models\UserInvitation;
@@ -64,6 +65,17 @@ final class AcrossOrganizations
     public static function overdueSupportVisits(): Collection
     {
         return self::read(fn () => SupportAccess::query()->whereNull('ended_at')->where('expires_at', '<=', now())->with(['organization', 'user'])->get());
+    }
+
+    /**
+     * Live analyses made with a shared map layer or a limit of a shared standard, so they can be calculated again when it changes.
+     *
+     * @return array<int, list<int>> organization => IDs of analyses
+     */
+    public static function spatialAnalysesUsing(string $key): array
+    {
+        return self::read(fn () => SpatialAnalysis::query()->where('mode', 'live')->whereNull('archived_at')->whereJsonContains('depends_on', $key)
+            ->get(['id', 'organization_id'])->groupBy('organization_id')->map(fn ($rows) => $rows->modelKeys())->all());
     }
 
     /**

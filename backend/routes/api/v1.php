@@ -39,6 +39,9 @@ use App\Http\Controllers\Api\V1\Site\SiteController;
 use App\Http\Controllers\Api\V1\Site\SiteNoteController;
 use App\Http\Controllers\Api\V1\Site\SitePhotoController;
 use App\Http\Controllers\Api\V1\Site\SiteTransferController;
+use App\Http\Controllers\Api\V1\Spatial\LiveController;
+use App\Http\Controllers\Api\V1\Spatial\SpatialAnalysisController;
+use App\Http\Controllers\Api\V1\Spatial\SpatialExportController;
 use App\Http\Controllers\Api\V1\StandardController;
 use App\Support\Research\ResearchModules;
 use Illuminate\Support\Facades\Route;
@@ -455,6 +458,49 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
             Route::post('/', 'store')->name('store');
             Route::put('{view}', 'update')->name('update');
             Route::delete('{view}', 'destroy')->name('destroy');
+        });
+    });
+
+    // Spatial analyses. Open pages ask often while something is calculated, so they have the limit of the maps.
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['project', 'analysis', 'number'])->group(function () {
+        Route::controller(LiveController::class)->prefix('broadcasting')->name('broadcasting.')->group(function () {
+            Route::get('config', 'config')->name('config');
+            Route::post('auth', 'authorize')->name('auth');
+        });
+        Route::controller(SpatialAnalysisController::class)->group(function () {
+            // Who may create one is said by the controller and the service.
+            Route::middleware('can:view,project')->name('projects.spatial-analyses.')->group(function () {
+                Route::get('projects/{project}/spatial-options', 'options')->name('options');
+                Route::get('projects/{project}/spatial-analyses', 'index')->name('index');
+                Route::post('projects/{project}/spatial-analyses', 'store')->name('store');
+                Route::post('projects/{project}/spatial-analyses/check', 'check')->name('check');
+            });
+            Route::prefix('spatial-analyses')->name('spatial-analyses.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::prefix('{analysis}')->group(function () {
+                    Route::middleware('can:view,analysis')->group(function () {
+                        Route::get('/', 'show')->name('show');
+                        Route::get('status', 'status')->name('status');
+                        Route::get('result', 'result')->name('result');
+                        Route::get('versions', 'versions')->name('versions.index');
+                        Route::get('versions/{number}/compare', 'compare')->name('versions.compare');
+                        Route::get('history', 'history')->name('history');
+                        Route::get('export', [SpatialExportController::class, 'show'])->name('export');
+                        Route::post('export', [SpatialExportController::class, 'store'])->name('export.store');
+                    });
+                    Route::middleware('can:update,analysis')->group(function () {
+                        Route::put('/', 'update')->name('update');
+                        Route::post('run', 'run')->name('run');
+                        Route::post('cancel', 'cancel')->name('cancel');
+                    });
+                    Route::post('snapshot', 'snapshot')->middleware('can:snapshot,analysis')->name('snapshot');
+                    Route::middleware('can:delete,analysis')->group(function () {
+                        Route::post('share', 'share')->name('share');
+                        Route::post('archive', 'archive')->name('archive');
+                        Route::post('restore', 'restore')->name('restore');
+                    });
+                });
+            });
         });
     });
 

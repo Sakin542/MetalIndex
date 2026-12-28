@@ -90,28 +90,51 @@ export function legendRows({ marks, overlays, layers }) {
   ]
 }
 
+/** A mark of a legend row of a spatial analysis (lib/spatial.js): { dot, hollow, ring, hatch }. */
+function drawSwatch(ctx, row, x, y) {
+  ctx.strokeStyle = INK
+  ctx.lineWidth = 1
+  ctx.setLineDash([])
+  if (row.hatch) {
+    ctx.strokeRect(x, y - 6, 18, 12)
+    ctx.beginPath()
+    for (const left of [0, 6, 12]) { ctx.moveTo(x + left, y + 6); ctx.lineTo(x + left + 6, y - 6) }
+    ctx.stroke()
+    return
+  }
+  ctx.beginPath()
+  ctx.arc(x + 9, y, row.hollow ? 5 : 6.5, 0, 7)
+  if (row.hollow) { ctx.strokeStyle = '#b9530f'; ctx.lineWidth = 3 }
+  if (row.ring) ctx.lineWidth = 2
+  if (row.dot) { ctx.fillStyle = row.color; ctx.fill() }
+  ctx.stroke()
+}
+
 /** Draws everything below the map; without ctx it only says how high that is. */
-function footer(ctx, measure, width, top, rows, credits, date) {
-  const columns = Math.max(1, Math.floor((width - 2 * EDGE) / 250))
+function footer(ctx, measure, width, top, rows, credits, date, lines) {
+  // As wide as the longest text needs (measured at 11px, drawn at 12px).
+  const widest = Math.max(250, ...rows.map((row) => 40 + 1.18 * (measure(row.title ?? row.label) || 0)))
+  const columns = Math.max(1, Math.floor((width - 2 * EDGE) / widest))
   const cell = (width - 2 * EDGE) / columns
   const down = Math.ceil(rows.length / columns)
   rows.forEach((row, i) => {
     if (!ctx) return
     const [x, y] = [EDGE + Math.floor(i / down) * cell, top + 16 + (i % down) * 20]
     if (row.type) drawMark(ctx, row, x + 9, y, 17)
+    else if (row.dot || row.hollow || row.ring || row.hatch) drawSwatch(ctx, row, x, y)
     else if (row.cross) drawCross(ctx, x + 9, y)
-    else {
+    else if (!row.title) {
       ctx.fillStyle = row.count ? INK : row.color
       if (row.count) { ctx.beginPath(); ctx.arc(x + 9, y, 8, 0, 7); ctx.fill() } else ctx.fillRect(x, y - (row.line ? 1.5 : 6), 18, row.line ? 3 : 12)
     }
     ctx.fillStyle = INK
-    ctx.font = `12px ${FONT}`
-    let { label } = row
-    while (ctx.measureText(label).width > cell - 34 && label.length > 4) label = `${label.slice(0, -2).trimEnd()}…`
-    ctx.fillText(label, x + 25, y + 4)
+    ctx.font = `${row.title ? '600 ' : ''}12px ${FONT}`
+    let label = row.title ?? row.label
+    while (ctx.measureText(label).width > cell - (row.title ? 9 : 34) && label.length > 4) label = `${label.slice(0, -2).trimEnd()}…`
+    ctx.fillText(label, row.title ? x : x + 25, y + 4)
   })
   let y = top + 16 + down * 20 + 6
-  for (const text of [`Coordinates: WGS 84. Made on ${date} with MetalIndex.`, `Sources: ${credits.join('; ')}`]) {
+  for (const text of [...lines, `Coordinates: WGS 84. Made on ${date} with MetalIndex.`, `Sources: ${credits.join('; ')}`]) {
     for (const part of wrap(measure, text, width - 2 * EDGE)) {
       if (ctx) { ctx.fillStyle = '#46596a'; ctx.font = `11px ${FONT}`; ctx.fillText(part, EDGE, y) }
       y += 15
@@ -120,16 +143,19 @@ function footer(ctx, measure, width, top, rows, credits, date) {
   return y - top
 }
 
-/** @returns {HTMLCanvasElement} */
-export function drawPicture({ map, title, subtitle, date, marks, overlays, layers, credits, withBase }) {
+/**
+ * legend: rows instead of those of the layers; lines: text under the legend; labels: [{ lat, lng, text }] on the map.
+ * @returns {HTMLCanvasElement}
+ */
+export function drawPicture({ map, title, subtitle, date, marks, overlays, layers, credits, withBase, legend, lines = [], labels = [] }) {
   const { x: width, y: height } = map.getSize()
   const canvas = document.createElement('canvas')
   const ctx = canvas.getContext('2d')
   const measure = (text) => { ctx.font = `11px ${FONT}`; return ctx.measureText(text).width }
-  const rows = legendRows({ marks, overlays, layers })
+  const rows = legend ?? legendRows({ marks, overlays, layers })
   const head = subtitle ? 62 : 44
   canvas.width = width * SCALE
-  canvas.height = (head + height + footer(null, measure, width, 0, rows, credits, date) + 8) * SCALE
+  canvas.height = (head + height + footer(null, measure, width, 0, rows, credits, date, lines) + 8) * SCALE
   ctx.scale(SCALE, SCALE)
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, width, canvas.height)
@@ -167,6 +193,18 @@ export function drawPicture({ map, title, subtitle, date, marks, overlays, layer
   }
   for (const site of marks?.sites ?? []) { const p = at(site); drawMark(ctx, { type: site.site_type, status: site.site_status }, p.x, p.y, 26) }
 
+  ctx.font = `600 11px ${FONT}`
+  ctx.textAlign = 'center'
+  ctx.lineWidth = 3
+  for (const { lat, lng, text } of labels) {
+    const p = map.latLngToContainerPoint([lat, lng])
+    ctx.strokeStyle = '#ffffff'
+    ctx.strokeText(text, p.x, p.y + 4)
+    ctx.fillStyle = INK
+    ctx.fillText(text, p.x, p.y + 4)
+  }
+  ctx.textAlign = 'left'
+
   // Scale at the middle of the map, where it is measured.
   const middle = map.containerPointToLatLng([width / 2, height / 2])
   const [metres, pixels] = scaleBar(map.distance(middle, map.containerPointToLatLng([width / 2 + 100, height / 2])) / 100)
@@ -190,7 +228,7 @@ export function drawPicture({ map, title, subtitle, date, marks, overlays, layer
   ctx.fillText('N', width - 29, 54)
   ctx.restore()
 
-  footer(ctx, measure, width, head + height, rows, credits, date)
+  footer(ctx, measure, width, head + height, rows, credits, date, lines)
   return canvas
 }
 

@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, lazy, Suspense } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { ArrowRight, Bell, Building2, CalendarDays, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, Gauge, LineChart, MapPin, TestTube } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
@@ -9,6 +9,7 @@ import { Loadable, Section } from '../access/ui.jsx'
 import PointsMap from '../site/PointsMap.jsx'
 import { MetalsChart, MonthsChart, ProjectProgress, ResultStates, SampleSteps } from './DashboardCharts.jsx'
 
+const DashboardSpatial = lazy(() => import('../spatial/DashboardSpatial.jsx'))
 const COUNTS = [
   ['projects', 'projects', 'Projects', FolderKanban], ['samples', 'samples', 'Samples', TestTube], ['measurements', 'measurements', 'Results', FlaskConical], ['tasks', 'tasks?status=open', 'Open tasks', ClipboardList],
   ['sampling_sites', 'sampling-sites', 'Sampling sites', MapPin], ['analyses', 'analyses', 'Analyses', LineChart], ['reports', 'reports', 'Reports', FileText], ['datasets', 'datasets', 'Datasets', Database],
@@ -151,6 +152,7 @@ export default function ResearchOverview() {
     <>
       {!summary.error && <StatRow items={items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items} />}
       {can(user, 'sampling_sites.view') && <SitesMap filters={EVERY_SITE} empty="No sampling sites yet." action={<All to="/dashboard/sampling-sites">All sites</All>} />}
+      {can(user, 'gis.view') && workspace.data && <Suspense fallback={null}><DashboardSpatial /></Suspense>}
       <Boxes user={user} visit={!!current.visit} p={p} />
     </>
   )

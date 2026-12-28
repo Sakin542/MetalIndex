@@ -195,7 +195,7 @@ final class ProjectAccess
     public static function readOnly(ProjectStatus $status): string
     {
         return $status === ProjectStatus::OnHold
-            ? 'This project is on hold, so its sampling sites and plans cannot be changed.'
+            ? 'This project is on hold, so its sampling sites, plans and spatial analyses cannot be changed.'
             : "This project is {$status->value}, so nothing in it can be changed.";
     }
 

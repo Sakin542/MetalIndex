@@ -57,6 +57,9 @@ const NewPlan = page(planBuilder, 'NewPlan')
 const maps = () => import('./pages/gis/MapPages.jsx')
 const mapLayers = () => import('./pages/gis/LayerPages.jsx')
 const UploadLayer = page(mapLayers, 'UploadLayer')
+const spatialBuilder = () => import('./pages/spatial/SpatialBuilder.jsx')
+const NewSpatial = page(spatialBuilder, 'NewSpatial')
+const EditSpatial = page(spatialBuilder, 'EditSpatial')
 const PROJECT_SECTIONS = Object.entries({
   objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
 }).map(([path, name]) => [path, page(sections, name)])
@@ -84,6 +87,7 @@ const RESEARCH = {
   'project-map': { 'project-map': page(maps, 'ProjectMap') },
   'organization-map': { 'organization-map': page(maps, 'OrganizationMap') },
   'map-layers': { 'map-layers': page(mapLayers, 'LayersPage'), 'map-layers/:id': page(mapLayers, 'LayerPage') },
+  spatial: { spatial: page(() => import('./pages/spatial/SpatialPage.jsx')), 'spatial/compare': page(() => import('./pages/spatial/SpatialCompare.jsx')), 'spatial/:id': page(() => import('./pages/spatial/SpatialDetails.jsx')) },
   compare: { compare: page(() => import('./pages/research/ComparePage.jsx')) },
   standards: { standards: page(() => import('./pages/research/StandardsPage.jsx')) },
   papers: { papers: page(() => import('./pages/research/PapersPage.jsx')) },
@@ -179,6 +183,12 @@ export default function App() {
         </Route>
         <Route element={<RequirePermission any={['gis.layers.upload']} />}>
           <Route element={<WorkspaceGate />}><Route path="map-layers/new" element={<UploadLayer />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['gis.analyze']} />}>
+          <Route element={<WorkspaceGate />}>
+            <Route path="spatial/new" element={<NewSpatial />} />
+            <Route path="spatial/:id/edit" element={<EditSpatial />} />
+          </Route>
         </Route>
         <Route element={<RequirePermission any={['sampling_sites.create']} />}>
           <Route element={<WorkspaceGate />}>

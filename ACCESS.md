@@ -300,8 +300,8 @@ current state. "Step N" means the permission exists, but its feature is built in
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
 | `gis.view` | View maps | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `gis.analyze` | Run spatial analysis | **Now** | ✓ |  | ✓ |  |  |
-| `gis.export` | Export spatial data | **Now** | ✓ |  | ✓ |  |  |
+| `gis.analyze` | Run spatial analysis | **Now** | ✓ | ✓ | ✓ |  |  |
+| `gis.export` | Export spatial data | **Now** | ✓ | ✓ | ✓ |  |  |
 | `gis.layers.upload` | Upload map layers | **Now** | ✓ | ✓ | ✓ |  |  |
 | `gis.layers.manage` | Manage map layers | **Now** | ✓ | ✓ |  |  |  |
 | `gis.system_layers.manage` | Manage system map layers | **Now** | ✓ |  |  |  |  |

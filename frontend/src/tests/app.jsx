@@ -54,6 +54,8 @@ const DEFAULTS = {
   'GET /tasks': page([]),
   'GET /projects': page([]),
   'GET /sites/points': page([]),
+  'GET /spatial-analyses': page([]),
+  'GET /broadcasting/config': success({ live: null }),
   'GET /reviews': success({ measurements: [], reports: [] }),
   'GET /notifications': page([]),
   'PUT /auth/organizations/current': success({}),

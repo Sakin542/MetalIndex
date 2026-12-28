@@ -31,6 +31,8 @@ Built so far:
   **[SAMPLING.md](SAMPLING.md)**. Plans with more than 1,000 points need `php artisan queue:work`.
 - **STEP 12:** map layers, project and organization maps, search, uploads and site surroundings. See
   **[MAPS.md](MAPS.md)**. Needs MySQL and the import of the map data.
+- **STEP 13:** spatial analyses with live updates over WebSockets. See **[SPATIAL.md](SPATIAL.md)**. Needs Python, a
+  queue worker and `php artisan reverb:start`.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -149,8 +151,8 @@ After that, administrators invite and promote people in the web app.
 
 ### Scheduler
 
-Three jobs run on a schedule: lifting ended suspensions and closing finished support visits (every
-5 minutes), and deleting old login history (daily). In development run `php artisan schedule:work`. On a server add one cron entry:
+Four jobs run on a schedule: starting lost spatial calculations again (every minute), lifting ended
+suspensions and closing finished support visits (every 5 minutes), and deleting old login history (daily). In development run `php artisan schedule:work`. On a server add one cron entry:
 
 ```cron
 * * * * * cd /path/to/backend && php artisan schedule:run >> /dev/null 2>&1
@@ -205,6 +207,9 @@ Every record gets its organization. Duplicate codes stop the migration before an
 | `php artisan metalindex:make-admin {email}` | Promote an existing, verified account to administrator |
 | `php artisan metalindex:lift-suspensions` | Reactivate accounts whose suspension has ended (scheduled) |
 | `php artisan metalindex:end-support-visits` | Close support visits whose time is over (scheduled) |
+| `php artisan metalindex:spatial-recover` | Start spatial calculations again that were lost with their worker (scheduled) |
+| `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | Run the queue, with the spatial analyses |
+| `php artisan reverb:start` | WebSocket server of the live updates (port 8090) |
 | `php artisan metalindex:check-tenancy` | Report records without an organization or linked across organizations. Changes nothing |
 | `php artisan config:clear` | Reload `.env` after editing it if config was cached |
 
@@ -241,6 +246,7 @@ key, and `.env.example` in the repository root holds the Docker Compose settings
 | `API_RATE_LIMIT` | `240` | Requests per minute per user, or per IP for guests (all API routes). One page needs up to 5, twice as many with the Vite dev server |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Exact frontend origins, when the API is called cross-origin |
 | `UPLOAD_MAX_KB` | `10240` | Maximum dataset upload size |
+| `BROADCAST_CONNECTION`, `REVERB_*`, `SPATIAL_*` | see [SPATIAL.md](SPATIAL.md#2-settings) | Live updates and limits of the spatial analyses |
 
 ---
 
@@ -382,7 +388,8 @@ All paths need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-r
 other organizations and of projects the person is not in answer 404.
 
 Sampling sites, sampling plans and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
-[SAMPLING.md, section 16](SAMPLING.md#16-api-reference) and [MAPS.md, section 10](MAPS.md#10-api-reference). The other 15
+[SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [MAPS.md, section 10](MAPS.md#10-api-reference) and
+[SPATIAL.md, section 10](SPATIAL.md#10-api-reference). The other 15
 modules share the same six:
 
 | Method | Path | Description |
@@ -696,5 +703,8 @@ php artisan migrate --force
 php artisan config:cache
 php artisan route:cache
 ```
+
+Restart the queue workers and the WebSocket server too: `php artisan queue:restart` and `php artisan reverb:restart`
+([SPATIAL.md](SPATIAL.md#3-production)).
 
 Run `php artisan config:clear` whenever you edit `.env` on a server that uses cached config.
