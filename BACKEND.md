@@ -29,6 +29,8 @@ Built so far:
   **[SITES.md](SITES.md)**.
 - **STEP 11:** sampling plans: point generation, versions, approval, schedule and exports. See
   **[SAMPLING.md](SAMPLING.md)**. Plans with more than 1,000 points need `php artisan queue:work`.
+- **STEP 12:** map layers, project and organization maps, search, uploads and site surroundings. See
+  **[MAPS.md](MAPS.md)**. Needs MySQL and the import of the map data.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -379,8 +381,8 @@ until the Standards Database phase adds management endpoints.
 All paths need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-request-is-isolated)). Records of
 other organizations and of projects the person is not in answer 404.
 
-Sampling sites and sampling plans have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference) and
-[SAMPLING.md, section 16](SAMPLING.md#16-api-reference). The other 15
+Sampling sites, sampling plans and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
+[SAMPLING.md, section 16](SAMPLING.md#16-api-reference) and [MAPS.md, section 10](MAPS.md#10-api-reference). The other 15
 modules share the same six:
 
 | Method | Path | Description |

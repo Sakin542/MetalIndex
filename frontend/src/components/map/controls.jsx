@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { Info, LocateFixed, Maximize, Minimize, RotateCcw } from 'lucide-react'
+import { LocateFixed, Maximize, Minimize, RotateCcw } from 'lucide-react'
 import { BASES } from '../../lib/mapBases.js'
 
 export const ALL_LAYERS = { divisions: true, districts: true, rivers: true }
@@ -28,13 +28,13 @@ export function MapButtons({ allLabel, onAll, onLocate, page, className = 'flex'
   )
 }
 
-export function StylePicker({ base, onChange }) {
+export function StylePicker({ base, onChange, bases = BASES }) {
   const name = useId() // a page can have several maps
   return (
     <fieldset>
       <legend className={TITLE}>Map style</legend>
-      <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-        {Object.entries(BASES).map(([key, { label }]) => (
+      <div className={`mt-2 grid grid-cols-2 gap-1.5 ${Object.keys(bases).length > 3 ? 'sm:grid-cols-4' : ''}`}>
+        {Object.entries(bases).map(([key, { label }]) => (
           <label key={key} className={`cursor-pointer rounded-lg border px-1 py-2 text-center text-[12.5px] font-medium transition has-focus-visible:ring-4 has-focus-visible:ring-leaf-500/30 ${base === key ? 'border-leaf-600 bg-leaf-600 text-white' : 'border-ink/12 bg-white text-ink hover:bg-mint'}`}>
             <input type="radio" name={name} value={key} checked={base === key} onChange={() => onChange(key)} className="sr-only" /> {label}
           </label>
@@ -58,16 +58,6 @@ export function LayerPicker({ layers, onChange }) {
     </fieldset>
   )
 }
-
-/** Hides Leaflet's credit line until it is asked for. The data licences require the credits, so the button must stay. */
-export function CreditsButton({ open, onChange }) {
-  return (
-    <button type="button" aria-label="Map credits" title="Map credits" aria-expanded={open} onClick={() => onChange(!open)} className="absolute bottom-1.5 right-2 z-1000 grid h-7 w-7 place-items-center rounded-full bg-white/90 text-ink/70 shadow-sm ring-1 ring-ink/10 transition hover:bg-white hover:text-ink">
-      <Info className="h-4 w-4" aria-hidden="true" />
-    </button>
-  )
-}
-export const creditsClass = (open) => `[&_.leaflet-control-attribution]:mr-10! ${open ? '' : '[&_.leaflet-control-attribution]:hidden'}`
 
 /** items: [[label, colour, hollow]] */
 export function MapLegend({ items }) {

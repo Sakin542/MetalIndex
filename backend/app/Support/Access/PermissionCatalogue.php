@@ -108,6 +108,9 @@ final class PermissionCatalogue
             'gis.view' => ['View maps', 'See maps and heatmaps', null],
             'gis.analyze' => ['Run spatial analysis', 'Use spatial analysis', null],
             'gis.export' => ['Export spatial data', 'Export spatial data', null],
+            'gis.layers.upload' => ['Upload map layers', 'Upload layers to a project and edit the own ones', null],
+            'gis.layers.manage' => ['Manage map layers', 'Edit and archive every layer of a project, and share map views', null],
+            'gis.system_layers.manage' => ['Manage system map layers', 'Edit, publish and archive the layers of the whole platform', null],
         ],
         'research' => [
             'analyses.view' => ['View analyses', 'See statistics and trends', null],
@@ -192,6 +195,7 @@ final class PermissionCatalogue
         'users.deactivate', 'users.force_logout', 'users.send_password_reset', 'users.export',
         'roles.update', 'role_requests.review', 'activity_logs.view', 'activity_logs.export', 'login_history.view',
         'organizations.view', 'organizations.create', 'organizations.update', 'organizations.delete',
+        'gis.system_layers.manage',
     ];
 
     /** Read access to approved research data, shared by every role. */
@@ -238,11 +242,11 @@ final class PermissionCatalogue
             UserRole::Admin => self::slugs(),
             UserRole::ProjectManager => [...self::READ, ...self::READ_WORKING,
                 'projects.create', 'projects.update', 'projects.delete', 'projects.manage_members',
-                'projects.view_progress', 'projects.export', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete', 'sampling_plans.create', 'sampling_plans.manage', 'alerts.view', 'tasks.assign',
+                'projects.view_progress', 'projects.export', 'sampling_sites.create', 'sampling_sites.update', 'sampling_sites.delete', 'sampling_plans.create', 'sampling_plans.manage', 'gis.layers.upload', 'gis.layers.manage', 'alerts.view', 'tasks.assign',
                 'submissions.review', 'measurements.approve', 'analyses.approve', 'reports.create', 'reports.approve',
                 'ai.assistant.use', 'ai.agents.approve'],
             UserRole::Researcher => [...self::READ, ...self::READ_WORKING, 'role_requests.create',
-                'sampling_sites.create', 'sampling_sites.update', 'sampling_plans.create', 'gis.analyze', 'gis.export',
+                'sampling_sites.create', 'sampling_sites.update', 'sampling_plans.create', 'gis.analyze', 'gis.export', 'gis.layers.upload',
                 'samples.create', 'samples.update', 'samples.print_labels', 'samples.transfer', 'field_data.import',
                 'datasets.upload', 'indices.calculate', 'analyses.run', 'submissions.create',
                 'research_notes.create', 'citations.manage', 'reports.create',

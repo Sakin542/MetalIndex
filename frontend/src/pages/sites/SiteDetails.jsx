@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Archive, ArchiveRestore, ClipboardList, History, Layers, Lock, MapPin, Pencil, Trash2 } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api } from '../../lib/api.js'
+import { can as allowed } from '../../lib/access.js'
 import { toDms } from '../../lib/coordinates.js'
 import { fmtDay, fmtNumber, fmtTime, labelOf } from '../../lib/research.js'
 import { colorOfType, coverOf, detailsOf, ENVIRONMENTS, POOR_M, PURPOSES, SITE_TYPES, SOURCES, SURFACES } from '../../lib/sites.js'
@@ -14,6 +15,7 @@ import { BoundaryMap } from '../../components/project/StudyArea.jsx'
 import { Details } from '../../components/research/fields.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { LINK, Status } from '../../components/research/RecordPage.jsx'
+import SiteSurroundings from '../../components/gis/SiteSurroundings.jsx'
 import { SITES_HOME, WithSite } from '../../components/site/frame.jsx'
 import { Warnings } from '../../components/site/SiteLocation.jsx'
 import SiteNotes from '../../components/site/SiteNotes.jsx'
@@ -95,7 +97,7 @@ function SiteHistory({ site, version }) {
   )
 }
 
-function Page({ site, setSite, reload, summary }) {
+function Page({ site, setSite, reload, summary, user }) {
   const navigate = useNavigate()
   const [message, setMessage] = useState('')
   const [dialog, setDialog] = useState(null)
@@ -125,6 +127,7 @@ function Page({ site, setSite, reload, summary }) {
         <Position site={site} />
         <Facts site={site} />
       </div>
+      {allowed(user, 'gis.view') && <SiteSurroundings site={site} />}
       <SitePhotos site={site} onChange={changed} />
       <div className="grid gap-5 xl:grid-cols-2">
         <SiteNotes site={site} onChange={changed} />

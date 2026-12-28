@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import districts from '../../data/geo/districts.json'
@@ -6,8 +6,8 @@ import divisions from '../../data/geo/divisions.json'
 import rivers from '../../data/geo/rivers.json'
 import { placeName } from '../../lib/geo.js'
 import { BASES } from '../../lib/mapBases.js'
+import { addCredits } from '../../lib/mapCredits.js'
 import { drawBorders } from './borders.js'
-import { CreditsButton, creditsClass } from './controls.jsx'
 
 const BANGLADESH = [[20.55, 88.0], [26.65, 92.7]]
 export const LIMITS = L.latLngBounds([19.0, 85.0], [28.5, 95.5])
@@ -24,14 +24,13 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
   const el = useRef(null)
   const map = useRef(null)
   const latest = useRef({})
-  const [credits, setCredits] = useState(false)
   latest.current = { tool, pin, panelOpen, onPoint, onTiles, onLocated }
 
   useEffect(() => {
     const m = L.map(el.current, { zoomControl: false, attributionControl: false, zoomSnap: 0.25, zoomDelta: 0.5, minZoom: 5.5, maxZoom: 19, maxBounds: LIMITS, maxBoundsViscosity: 0.8 })
     L.control.zoom({ position: 'topright' }).addTo(m)
     L.control.scale({ position: 'bottomleft', imperial: false }).addTo(m)
-    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(m)
+    addCredits(m)
     map.current = m
 
     // The open panel covers the left side of a wide map: keep the target beside it.
@@ -110,9 +109,8 @@ export default function MapCanvas({ base, layers, district, pin, tool, points, r
 
   // The inner element's classes belong to Leaflet: React must never change them.
   return (
-    <div className={`${creditsClass(credits)} ${tool ? '[&_.leaflet-container]:cursor-crosshair! [&_.leaflet-interactive]:cursor-crosshair!' : ''}`}>
-      <CreditsButton open={credits} onChange={setCredits} />
-      <div onPointerDown={(e) => { if (!e.target.closest('.leaflet-control')) setCredits(false) }} ref={el} className="absolute inset-0 [&_path]:outline-none" role="application" aria-label="Interactive map of Bangladesh" />
+    <div className={tool ? '[&_.leaflet-container]:cursor-crosshair! [&_.leaflet-interactive]:cursor-crosshair!' : ''}>
+      <div ref={el} className="absolute inset-0 [&_path]:outline-none" role="application" aria-label="Interactive map of Bangladesh" />
     </div>
   )
 }

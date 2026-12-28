@@ -11,6 +11,9 @@ use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\Map\MapController;
+use App\Http\Controllers\Api\V1\Map\MapLayerController;
+use App\Http\Controllers\Api\V1\Map\MapViewController;
 use App\Http\Controllers\Api\V1\MetalController;
 use App\Http\Controllers\Api\V1\Organization\DepartmentController;
 use App\Http\Controllers\Api\V1\Organization\MemberController;
@@ -142,6 +145,9 @@ Route::prefix('auth')->name('auth.')->group(function () {
 Route::apiResource('metals', MetalController::class)->only(['index', 'show']);
 Route::apiResource('standards', StandardController::class)->only(['index', 'show']);
 
+// Places by name, from the outside service. The public map uses it too.
+Route::get('map/places', [MapController::class, 'places'])->middleware('throttle:places')->name('map.places');
+
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:metals.manage'])->group(function () {
     Route::apiResource('metals', MetalController::class)->only(['store', 'update', 'destroy']);
 });
@@ -197,6 +203,12 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->group(function () {
         Route::get('activity-logs/export', 'export')->middleware('can:activity_logs.export')->name('activity-logs.export');
         Route::get('login-history', 'logins')->middleware('can:login_history.view')->name('login-history.index');
     });
+});
+
+// Map layers of the platform. Their data comes from php artisan metalindex:map-import.
+Route::middleware(['auth:sanctum', 'active', 'verified', 'can:gis.system_layers.manage'])->controller(MapLayerController::class)->prefix('system-map-layers')->name('system-map-layers.')->group(function () {
+    Route::get('/', 'system')->name('index');
+    Route::put('{code}', 'updateSystem')->where('code', '[a-z_]{1,40}')->name('update');
 });
 
 // Organizations -------------------------------------------------------------
@@ -397,6 +409,52 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
                 Route::post('restore', [SiteController::class, 'restore'])->name('restore');
                 Route::delete('notes/{note}', [SiteNoteController::class, 'destroy'])->name('notes.destroy');
             });
+        });
+    });
+
+    // Maps. Every answer is limited to what the person sees in this organization; a link or a saved view gives no access.
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['project', 'layer', 'view', 'site', 'z', 'x', 'y'])->group(function () {
+        Route::controller(MapController::class)->group(function () {
+            Route::get('projects/{project}/map/sites', 'sites')->middleware('can:view,project')->name('projects.map.sites');
+            Route::get('projects/{project}/map/extent', 'extent')->middleware('can:view,project')->name('projects.map.extent');
+            Route::get('projects/{project}/map/overlays', 'overlays')->middleware('can:view,project')->name('projects.map.overlays');
+            Route::get('sites/{site}/surroundings', 'surroundings')->middleware('can:view,site')->name('sites.surroundings');
+            Route::prefix('map')->name('map.')->group(function () {
+                Route::get('sites', 'sites')->name('sites');
+                Route::get('extent', 'extent')->name('extent');
+                Route::get('overlays', 'overlays')->name('overlays');
+                Route::get('search', 'search')->name('search');
+                Route::get('areas', 'areas')->name('areas.index');
+                Route::get('areas/{area}', 'area')->where('area', '(division|district|upazila|union):[A-Za-z0-9]{1,60}')->name('areas.show');
+                Route::post('exports', 'logExport')->name('exports.store');
+            });
+        });
+        Route::controller(MapLayerController::class)->group(function () {
+            Route::get('projects/{project}/map/layers', 'index')->middleware('can:view,project')->name('projects.map.layers.index');
+            // Who may upload is said by LayerUploads.
+            Route::post('projects/{project}/map/layers', 'store')->middleware(['can:view,project', 'throttle:uploads'])->name('projects.map.layers.store');
+            Route::prefix('map/layers')->name('map.layers.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::middleware('can:view,layer')->group(function () {
+                    Route::get('{layer}', 'show')->name('show');
+                    Route::get('{layer}/features', 'features')->name('features');
+                    Route::get('{layer}/tiles/{z}/{x}/{y}', 'tile')->name('tile');
+                });
+                Route::middleware('can:update,layer')->group(function () {
+                    Route::put('{layer}', 'update')->name('update');
+                    Route::post('{layer}/file', 'replaceFile')->middleware('throttle:uploads')->name('file');
+                    Route::post('{layer}/publish', 'publish')->name('publish');
+                    Route::delete('{layer}', 'destroy')->name('destroy');
+                });
+                Route::post('{layer}/archive', 'archive')->middleware('can:delete,layer')->name('archive');
+                Route::post('{layer}/restore', 'restore')->middleware('can:delete,layer')->name('restore');
+            });
+        });
+        Route::controller(MapViewController::class)->prefix('map/views')->name('map.views.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('{view}', 'update')->name('update');
+            Route::delete('{view}', 'destroy')->name('destroy');
         });
     });
 

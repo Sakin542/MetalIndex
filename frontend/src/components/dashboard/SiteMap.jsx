@@ -3,10 +3,11 @@ import L from 'leaflet'
 import { ChevronDown, SlidersHorizontal } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import { esc } from './ui.jsx'
-import { loadPhoto } from '../../lib/photos.js'
 import { linesOf, polygonsOf } from '../../lib/projects.js'
 import { BASES } from '../../lib/mapBases.js'
-import { ALL_LAYERS, CreditsButton, creditsClass, LayerPicker, MapButtons, StylePicker } from '../map/controls.jsx'
+import { addCredits } from '../../lib/mapCredits.js'
+import { ALL_LAYERS, LayerPicker, MapButtons, StylePicker } from '../map/controls.jsx'
+import { popupOf } from '../map/popup.js'
 import LatestPhoto from './LatestPhoto.jsx'
 
 const BANGLADESH = [
@@ -23,20 +24,6 @@ const SHAPES = {
 }
 const TEXT = 'rounded! border-0! bg-white/85! px-1! py-0! text-[11px]! font-semibold! leading-4! text-ink! shadow-none! before:hidden!'
 const PIN = L.divIcon({ className: '', iconSize: [30, 38], iconAnchor: [15, 37], html: '<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 37C15 37 28 23.5 28 14.5A13 13 0 1 0 2 14.5C2 23.5 15 37 15 37Z" fill="#19a7d6" stroke="#0f3445" stroke-width="2"/><circle cx="15" cy="14.5" r="5" fill="#fff"/></svg>' })
-/** Popup of a point. The size is fixed, so the popup does not move when the private picture arrives. */
-const popupOf = (html, photo) => () => {
-  const box = document.createElement('div')
-  box.innerHTML = html
-  if (photo === undefined) return box
-  const picture = document.createElement(photo ? 'img' : 'span')
-  picture.className = 'mt-2 grid h-24 w-40 place-items-center rounded-md bg-ink/6 object-cover text-[12px] text-ink/70'
-  if (photo) {
-    picture.alt = photo.alt
-    loadPhoto(photo.url).then((src) => { if (src) picture.src = src })
-  } else picture.textContent = 'No photo'
-  box.append(picture)
-  return box
-}
 /** South-west and north-east of a shape. */
 const cornersOf = ({ coordinates }) => {
   const all = coordinates.flat(Infinity) // lng, lat, lng, lat, …
@@ -55,7 +42,6 @@ const isPoint = (p) => Number.isFinite(p?.lat) && Number.isFinite(p?.lng) && Mat
 export default function SiteMap({ points = NONE, onPick, picked, outline = null, corners = null, open = false, shapes = NONE, gaps = NONE, labels = false, className = 'h-80', label = 'Map of the sampling sites' }) {
   const el = useRef(null)
   const page = useRef(null)
-  const [credits, setCredits] = useState(false)
   const [tools, setTools] = useState(false)
   const [layers, setLayers] = useState(ALL_LAYERS)
   const [draw, setDraw] = useState(null) // the borders are large, so the map does not wait for them
@@ -85,7 +71,7 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
     })
     L.control.zoom({ position: 'topright' }).addTo(m)
     L.control.scale({ position: 'bottomleft', imperial: false }).addTo(m)
-    L.control.attribution({ position: 'bottomright', prefix: false }).addTo(m)
+    addCredits(m)
     layer.current = L.layerGroup().addTo(m)
     m.on('click', (e) => pick.current?.(e.latlng))
     m.on('locationfound', (e) => {
@@ -184,7 +170,7 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
   }, [places])
 
   return (
-    <div ref={page} className={`relative isolate overflow-hidden rounded-xl bg-[#e9f6f2] fullscreen:rounded-none ${creditsClass(credits)} ${onPick ? '[&_.leaflet-container]:cursor-crosshair! [&_path.leaflet-interactive]:cursor-crosshair!' : ''} ${className}`}>
+    <div ref={page} className={`relative isolate overflow-hidden rounded-xl bg-[#e9f6f2] fullscreen:rounded-none ${onPick ? '[&_.leaflet-container]:cursor-crosshair! [&_path.leaflet-interactive]:cursor-crosshair!' : ''} ${className}`}>
       <div ref={el} className="absolute inset-0 [&_path]:outline-none" role="application" aria-label={label} />
       <MapButtons
         page={page}
@@ -211,7 +197,6 @@ export default function SiteMap({ points = NONE, onPick, picked, outline = null,
           {base === 'latest' && <LatestPhoto map={map.current} />}
         </div>
       </div>
-      <CreditsButton open={credits} onChange={setCredits} />
     </div>
   )
 }

@@ -109,13 +109,14 @@ flowchart TB
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
-| 06 | User and role management: 5 roles, 103 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 06 | User and role management: 5 roles, 106 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
 | 10 | Sampling sites: site IDs, coordinates from typing, map or GPS, depths, photos, notes, CSV and GeoJSON, live pages ([docs](SITES.md)) | **Done** |
 | 11 | Sampling planning: grid, random, stratified and line sampling with saved seed, versions and approval, point review, schedule, CSV, GeoJSON, GPX and field sheets ([docs](SAMPLING.md)) | **Done** |
-| 12+ | GIS layers, interpolation, management of standards and indices, AI/ML | Planned |
+| 12 | Project and organization maps: boundaries, water, roads, industry, farmland, land use and land cover from open data, layer upload, search, site surroundings, export ([docs](MAPS.md)) | **Done** |
+| 13+ | Interpolation, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -2931,7 +2932,7 @@ flowchart TB
 # Map Data
 
 The maps use open data and free online services. Their credits open with the
-ⓘ button on each map; the licences require them, so keep that button.
+ⓘ button on each map; the licences require them, so keep that button. The layers of the project and organization maps, their import and their limits are in [MAPS.md](MAPS.md).
 
 | Data | Source | Licence |
 |---|---|---|
@@ -2940,6 +2941,10 @@ The maps use open data and free online services. Their credits open with the
 | Satellite images | Esri World Imagery | Esri terms of use |
 | Latest satellite photos | [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api), HLS from Landsat and Copernicus Sentinel-2 | Free and open; credit is shown |
 | Division and district borders | [geoBoundaries](https://www.geoboundaries.org), BBS, OCHA | CC BY 3.0 IGO |
+| Boundaries of the project maps | [OCHA and BBS on HDX](https://data.humdata.org/dataset/cod-ab-bgd) | CC BY 3.0 IGO |
+| Water, roads, railways, industry, farmland, land use, places | [Geofabrik extract of OpenStreetMap](https://download.geofabrik.de/asia/bangladesh.html) | ODbL 1.0 |
+| Land cover 2021 | [ESA WorldCover](https://esa-worldcover.org/) | CC BY 4.0 |
+| River network with flow, catchments | [HydroSHEDS](https://www.hydrosheds.org/) (HydroRIVERS, HydroBASINS) | HydroSHEDS License Agreement; terms and notice in [MAPS.md](MAPS.md#2-data-sources) |
 | List of divisions, districts and upazilas (2020) | [geoBoundaries BGD ADM3](https://data.humdata.org/dataset/administrative-boundaries-of-bangladesh-as-of-2015), BBS, OCHA ROAP | CC BY 3.0 IGO |
 
 Borders and rivers are stored in `frontend/src/data/geo/` and simplified for display, so they are not

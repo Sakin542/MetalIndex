@@ -18,7 +18,7 @@ final class TenancyCheck
 {
     /** Tables where organization_id may be empty, and what an empty value means. */
     public const NULLABLE = [
-        'standards' => 'shared', 'standard_limits' => 'shared', 'pollution_indices' => 'shared', 'analytical_methods' => 'shared',
+        'standards' => 'shared', 'standard_limits' => 'shared', 'pollution_indices' => 'shared', 'analytical_methods' => 'shared', 'map_layers' => 'shared', 'map_layer_versions' => 'shared',
         'activity_logs' => 'platform', 'user_invitations' => 'platform', 'notifications' => 'personal',
         // The organization last worked in; membership is organization_members.
         'users' => 'preference',

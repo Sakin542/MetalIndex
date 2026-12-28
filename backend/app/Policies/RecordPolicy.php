@@ -6,6 +6,7 @@ use App\Enums\ProjectStatus;
 use App\Models;
 use App\Models\Attachment;
 use App\Models\Concerns\PartOfProjectPlan;
+use App\Models\MapLayer;
 use App\Models\Project;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectObjective;
@@ -41,7 +42,7 @@ class RecordPolicy
     /** Read-only in a project on hold, not only in a closed one. */
     private const STOPS_ON_HOLD = [
         Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class, Models\SamplingPlan::class, Models\SamplingPlanZone::class,
-        Models\SamplingPlanRun::class, Models\SamplingPlanPoint::class, Models\SamplingVisit::class, Models\SamplingVisitMember::class,
+        Models\SamplingPlanRun::class, Models\SamplingPlanPoint::class, Models\SamplingVisit::class, Models\SamplingVisitMember::class, Models\MapLayer::class,
     ];
 
     /** model => [view, create, update, delete]; null = no permission beyond access to the project. */
@@ -69,6 +70,10 @@ class RecordPolicy
         Models\ResearchNote::class => ['research_notes.view', 'research_notes.create', 'research_notes.create', 'research_notes.create'],
         Models\Citation::class => [null, 'citations.manage', 'citations.manage', 'citations.manage'],
         Models\Attachment::class => [null, null, null, null],
+        // Those of others only with gis.layers.manage, see holds().
+        Models\MapLayer::class => ['gis.view', 'gis.layers.upload', 'gis.layers.upload', 'gis.layers.manage'],
+        // Personal; MapViewController checks the owner.
+        Models\MapView::class => ['gis.view', 'gis.view', 'gis.view', 'gis.view'],
         Models\ProjectObjective::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
         Models\ProjectStudyArea::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
         Models\ProjectMilestone::class => ['projects.view', 'projects.update', 'projects.update', 'projects.update'],
@@ -127,6 +132,7 @@ class RecordPolicy
     {
         $user = $access->user;
         $works = match (true) {
+            $record instanceof MapLayer && $record->isSystem() => false,
             $record instanceof Project, in_array(PartOfProjectPlan::class, class_uses($record), true) => $access->isOpen($record->projectId()) && $access->leads($record->projectId()),
             // A file that is not in a project yet belongs to whoever uploaded it.
             $record instanceof Attachment && $record->projectId() === null && $record->user_id === $user->getKey() => $access->organization->allowUnlessReadOnly()->allowed(),
@@ -261,6 +267,10 @@ class RecordPolicy
         // Planned sampling is a task with a permission of its own.
         if ($permission === 'tasks.assign' && $record->kind === 'sampling') {
             $permission = 'sampling_plans.manage';
+        }
+
+        if ($record instanceof MapLayer && $action === 2 && $record->created_by !== $access->user->getKey()) {
+            $permission = 'gis.layers.manage';
         }
 
         return $this->allowIf($permission === null || $access->may($permission));

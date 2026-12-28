@@ -125,23 +125,21 @@ describe('map page', () => {
   })
 
   test('search asks only on submit and lists the places', async () => {
-    const fetchMock = vi.fn(async () => ({ ok: true, json: async () => [{ place_id: 5, display_name: 'Savar, Dhaka, Bangladesh', lat: '23.85', lon: '90.26', boundingbox: ['23.7', '23.9', '90.1', '90.4'] }] }))
-    vi.stubGlobal('fetch', fetchMock)
-    try {
-      await openMap()
-      await userEvent.type(screen.getByRole('searchbox', { name: /search/i }), 'Savar')
-      expect(fetchMock).not.toHaveBeenCalled()
-      await userEvent.keyboard('{Enter}')
-      await userEvent.click(await screen.findByRole('button', { name: /Savar, Dhaka/ }))
-      expect(new URL(fetchMock.mock.calls[0][0]).searchParams.get('countrycodes')).toBe('bd')
-      expect(screen.getByRole('status').textContent).toMatch(/23\.85000, 90\.26000/)
+    const app = await openMap({ ...ROUTES, 'GET /map/places': reply.success([{ name: 'Savar', detail: 'Savar, Dhaka, Bangladesh', latitude: 23.85, longitude: 90.26, bounds: [90.1, 23.7, 90.4, 23.9] }]) })
+    const asked = () => app.calls.filter((c) => c.key === 'GET /map/places')
+    await userEvent.type(screen.getByRole('searchbox', { name: /search/i }), 'Savar')
+    expect(asked()).toHaveLength(0)
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(await screen.findByRole('button', { name: /Savar, Dhaka/ }))
+    expect(asked().map((c) => c.params)).toEqual([{ q: 'Savar' }])
+    expect(screen.getByRole('status').textContent).toMatch(/23\.85000, 90\.26000/)
 
-      fetchMock.mockImplementation(async () => ({ ok: true, json: async () => [] }))
-      await userEvent.type(screen.getByRole('searchbox', { name: /search/i }), 'zzz{Enter}')
-      expect(await screen.findByText(/no place found/i)).toBeTruthy()
-    } finally {
-      vi.unstubAllGlobals()
-    }
+    app.on('GET /map/places', reply.success([]))
+    await userEvent.type(screen.getByRole('searchbox', { name: /search/i }), 'zzz{Enter}')
+    expect(await screen.findByText(/no place found/i)).toBeTruthy()
+    app.on('GET /map/places', reply.failure(503, 'The place search does not answer.'))
+    await userEvent.keyboard('{Enter}')
+    expect(await screen.findByText('The place search does not answer.')).toBeTruthy()
   })
 
   test('the side panels describe the map and show known places on it', async () => {
@@ -154,15 +152,15 @@ describe('map page', () => {
     expect(screen.getByRole('status').textContent).toMatch(/Hazaribagh.*Dhaka district/)
   })
 
-  test('map credits stay hidden until asked for', async () => {
+  test('the credits open with a button, and the street map has the address OpenStreetMap asks for', async () => {
     await openMap()
+    expect(document.querySelector('.leaflet-control-attribution').textContent).toMatch(/OpenStreetMap.*geoBoundaries/)
     const button = screen.getByRole('button', { name: 'Map credits' })
-    expect(button.getAttribute('aria-expanded')).toBe('false')
+    const credits = document.querySelector('.leaflet-control-attribution')
+    expect([credits.hidden, button.getAttribute('aria-expanded')]).toEqual([true, 'false'])
     await userEvent.click(button)
-    expect(button.getAttribute('aria-expanded')).toBe('true')
-    expect(screen.getByRole('application').textContent).toMatch(/OpenStreetMap/)
-    await userEvent.click(screen.getByRole('application'))
-    expect(button.getAttribute('aria-expanded')).toBe('false')
+    expect([credits.hidden, button.getAttribute('aria-expanded')]).toEqual([false, 'true'])
+    expect([...document.querySelectorAll('img.leaflet-tile')].every((t) => t.src.startsWith('https://tile.openstreetmap.org/'))).toBe(true)
   })
 
   test('measures by adding the centre of the map', async () => {
@@ -179,7 +177,7 @@ describe('map page', () => {
 })
 
 test('the newest satellite photo can be shown on the public map', async () => {
-  const fetchMock = vi.fn(async (url) => ({ ok: true, blob: async () => ({ size: url.includes(`/${dayBefore(4)}/`) ? 90000 : 334 }) }))
+  const fetchMock = vi.fn(async (url) => ({ ok: true, blob: async () => ({ size: url.includes(`time=${dayBefore(4)}`) ? 826 : 75 }) }))
   vi.stubGlobal('fetch', fetchMock)
   try {
     await openMap()
@@ -188,7 +186,7 @@ test('the newest satellite photo can be shown on the public map', async () => {
     await userEvent.click(screen.getByRole('radio', { name: 'Latest' }))
     expect(await screen.findByText(/^Photo of /)).toBeTruthy()
     const tiles = () => [...document.querySelectorAll('img.leaflet-tile')].map((t) => t.src)
-    expect(tiles().some((url) => url.includes(`/${dayBefore(4)}/`))).toBe(true)
+    expect(tiles().some((url) => url.includes(`time=${dayBefore(4)}`))).toBe(true)
     expect(document.querySelector('.leaflet-control-attribution').textContent).toContain('NASA')
     await userEvent.click(screen.getByRole('radio', { name: 'Street' }))
     expect(screen.queryByText(/^Photo of /)).toBeNull()

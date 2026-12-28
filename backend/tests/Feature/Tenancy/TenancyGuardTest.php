@@ -27,7 +27,7 @@ class TenancyGuardTest extends TestCase
     /** Routes that do not work inside an organization, and why. Everything else needs `tenant`. */
     private const WITHOUT_ORGANIZATION = [
         'public' => [
-            'health', 'metals.index', 'metals.show', 'standards.index', 'standards.show',
+            'health', 'map.places', 'metals.index', 'metals.show', 'standards.index', 'standards.show',
             'auth.register', 'auth.login', 'auth.password.email', 'auth.password.reset', 'auth.verification.verify', 'auth.email.change.confirm',
             'auth.invitations.lookup', 'auth.invitations.accept',
             'attachments.download', // signed; names organization and person and checks both again
@@ -47,6 +47,7 @@ class TenancyGuardTest extends TestCase
             'activity-logs.index', 'activity-logs.actions', 'activity-logs.export', 'login-history.index',
             'organizations.index', 'organizations.store', 'organizations.suspend', 'organizations.archive', 'organizations.restore',
             'organizations.owner', 'organizations.support-access.store', 'support-access.destroy',
+            'system-map-layers.index', 'system-map-layers.update',
         ],
     ];
 
@@ -160,7 +161,7 @@ class TenancyGuardTest extends TestCase
             "/DB::(table|select|statement|update|delete|insert)\\(\\s*['\"][^'\"]*\\b({$tables})\\b/" => ['app/Support/Tenancy/TenancyCheck.php'],
             "/Rule::(exists|unique)\\(\\s*['\"]({$tables})['\"]/" => ['app/Support/Tenancy/TenantRule.php'],
             "/['\"](exists|unique):({$tables})\\b/" => [],
-            '/\b(Cache::|cache\()/' => ['app/Support/Tenancy/TenantCache.php'],
+            '/\b(Cache::|cache\()/' => ['app/Support/Tenancy/TenantCache.php', 'app/Services/Map/Places/NominatimSearch.php'],
             '/\bStorage::/' => ['app/Support/Tenancy/TenantFiles.php', 'app/Support/PrivateImages.php'],
         ];
 

@@ -20,7 +20,7 @@ export const LINK = 'text-left font-semibold text-[#0b7a86] hover:underline'
 export function ProjectFilter({ value, onChange, all = 'All projects', required = false }) {
   const { data } = useApi('/projects', { per_page: 100 })
   return (
-    <select aria-label="Project" value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT} sm:w-52`}>
+    <select aria-label="Project" value={value} onChange={(e) => onChange(e.target.value)} className={`${INPUT} ${required ? '' : 'sm:w-52'}`}>
       <option value="">{required ? 'Choose a project' : all}</option>
       {(data ?? []).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
     </select>

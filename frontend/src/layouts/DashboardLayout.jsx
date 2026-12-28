@@ -81,7 +81,7 @@ function UserMenu({ user }) {
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Account menu"
-        className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition hover:bg-mint"
+        className="flex items-center gap-2.5 rounded-xl py-1 transition sm:px-1.5 hover:bg-mint"
       >
         <Avatar name={user.name} photoUrl={user.photo_url} className="h-10 w-10 text-sm" />
         <span className="hidden text-left leading-tight sm:block">
@@ -275,8 +275,8 @@ export default function DashboardLayout() {
   return (
     <div className="relative isolate min-h-screen bg-[#f7f9f4]">
       {/* top bar */}
-      <header className="sticky top-0 z-40 print:hidden flex h-16 items-center gap-3 border-b border-ink/8 bg-[#fbfbf1]/95 pr-4 backdrop-blur sm:h-18 sm:pr-6 lg:ml-58 lg:pl-6">
-        <div className="flex h-full items-center gap-2 pl-3 lg:hidden">
+      <header className="sticky top-0 z-40 print:hidden flex h-16 items-center gap-2 border-b border-ink/8 bg-[#fbfbf1]/95 pr-3 backdrop-blur sm:h-18 sm:gap-3 sm:pr-6 lg:ml-58 lg:pl-6">
+        <div className="flex h-full items-center gap-1 pl-1 sm:gap-2 sm:pl-3 lg:hidden">
           <button
             type="button"
             onClick={() => setDrawer(true)}
