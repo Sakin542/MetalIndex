@@ -143,10 +143,10 @@ class SiteAccessTest extends SiteTestCase
                 $this->ask('GET', "/sites/{$this->place->id}")->assertJsonPath('data.can', ['update' => false, 'archive' => false, 'restore' => false, 'delete' => false]);
             }
         }
-        // Samples of a project on hold are not affected.
+        // Neither can samples of a project on hold.
         $this->setStatus('on_hold');
         $this->actAs($this->researcher);
-        $this->ask('POST', '/samples', ['project_id' => $this->project->id, 'sampling_site_id' => $this->place->id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01'])->assertCreated();
+        $this->ask('POST', "{$this->path}/samples", ['sampling_site_id' => $this->place->id, 'sample_type' => 'soil', 'status' => 'planned'])->assertConflict();
     }
 
     public function test_notes_belong_to_their_author_and_managers_can_remove_them(): void

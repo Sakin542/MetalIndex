@@ -28,7 +28,7 @@ describe('charts of the dashboard', () => {
   const overview = {
     months: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, samples: i === 8 ? 7 : 0, results: i === 8 ? 28 : 0 })),
     results: { sign_off: 3, review: 5, approved: 40, flagged: 1, rejected: 0 },
-    samples: { collected: 1, in_transit: 2, received: 4, in_analysis: 6, analyzed: 9, rejected: 0, archived: 0 },
+    samples: { collected: 1, stored: 0, sent_to_laboratory: 2, received: 4, in_analysis: 6, completed: 9 },
     metals: { medium: 'water', unit: 'mg/L', reference: 'WHO', rows: [{ metal: 'Pb', n: 20, mean: 0.02, limit: 0.01, ratio: 2, above: 12 }, { metal: 'Cd', n: 20, mean: 0.001, limit: 0.003, ratio: 0.33, above: 0 }] },
     projects: [{ id: 4, name: 'River study', status: 'active', samples: 10, results: 40, approved: 30 }],
   }

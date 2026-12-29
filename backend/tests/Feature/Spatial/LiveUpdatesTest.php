@@ -142,7 +142,7 @@ class LiveUpdatesTest extends SpatialTestCase
         $sent = Event::dispatched(SpatialAnalysisChanged::class)->map(fn (array $args) => $args[0]);
         $this->assertSame(['queued', 'running', 'ready'], $sent->pluck('status')->all());
         $this->assertSame(['id' => $analysis->id, 'version' => 2, 'status' => 'ready', 'outdated' => false], $sent->last()->broadcastWith());
-        $this->assertSame(["private-spatial.{$this->org->id}.{$this->project->id}.{$this->manager->id}", "private-spatial.{$this->org->id}.{$this->project->id}.{$this->researcher->id}"], array_map(strval(...), $sent->last()->broadcastOn()));
+        $this->assertSame(["private-project.{$this->org->id}.{$this->project->id}.{$this->manager->id}", "private-project.{$this->org->id}.{$this->project->id}.{$this->researcher->id}"], array_map(strval(...), $sent->last()->broadcastOn()));
     }
 
     public function test_only_people_who_may_see_the_analysis_get_messages(): void
@@ -170,7 +170,7 @@ class LiveUpdatesTest extends SpatialTestCase
     {
         config(['broadcasting.default' => 'reverb', 'broadcasting.connections.reverb.key' => 'key', 'broadcasting.connections.reverb.secret' => 'secret', 'broadcasting.connections.reverb.app_id' => '1', 'broadcasting.connections.reverb.options' => ['host' => '127.0.0.1', 'port' => 1, 'scheme' => 'http']]);
         $ask = fn (User $as, string $channel, ?int $org = null) => $this->actingAs($as)->ask('POST', '/broadcasting/auth', ['socket_id' => '1.2', 'channel_name' => $channel], $org);
-        $own = fn (User $user, ?int $project = null, ?int $org = null) => 'private-spatial.'.($org ?? $this->org->id).'.'.($project ?? $this->project->id).".{$user->id}";
+        $own = fn (User $user, ?int $project = null, ?int $org = null) => 'private-project.'.($org ?? $this->org->id).'.'.($project ?? $this->project->id).".{$user->id}";
 
         $this->assertSame('key:'.hash_hmac('sha256', '1.2:'.$own($this->viewer), 'secret'), $ask($this->viewer, $own($this->viewer))->assertOk()->json('data.auth'));
         $ask($this->viewer, $own($this->manager))->assertForbidden();

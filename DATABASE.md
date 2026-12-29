@@ -35,7 +35,7 @@ The schema is normalised to third normal form and grouped into eight areas:
 |---|---|
 | Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories`, `user_preferences` |
 | Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_objectives`, `project_study_areas`, `project_milestones`, `project_tasks` |
-| Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_transfers` |
+| Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_containers`, `sample_readings`, `sample_status_changes`, `sample_counters`, `sample_imports`, `preservation_rules`, `sample_transfers` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
 | Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
@@ -159,6 +159,10 @@ erDiagram
     SAMPLING_SITES ||--o{ SITE_NOTES : has
     SAMPLING_SITES ||--o{ SAMPLES : "collected at (same project)"
     SAMPLES ||--o{ SAMPLE_TRANSFERS : "chain of custody"
+    SAMPLES ||--o{ SAMPLE_CONTAINERS : "kept in"
+    SAMPLES ||--o{ SAMPLE_READINGS : "measured in the field"
+    SAMPLES ||--o{ SAMPLE_STATUS_CHANGES : history
+    SAMPLES |o--o{ SAMPLES : "field duplicate of"
     SAMPLES ||--o{ MEASUREMENTS : analysed
     HEAVY_METALS ||--o{ MEASUREMENTS : "measured metal"
     LABORATORIES ||--o{ MEASUREMENTS : performed
@@ -183,9 +187,12 @@ erDiagram
         bigint id PK
         bigint project_id FK
         bigint sampling_site_id FK "composite with project_id"
-        string sample_code "unique per project"
+        string sample_code "unique per organization, never reused"
         string sample_type
-        date collection_date
+        string qc_kind "only normal ones are environmental"
+        string status
+        datetime collected_at "UTC"
+        int version
     }
     MEASUREMENTS {
         bigint id PK
@@ -325,7 +332,14 @@ section 8.
 | SamplingSite | sampling_sites | archived by status | | project, creator, depths, notes, photos, cover, samples, indexResults |
 | SiteDepth | site_depths | | | samplingSite |
 | SiteNote | site_notes | | | samplingSite, author |
-| Sample | samples | yes | | project, samplingSite, collector, measurements, qaqcRecords, transfers, indexResults |
+| Sample | samples | yes | | project, samplingSite, visit, collector, original, duplicates, containers, readings, statusChanges, photos, measurements, qaqcRecords, transfers, indexResults |
+| SampleContainer | sample_containers | | | sample |
+| SampleReading | sample_readings | | | sample |
+| SampleStatusChange | sample_status_changes | | append-only | sample |
+| SampleCounter | sample_counters | | | |
+| SampleImport | sample_imports | | | project |
+| PreservationRule | preservation_rules | | | heavyMetal |
+| SavedFilter | saved_filters | | | |
 | Measurement | measurements | | after approval | sample, heavyMetal, laboratory, instrument, analyticalMethod, analyst, validator, qaqcRecords |
 | HeavyMetal | heavy_metals | | | standardLimits, measurements |
 | Standard | standards | | | limits |
@@ -391,7 +405,7 @@ have `organization_id`, except `heavy_metals`. It is required, or empty for shar
 | sampling_sites | Sites | unique (`organization_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges. `details` JSON holds the fields of the type; `version` refuses old edits; `import_key` stops double imports. Numbers come from `projects.last_site_number`, which only goes up |
 | site_depths | Planned depths | typed value and `unit`, and DECIMAL metres; composite FK (`organization_id`, `sampling_site_id`) |
 | site_notes | Notes of a site | `category`, `is_pinned`, `edited_at`; composite FK (`organization_id`, `sampling_site_id`) |
-| samples | Samples | unique (`organization_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`) |
+| samples | Samples | unique (`organization_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`); unique `request_key`, `prepared_key` and `import_key` stop double saving; `version` refuses old edits. See STEP 14 in [section 9](#9-migrations) |
 | heavy_metals | Metal catalogue | `symbol`, `name`, `atomic_number` unique; `is_active` |
 | analytical_methods | Methods | unique (`method_code`, `version`); `applicable_sample_types` JSON |
 | instruments | Instruments | unique (`organization_id`, `instrument_code`); calibration dates |
@@ -491,6 +505,8 @@ repeats it. MySQL adds an index for every foreign key that no other index starts
 | Sites in a map bounding box | (`latitude`, `longitude`); MySQL also SPATIAL (`location`) |
 | Samples of a site over time | (`sampling_site_id`, `collection_date`) |
 | Samples by date or status | (`collection_date`), (`status`) |
+| Samples of a project by status, type, time or field ID | (`organization_id`, `project_id`, …) with `status`, `sample_type`, `collected_at` or `field_code` |
+| Samples whose holding time ends | (`organization_id`, `holding_ends_at`) |
 | Measurements of a sample per metal | (`sample_id`, `heavy_metal_id`) |
 | Measurements of a metal over time | (`heavy_metal_id`, `measurement_date`) |
 | Measurements per laboratory over time | (`laboratory_id`, `measurement_date`) |
@@ -607,6 +623,21 @@ Managers. No existing record is changed ([SPATIAL.md](SPATIAL.md)).
 |---|---|
 | `spatial_analyses` | Method, data filters, settings, seed, state and progress. `mode` is live or snapshot; `source_id` names the analysis of a snapshot |
 | `spatial_analysis_versions` | Every result with its data, settings, software versions and reason. Never changed |
+
+STEP 14 adds 4 migrations (`2026_12_31_000001` to `000004`): new columns of `samples`, two of `measurements`, 7 tables, and
+the sample permissions of Project Managers, and chromium VI beside total chromium. Nothing is deleted. *in_transit* becomes *sent_to_laboratory*, *analyzed* and
+*archived* become *completed*, and the first line of the status history names the old status
+([SAMPLES.md](SAMPLES.md#18-upgrading-from-step-13)).
+
+| Table | Content |
+|---|---|
+| `sample_counters` | The last number of each ID format. It only goes up |
+| `sample_status_changes` | From, to, time, person and reason. Never changed or deleted |
+| `sample_containers` | Containers and their preservation. A QR code will belong to one of them |
+| `sample_readings` | pH, temperature and other field readings |
+| `preservation_rules` | Container, preservation and holding time by type and metal, with source and version |
+| `sample_imports` | CSV files that run in the background, with progress |
+| `saved_filters` | Own filters of a list |
 
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 

@@ -2,11 +2,15 @@
 
 namespace App\Http\Requests\Site;
 
+use App\Enums\QcKind;
+use App\Enums\SampleStatus;
+use App\Enums\SampleType;
 use App\Enums\SitePurpose;
 use App\Enums\SiteStatus;
 use App\Enums\SiteType;
 use App\Http\Requests\ApiListRequest;
 use App\Models\Project;
+use App\Models\Sample;
 use App\Models\SamplingSite;
 use App\Services\Map\LayerFeatures;
 use App\Support\Map\Box;
@@ -29,6 +33,9 @@ class ListSitesRequest extends ApiListRequest
             'purpose' => ['nullable', Rule::enum(SitePurpose::class)],
             'site_status' => ['nullable', Rule::enum(SiteStatus::class)],
             'area' => ['nullable', 'string', 'max:100'],
+            // Only sites with such samples.
+            'sample_type' => ['nullable', Rule::enum(SampleType::class)],
+            'sample_status' => ['nullable', Rule::enum(SampleStatus::class)],
             // Registered between these days.
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', ...($this->filled('from') ? ['after_or_equal:from'] : [])],
@@ -61,12 +68,22 @@ class ListSitesRequest extends ApiListRequest
             ->when($filters['purpose'] ?? null, fn (Builder $q, $purpose) => $q->where('purpose', $purpose))
             ->when($filters['area'] ?? null, fn (Builder $q, $area) => $q->tap($any(self::AREA, $area)))
             ->when($filters['search'] ?? null, fn (Builder $q, $text) => $q->tap($any(['site_name', 'site_code', 'field_code'], $text)))
+            ->when(isset($filters['sample_type']) || isset($filters['sample_status']), fn (Builder $q) => $q->whereIn('sampling_sites.id', $this->samples()->select('sampling_site_id')))
             ->when($filters['from'] ?? null, fn (Builder $q, $day) => $q->where('created_at', '>=', "{$day} 00:00:00"))
             ->when($filters['to'] ?? null, fn (Builder $q, $day) => $q->where('created_at', '<=', "{$day} 23:59:59"))
             ->when(Box::parse($filters['bbox'] ?? null), fn (Builder $q, Box $box) => $q->withinBounds($box->south, $box->west, $box->north, $box->east))
             ->when($filters['admin_area'] ?? null, fn (Builder $q, $area) => $q->whereRaw('ST_Contains((SELECT geom FROM map_features WHERE id = ?), sampling_sites.location)', [app(LayerFeatures::class)->area($area) ?? 0]))
             ->when($filters['drawn'] ?? null, fn (Builder $q, $outline) => $q->whereRaw("ST_Contains(ST_GeomFromText(?, 4326, 'axis-order=long-lat'), sampling_sites.location)", [self::polygon($outline)]))
             ->orderBy($filters['sort'] ?? 'id', $filters['direction'] ?? (isset($filters['sort']) ? 'asc' : 'desc'))->orderByDesc('id');
+    }
+
+    /** The samples counted at the sites: normal ones that this person sees. Without a status, planned and cancelled ones do not count. @return Builder<Sample> */
+    public function samples(): Builder
+    {
+        $filters = $this->filters();
+
+        return Sample::query()->visibleTo($this->user())->when($filters['sample_type'] ?? null, fn (Builder $q, $type) => $q->where('samples.sample_type', $type))
+            ->when($filters['sample_status'] ?? null, fn (Builder $q, $status) => $q->where('samples.status', $status)->where('samples.qc_kind', QcKind::Normal), fn (Builder $q) => $q->environmental());
     }
 
     /** Closed here; what was drawn is only a list of corners. */

@@ -26,8 +26,8 @@ class UpdateSettingsRequest extends ApiRequest
         $rules = SettingsCatalogue::rules();
 
         foreach (array_keys(SettingsCatalogue::defaults()) as $key) {
-            // An empty list of domains is a real value: every domain is allowed.
-            array_unshift($rules[$key], 'sometimes', $key === 'allowed_email_domains' ? 'present' : 'required');
+            // Empty is a real value here: every domain is allowed, no procedure is linked.
+            array_unshift($rules[$key], 'sometimes', in_array($key, ['allowed_email_domains', 'safety_procedure_url'], true) ? 'present' : 'required');
         }
 
         return $rules;
@@ -53,8 +53,8 @@ class UpdateSettingsRequest extends ApiRequest
     {
         $values = $this->validated();
 
-        if (isset($values['invitation_expiry_days'])) {
-            $values['invitation_expiry_days'] = (int) $values['invitation_expiry_days'];
+        foreach (['invitation_expiry_days', 'sample_gps_warning_m', 'holding_warning_hours'] as $number) {
+            isset($values[$number]) && $values[$number] = (int) $values[$number];
         }
 
         return $values;

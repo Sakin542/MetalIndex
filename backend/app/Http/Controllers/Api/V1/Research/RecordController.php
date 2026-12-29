@@ -13,6 +13,7 @@ use App\Services\Access\ActivityLogger;
 use App\Services\Research\Notifier;
 use App\Services\Research\RecordRules;
 use App\Services\Research\ReportBuilder;
+use App\Services\Samples\SampleStatuses;
 use App\Support\CommonRules;
 use App\Support\Csv;
 use App\Support\Projects\ProjectAccess;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** List, open, create, change, archive and export of every module in ResearchModules except projects (ProjectController). */
+/** List, open, create, change, archive and export of every module in ResearchModules except those with a controller of their own. */
 class RecordController extends ResearchController
 {
     public function __construct(ActivityLogger $activity, private readonly Notifier $notifier, private readonly ReportBuilder $reports)
@@ -97,7 +98,8 @@ class RecordController extends ResearchController
         DB::transaction(function () use ($record) {
             $record->save();
             if ($record instanceof Models\SampleTransfer) {
-                $record->sample->update(['status' => SampleStatus::InTransit]);
+                $sample = Models\Sample::query()->lockForUpdate()->findOrFail($record->sample_id);
+                app(SampleStatuses::class)->move($sample, SampleStatus::Sent, $this->user());
             }
             $this->log($record, 'created');
         });
@@ -230,7 +232,6 @@ class RecordController extends ResearchController
             $record instanceof Models\Report => ['content' => $this->reports->content($record)],
             $record instanceof Models\Dataset => ['versions' => $record->versions()->with('creator:id,name')->get()->map(fn ($v) => Present::row($v))->all()],
             $record instanceof Models\Analysis => AnalysisController::versions($record),
-            $record instanceof Models\Sample => ['transfers' => $record->transfers()->with(['sender:id,name', 'receiver:id,name'])->latest('id')->get()->map(fn ($t) => Present::row($t))->all()],
             default => [],
         };
     }

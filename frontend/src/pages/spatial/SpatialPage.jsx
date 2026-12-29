@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { ChartScatter, Columns2, Plus } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { useDebouncedInput, useListParams } from '../../hooks/useListParams.js'
-import { useSpatialLive } from '../../hooks/useSpatialLive.js'
+import { useLive } from '../../hooks/useLive.js'
 import { fmtTime, SAMPLE_TYPES, labelOf } from '../../lib/research.js'
 import { KIND_OPTIONS, SPATIAL_HOME } from '../../lib/spatial.js'
 import { Badge, BTN, BTN_GHOST, Empty, INPUT, PageHeader, PANEL, SearchBox } from '../../components/dashboard/ui.jsx'
@@ -28,7 +28,7 @@ export default function SpatialPage() {
   const { page, ...filters } = params
   const request = useApi('/spatial-analyses', { ...filters, page })
   const [search, setSearch] = useDebouncedInput(params.search, useCallback((text) => setParams({ search: text }), [setParams]))
-  const connection = useSpatialLive((request.data ?? []).map((r) => r.project.id), user.id, request.reload)
+  const { state: connection } = useLive((request.data ?? []).map((r) => r.project.id), user.id, 'spatial', request.reload)
   const config = useMemo(() => table(connection), [connection])
   const filtered = Object.values(filters).some(Boolean)
   const mayCreate = request.meta?.can_create

@@ -16,7 +16,9 @@ class HeavyMetalSeeder extends Seeder
     private const METALS = [
         ['Pb', 'Lead', 82, 207.2, 'Post-transition metal'],
         ['Cd', 'Cadmium', 48, 112.414, 'Transition metal'],
-        ['Cr', 'Chromium', 24, 51.9961, 'Transition metal'],
+        ['Cr', 'Chromium (total)', 24, 51.9961, 'Transition metal'],
+        // Not an element of its own: the atomic number is unique, so it stays empty.
+        [HeavyMetal::CHROMIUM_VI, 'Chromium VI (hexavalent)', null, 51.9961, 'Transition metal'],
         ['As', 'Arsenic', 33, 74.9216, 'Metalloid'],
         ['Hg', 'Mercury', 80, 200.592, 'Transition metal'],
         ['Ni', 'Nickel', 28, 58.6934, 'Transition metal'],

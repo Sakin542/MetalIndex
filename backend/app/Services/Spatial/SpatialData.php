@@ -5,6 +5,7 @@ namespace App\Services\Spatial;
 use App\Enums\EnvironmentalMedium;
 use App\Enums\QaqcRecordType;
 use App\Enums\QaqcResultStatus;
+use App\Enums\QcKind;
 use App\Enums\SampleType;
 use App\Exceptions\ApiException;
 use App\Models\IndexResult;
@@ -156,7 +157,7 @@ class SpatialData
     private function placed(Builder $query, string $table, int $projectId, array $filters): Builder
     {
         return $query->join('samples', 'samples.id', '=', "{$table}.sample_id")->join('sampling_sites', 'sampling_sites.id', '=', 'samples.sampling_site_id')
-            ->where('samples.project_id', $projectId)->where('samples.sample_type', $filters['environment'])->whereNull('samples.deleted_at')->whereNull('sampling_sites.deleted_at')
+            ->where('samples.project_id', $projectId)->where('samples.sample_type', $filters['environment'])->where('samples.qc_kind', QcKind::Normal)->whereNull('samples.deleted_at')->whereNull('sampling_sites.deleted_at')
             ->when($filters['from'], fn (Builder $q, string $day) => $q->where('samples.collection_date', '>=', $day))
             ->when($filters['to'], fn (Builder $q, string $day) => $q->where('samples.collection_date', '<', date('Y-m-d', strtotime("{$day} +1 day"))))
             ->when($filters['plan_id'], fn (Builder $q, int $id) => $q->whereIn('sampling_sites.id', SamplingPlanPoint::query()->where('sampling_plan_id', $id)->whereNotNull('sampling_site_id')->select('sampling_site_id')))

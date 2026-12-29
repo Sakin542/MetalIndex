@@ -10,6 +10,8 @@ use App\Policies\RecordPolicy;
 use App\Services\Map\Places\NominatimSearch;
 use App\Services\Map\Places\NoPlaceSearch;
 use App\Services\Map\Places\PlaceSearch;
+use App\Services\Samples\HoldingTimes;
+use App\Services\Samples\SampleLive;
 use App\Services\Spatial\LiveUpdates;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
@@ -20,6 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobExceptionOccurred;
 use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         // One per request and per queued job, never shared between them.
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(LiveUpdates::class);
+        $this->app->scoped(SampleLive::class);
 
         // Another place search: write a class for it and choose it here.
         $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
@@ -50,6 +54,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureMorphMap();
         $this->configureQueue();
         $this->configureLiveUpdates();
+        $this->configureSampleMessages();
 
         // {organization} in a route checks access first; everything below it is looked up inside it.
         Route::bind('organization', fn (string $id) => OrganizationAccess::bind(request(), $id));
@@ -129,6 +134,12 @@ class AppServiceProvider extends ServiceProvider
             'sampling_plan' => Models\SamplingPlan::class,
             'sampling_visit' => Models\SamplingVisit::class,
             'sample' => Models\Sample::class,
+            'sample_container' => Models\SampleContainer::class,
+            'sample_reading' => Models\SampleReading::class,
+            'sample_status_change' => Models\SampleStatusChange::class,
+            'sample_import' => Models\SampleImport::class,
+            'preservation_rule' => Models\PreservationRule::class,
+            'saved_filter' => Models\SavedFilter::class,
             'measurement' => Models\Measurement::class,
             'laboratory' => Models\Laboratory::class,
             'standard' => Models\Standard::class,
@@ -199,7 +210,7 @@ class AppServiceProvider extends ServiceProvider
         Models\QAQCRecord::saved(fn (Models\QAQCRecord $r) => $r->measurement_id === null || $r->measurement === null ? null : $live()->measurement($r->measurement, $approved($r->measurement)));
         Models\QAQCRecord::deleted(fn (Models\QAQCRecord $r) => $r->measurement_id === null || $r->measurement === null ? null : $live()->measurement($r->measurement, $approved($r->measurement)));
         Models\IndexResult::saved(fn (Models\IndexResult $r) => $r->sample_id === null ? null : $live()->index($r->sample_id, $r->pollution_index_id));
-        Models\Sample::updated(fn (Models\Sample $s) => $s->isDirty(['project_id', 'sampling_site_id', 'sample_type', 'collection_date', 'sample_depth', 'depth_unit']) ? $live()->sample($s) : null);
+        Models\Sample::updated(fn (Models\Sample $s) => $s->isDirty(['project_id', 'sampling_site_id', 'sample_type', 'collection_date', 'sample_depth', 'depth_unit', 'qc_kind']) ? $live()->sample($s) : null);
         Models\Sample::deleted(fn (Models\Sample $s) => $live()->sample($s));
         Models\Sample::restored(fn (Models\Sample $s) => $live()->sample($s));
         Models\SamplingSite::updated(fn (Models\SamplingSite $s) => $s->isDirty(['latitude', 'longitude']) ? $live()->site($s, 'A site was moved') : null);
@@ -209,6 +220,23 @@ class AppServiceProvider extends ServiceProvider
         Models\StandardLimit::updated(fn (Models\StandardLimit $l) => $live()->dependency($l));
         Models\ProjectStudyArea::saved(fn (Models\ProjectStudyArea $a) => $a->wasRecentlyCreated || $a->wasChanged('boundary') ? $live()->dependency($a) : null);
         Models\Project::updated(fn (Models\Project $p) => $p->wasChanged('status') && $p->status === ProjectStatus::Active ? $live()->reopened($p) : null);
+    }
+
+    /** Whatever changes a sample (form, status, transfer, import), open pages hear about it. */
+    private function configureSampleMessages(): void
+    {
+        $live = fn (): SampleLive => $this->app->make(SampleLive::class);
+
+        Models\Sample::created(fn (Models\Sample $s) => $live()->note($s, 'created'));
+        Models\Sample::updated(fn (Models\Sample $s) => $live()->note($s, $s->isDirty('status') ? 'status' : 'updated'));
+        Models\Sample::deleted(fn (Models\Sample $s) => $live()->note($s, 'deleted'));
+        // The metals of a project decide which holding times count.
+        Models\Project::updated(function (Models\Project $project) use ($live) {
+            if ($project->isDirty('target_metals')) {
+                $this->app->make(HoldingTimes::class)->refresh(null, $project->id);
+                DB::afterCommit(fn () => $live()->many($project->id));
+            }
+        });
     }
 
     /**

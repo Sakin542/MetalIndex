@@ -52,28 +52,6 @@ describe('lists of records', () => {
     expect(data).not.toHaveProperty('organization_id')
   })
 
-  test('offer only what the API allows', async () => {
-    await open('samples', ['samples.view'], { 'GET /samples': creatable([{ ...SAMPLE, can: {} }], false) })
-    await screen.findByRole('button', { name: 'S-0003' })
-    expect(screen.queryByRole('button', { name: 'Register sample' })).toBeNull()
-    expect(screen.queryByRole('button', { name: /^(Edit|Archive)/ })).toBeNull()
-  })
-
-  test('archive after asking', async () => {
-    const app = await open('samples', ['samples.view'], { 'GET /samples': creatable([SAMPLE]), 'DELETE /samples/3': reply.success(null) })
-    await userEvent.click(await screen.findByRole('button', { name: 'Archive S-0003' }))
-    expect(calls(app, 'DELETE /samples/3')).toHaveLength(0)
-    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Archive' }))
-    await waitFor(() => expect(calls(app, 'DELETE /samples/3')).toHaveLength(1))
-  })
-
-  test('open details with files', async () => {
-    const app = await open('samples', ['samples.view'], { 'GET /samples': creatable([SAMPLE]), 'GET /samples/3': reply.success({ ...SAMPLE, transfers: [] }) })
-    await userEvent.click(await screen.findByRole('button', { name: 'S-0003' }))
-    expect(await within(screen.getByRole('dialog')).findByText('Sadarghat (ST-0002)')).toBeTruthy()
-    await waitFor(() => expect(calls(app, 'GET /attachments')[0].params).toEqual({ type: 'sample', id: 3 }))
-  })
-
   test('review a signed off result with a decision', async () => {
     const app = await open('measurements', ['measurements.view'], { 'GET /measurements': creatable([RESULT], false), 'POST /measurements/9/review': reply.success(RESULT) })
     expect(await screen.findByText('0.0123 mg/L')).toBeTruthy()

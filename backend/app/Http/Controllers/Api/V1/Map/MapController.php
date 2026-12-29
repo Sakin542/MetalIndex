@@ -30,7 +30,7 @@ class MapController extends ResearchController
         $this->requireView('sampling_sites.view');
         $values = $request->validate(['bbox' => ['required'], 'zoom' => ['required', 'integer', 'between:0,22'], 'group' => ['nullable', 'boolean']]);
         $box = Box::parse($values['bbox']);
-        $found = $markers->of($request->rows(), (int) $values['zoom'], ($box->south + $box->north) / 2, $request->boolean('group', true));
+        $found = $markers->of($request->rows(), (int) $values['zoom'], ($box->south + $box->north) / 2, $request->boolean('group', true), $this->access()->may('samples.view') ? $request->samples() : null);
 
         return ApiResponse::success(['sites' => $found['sites'], 'clusters' => $found['clusters']], meta: ['total' => $found['total'], 'shown' => $found['shown'], 'truncated' => $found['truncated']]);
     }

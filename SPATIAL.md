@@ -53,6 +53,7 @@ Then keep these running, each in its own terminal, besides the API and the front
 | Command (in `backend/`) | Purpose |
 |---|---|
 | `php artisan reverb:start` | WebSocket server, port 8090. Port 8080 belongs to phpMyAdmin |
+| `php artisan queue:work --queue=live --sleep=0.2` | Live messages about samples ([SAMPLES.md](SAMPLES.md#2-live-updates)) |
 | `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | Calculations. Start it twice: a long surface then does not delay a quick map |
 | `php artisan schedule:work` | Starts calculations again that were lost, for example after a restart |
 
@@ -119,6 +120,12 @@ Keep the programs running with Supervisor:
 ```ini
 [program:metalindex-reverb]
 command=php /var/www/metalindex/backend/artisan reverb:start
+user=www-data
+autostart=true
+autorestart=true
+
+[program:metalindex-live]
+command=php /var/www/metalindex/backend/artisan queue:work --queue=live --sleep=0.2 --max-time=3600
 user=www-data
 autostart=true
 autorestart=true
@@ -367,7 +374,7 @@ All paths start with `/api/v1` and need a login and `X-Organization-Id`.
 A long calculation answers 202 with the address of its status. 409: somebody else changed the analysis. 422: the
 question cannot be answered with these data, with the reason. 429: too many calculations are waiting.
 
-**Live messages:** channel `private-spatial.{organization}.{project}.{user}`, event `spatial.changed`, content: ID, version
+**Live messages:** channel `private-project.{organization}.{project}.{user}`, event `spatial.changed`, content: ID, version
 number, status and whether it is outdated.
 
 ## 11. Security and privacy
@@ -381,10 +388,10 @@ number, status and whether it is outdated.
 
 ## 12. Limits and assumptions
 
-- MetalIndex does not record whether a water result is dissolved or total. Every water analysis asks for agreement.
+- A sample says whether its water was filtered, but an analysis does not separate dissolved and total metal yet. Every
+  water analysis asks for agreement.
 - Approved results are locked. There is no way yet to correct or withdraw one.
-- A sample cannot be marked as a blank or a field duplicate, and is not linked to a sampling plan. The filter for a
-  plan uses the sites that were made from it.
+- Blanks and field duplicates are left out. The filter for a plan uses the sites that were made from it.
 - There is no groundwater standard in the reference data. Use your own limit with a reason and source.
 - Distances are straight lines, not along a river. Population within a buffer is not available.
 - Study areas cannot be used for more than their outline: kriging and IDW do not know rivers, faults or aquifers.

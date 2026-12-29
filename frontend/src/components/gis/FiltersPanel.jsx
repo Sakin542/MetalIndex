@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react'
 import { PenLine, X } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { useDebouncedInput } from '../../hooks/useListParams.js'
+import { SAMPLE_STATUS } from '../../lib/research.js'
+import { TYPES } from '../../lib/samples.js'
 import { SITE_STATUS, SITE_TYPES } from '../../lib/sites.js'
 import { BTN, BTN_GHOST, Field, INPUT } from '../dashboard/ui.jsx'
 import { Options } from '../organization/parts.jsx'
@@ -34,8 +36,8 @@ function AreaFilter({ value, name, onChange }) {
   return LEVELS.filter(([key], i) => i === 0 || parents[key]).map(([key, label]) => <AreaSelect key={`${key}${parents[key]}`} level={key} label={label} parent={parents[key]} value={chosen[key]} onChange={change(key)} />)
 }
 
-/** draw: { active, corners, start(), finish(), undo(), addCentre(), cancel() } for the outline that is being drawn. */
-export default function FiltersPanel({ filters, setFilters, projects, areaName, draw }) {
+/** samples: the person may see them. draw: { active, corners, start(), finish(), undo(), addCentre(), cancel() } for the outline that is being drawn. */
+export default function FiltersPanel({ filters, setFilters, samples, projects, areaName, draw }) {
   const [search, setSearch] = useDebouncedInput(filters.search, useCallback((text) => setFilters({ search: text }), [setFilters]))
   const any = Object.values(filters).some(Boolean)
   const select = (key, label, all, options) => <Field label={label}><select value={filters[key]} onChange={(e) => setFilters({ [key]: e.target.value })} className={INPUT}><option value="">{all}</option><Options list={options} /></select></Field>
@@ -45,6 +47,8 @@ export default function FiltersPanel({ filters, setFilters, projects, areaName, 
       {projects && select('project_id', 'Project', 'All my projects', projects)}
       {select('site_type', 'Type', 'All types', SITE_TYPES)}
       {select('site_status', 'Status', 'All but archived', SITE_STATUS)}
+      {samples && select('sample_type', 'Has samples of', 'Any type', TYPES.filter(([type]) => type !== 'water'))}
+      {samples && select('sample_status', 'Has samples that are', 'Any status', SAMPLE_STATUS)}
       <div className="grid grid-cols-2 gap-2">
         <Field label="Registered from"><input type="date" value={filters.from} max={filters.to || undefined} onChange={(e) => setFilters({ from: e.target.value })} className={INPUT} /></Field>
         <Field label="until"><input type="date" value={filters.to} min={filters.from || undefined} onChange={(e) => setFilters({ to: e.target.value })} className={INPUT} /></Field>

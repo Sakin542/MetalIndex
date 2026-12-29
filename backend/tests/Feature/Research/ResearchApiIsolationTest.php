@@ -35,6 +35,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ['GET', '/members'], ['POST', '/members'], ['DELETE', '/members/1'], ['GET', '/candidates'], ['GET', '/progress'], ['GET', '/activity'],
             ['POST', '/status'], ['POST', '/archive'], ['POST', '/restore'], ['POST', '/duplicate'],
             ['GET', '/sites'], ['POST', '/sites'], ['GET', '/sites/check'], ['POST', '/sites/import'], ['GET', '/sampling-plans'], ['POST', '/sampling-plans'],
+            ['GET', '/samples'], ['POST', '/samples'], ['GET', '/samples/summary'], ['GET', '/samples/options'], ['POST', '/samples/check'],
             ['GET', '/objectives'], ['POST', '/objectives'], ['PUT', '/objectives/order'], ['PUT', '/objectives/1'], ['DELETE', '/objectives/1'], ['PUT', '/objectives/1/status'],
             ['GET', '/study-area'], ['PUT', '/study-area'],
             ['GET', '/milestones'], ['POST', '/milestones'], ['POST', '/milestones/starter'], ['PUT', '/milestones/1'], ['DELETE', '/milestones/1'], ['PUT', '/milestones/1/status'],
@@ -42,6 +43,10 @@ class ResearchApiIsolationTest extends ResearchTestCase
         'sites' => [
             ['GET', '/depths'], ['PUT', '/depths'], ['GET', '/history'], ['POST', '/archive'], ['POST', '/restore'], ['GET', '/notes'], ['POST', '/notes'], ['PUT', '/notes/1'], ['DELETE', '/notes/1'],
             ['GET', '/photos'], ['POST', '/photos'], ['PUT', '/photos/1'], ['DELETE', '/photos/1'], ['GET', '/photos/1/image'],
+        ],
+        'samples' => [
+            ['GET', '/history'], ['PUT', '/status'], ['PUT', '/readings'], ['POST', '/containers'], ['PUT', '/containers/1'], ['DELETE', '/containers/1'],
+            ['GET', '/photos'], ['POST', '/photos'], ['DELETE', '/photos/1'], ['GET', '/photos/1/image'],
         ],
         'sample-transfers' => [['POST', '/receive']], 'measurements' => [['POST', '/sign-off'], ['POST', '/review']], 'qaqc-records' => [['POST', '/review']],
         'datasets' => [['GET', '/download'], ['POST', '/versions']], 'analyses' => [['POST', '/run']],
@@ -116,8 +121,8 @@ class ResearchApiIsolationTest extends ResearchTestCase
             $result = ['heavy_metal_id' => $metal, 'measured_value' => 1, 'unit' => 'mg/L', 'measurement_date' => '2026-01-01', 'laboratory_id' => $foreignLab->id, 'analytical_method_id' => $foreignMethod->id];
             foreach ([
                 ["/projects/{$project}/sites", ['site_name' => 'x', 'site_type' => 'river', 'latitude' => 1, 'longitude' => 1]],
-                ['/samples', ['project_id' => $project, 'sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01']],
-                ['/samples', ['project_id' => $this->project->id, 'sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'collection_date' => '2026-01-01']],
+                ["/projects/{$project}/samples", ['sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'status' => 'planned']],
+                ["/projects/{$this->project->id}/samples", ['sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'status' => 'planned']],
                 ['/sample-transfers', ['sample_id' => $record->id, 'to_location' => 'x', 'transfer_date' => '2026-01-01']],
                 ['/measurements', ['sample_id' => $record->id, ...$result]],
                 ['/measurements', ['sample_id' => $sample->id, ...$result]],
@@ -183,7 +188,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
         Storage::fake('local');
         $own = $this->sample(['sample_code' => 'OWN-1']);
         $file = fn (string $text) => UploadedFile::fake()->createWithContent('data.csv', $text);
-        $samples = "site_code,sample_code,sample_type,collection_date\n%s,NEW-1,soil,2026-02-01\n";
+        $samples = "site_code,sample_type,status\n%s,soil,planned\n";
         $results = "sample_code,metal,value,unit,date,laboratory_code,method_code\n%s,Pb,1,mg/kg,2026-02-05,%s,%s\n";
         $this->actAs($this->researcher);
 
@@ -209,7 +214,8 @@ class ResearchApiIsolationTest extends ResearchTestCase
                 $import($path, $sample->project_id, $text)->assertNotFound();
                 $import($path, 999999, $text)->assertNotFound();
                 // Codes of others in a file for the own project.
-                $import($path, $this->project->id, $text)->assertUnprocessable();
+                $answer = $import($path, $this->project->id, $text);
+                $path === '/samples/import' ? $answer->assertAccepted()->assertJsonPath('data.imported', 0)->assertJsonPath('data.refused', 1) : $answer->assertUnprocessable();
             }
             if ($organization->is($this->b)) {
                 $import('/measurements/import', $this->project->id, sprintf($results, $own->sample_code, $laboratory->laboratory_code, $method->method_code))
@@ -242,6 +248,9 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ...array_map(fn (string $path) => "GET sampling-plans/{}/{$path}", ['strata', 'exclusions', 'map', 'generate', 'points', 'visits', 'versions', 'history', 'export']),
             ...array_map(fn (string $path) => "POST sampling-plans/{}/{$path}", ['check', 'generate', 'points', 'points/decide', 'points/suggest', 'points/{}/replace', 'versions', 'approve', 'archive', 'restore', 'create-sites', 'visits']),
             'PUT sampling-plans/{}/strata', 'PUT sampling-plans/{}/exclusions', 'DELETE sampling-plans/{}/generate', 'PUT sampling-plans/{}/points/{}', 'PUT sampling-plans/{}/visits/{}', 'PUT sampling-plans/{}/visits/{}/status',
+            // Samples\SampleAccessTest, SampleListTest, SampleImportTest, VisitSamplesTest; SampleHoldingTest for the rules
+            'GET samples/summary', 'GET samples/board', 'GET samples/options', 'POST samples/bulk', 'GET samples/import-template', 'GET samples/imports/{}', 'DELETE samples/imports/{}', 'GET visits/{}/samples', 'POST visits/{}/samples',
+            'GET samples/filters', 'POST samples/filters', 'DELETE samples/filters/{}', 'GET preservation-rules', 'POST preservation-rules', 'PUT preservation-rules/{}', 'DELETE preservation-rules/{}',
             // Map\MapSitesTest, SurroundingsTest, MapSearchTest; map/areas has only shapes that everybody may see
             'GET map/sites', 'GET map/extent', 'GET map/overlays', 'GET projects/{}/map/sites', 'GET projects/{}/map/extent', 'GET projects/{}/map/overlays', 'GET sites/{}/surroundings', 'GET map/search', 'GET map/areas', 'GET map/areas/{}',
             // Map\MapLayerTest

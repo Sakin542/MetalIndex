@@ -2,6 +2,7 @@
 
 namespace App\Services\Map;
 
+use App\Models\Sample;
 use App\Models\SamplingSite;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -14,15 +15,20 @@ class SiteMarkers
     /** The map goes no closer: here every group has to be spread out. */
     private const MAX_ZOOM = 19;
 
+    /** @var Builder<Sample>|null */
+    private ?Builder $samples = null;
+
     /** Members sent with a group of sites at one place. */
     private const SAME_PLACE = 100;
 
     /**
      * @param  Builder<SamplingSite>  $rows  Visible to the person, filtered, inside the shown part of the map
+     * @param  Builder<Sample>|null  $samples  Those counted at each site; NULL when the person may not see samples
      * @return array{total: int, shown: int, truncated: bool, sites: list<array<string, mixed>>, clusters: list<array<string, mixed>>}
      */
-    public function of(Builder $rows, int $zoom, float $latitude, bool $group): array
+    public function of(Builder $rows, int $zoom, float $latitude, bool $group, ?Builder $samples = null): array
     {
+        $this->samples = $samples;
         $rows = $rows->reorder();
         if (! $group) {
             $limit = config('map.limits.markers');
@@ -58,11 +64,14 @@ class SiteMarkers
     /** @return list<array<string, mixed>> */
     private function details(Builder $rows): array
     {
-        return $rows->with(['cover:id,attachable_type,attachable_id,description', 'project:id,organization_id,name'])
-            ->get(['id', 'organization_id', 'project_id', 'site_code', 'site_name', 'site_type', 'site_status', 'latitude', 'longitude'])
-            ->map(fn (SamplingSite $site) => [
+        $sites = $rows->with(['cover:id,attachable_type,attachable_id,description', 'project:id,organization_id,name'])
+            ->get(['id', 'organization_id', 'project_id', 'site_code', 'site_name', 'site_type', 'site_status', 'latitude', 'longitude']);
+        $counts = $this->samples === null ? null : (clone $this->samples)->whereIn('sampling_site_id', $sites->modelKeys())->toBase()->selectRaw('sampling_site_id, COUNT(*) AS n')->groupBy('sampling_site_id')->pluck('n', 'sampling_site_id');
+
+        return $sites->map(fn (SamplingSite $site) => [
                 'id' => $site->id, 'site_code' => $site->site_code, 'site_name' => $site->site_name, 'site_type' => $site->site_type->value, 'site_status' => $site->site_status->value,
                 'latitude' => (float) $site->latitude, 'longitude' => (float) $site->longitude, 'project' => $site->project->only(['id', 'name']),
+                'samples_count' => $counts === null ? null : (int) ($counts[$site->id] ?? 0),
                 'cover' => $site->cover === null ? null : ['id' => $site->cover->id, 'caption' => $site->cover->description],
             ])->all();
     }

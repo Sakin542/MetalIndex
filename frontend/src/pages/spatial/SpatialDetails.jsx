@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Archive, ArchiveRestore, Camera, ChartScatter, Download, Pencil, Share2 } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
-import { useSpatialLive } from '../../hooks/useSpatialLive.js'
+import { useLive } from '../../hooks/useLive.js'
 import { api, apiError } from '../../lib/api.js'
 import { humanize } from '../../lib/access.js'
 import { fmtNumber, fmtTime, labelOf } from '../../lib/research.js'
@@ -113,7 +113,7 @@ function Page({ analysis, request }) {
   const last = useRef(null)
   const { reload, mutate } = request
   const path = `/spatial-analyses/${analysis.id}`
-  const connection = useSpatialLive(analysis.state === 'snapshot' || analysis.archived_at ? [] : [analysis.project.id], user.id, (event) => { if (event === null || event.id === analysis.id) reload() })
+  const { state: connection } = useLive(analysis.state === 'snapshot' || analysis.archived_at ? [] : [analysis.project.id], user.id, 'spatial', (event) => { if (event === null || event.id === analysis.id) reload() })
 
   // A version never changes, so it is loaded once; the shown one stays until the next has arrived.
   const wanted = pinned ?? analysis.result_version

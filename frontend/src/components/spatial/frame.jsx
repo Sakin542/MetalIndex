@@ -10,7 +10,7 @@ import { useWorkspace } from '../research/context.js'
 import { TimeSlider } from './charts.jsx'
 import SpatialMap, { siteLines } from './SpatialMap.jsx'
 
-/** The state in words and colour. connection: see useSpatialLive. */
+/** The state in words and colour. connection: see useLive. */
 export function StateBadge({ analysis, connection }) {
   const [label, tone, meaning] = STATES[connection === 'offline' && analysis.state !== 'snapshot' ? 'offline' : analysis.state] ?? [analysis.state, 'gray', '']
   return <span title={meaning}><Badge tone={tone}>{label}</Badge></span>
@@ -60,7 +60,7 @@ export function StateBar({ analysis, connection, shown, paused, onPause, onRun, 
         <StateBadge analysis={analysis} connection={connection} />
         {analysis.is_preliminary && <Badge tone="orange">Preliminary</Badge>}
         <span>{analysis.calculated_at ? `Last update ${fmtTime(analysis.calculated_at, p)}, from ${analysis.results_count} ${analysis.results_count === 1 ? 'result' : 'results'}` : 'No result yet'}</span>
-        {!snapshot && !analysis.archived_at && <span className="text-ink/65">{{ live: 'Updates by itself', checking: 'Checked every 30 seconds', offline: 'No connection, trying again' }[connection]}</span>}
+        {!snapshot && !analysis.archived_at && <span className="text-ink/65">{{ live: 'Updates by itself', checking: 'Checked every 30 seconds', reconnecting: 'Checked every 30 seconds', offline: 'No connection, trying again' }[connection]}</span>}
         <span className="ml-auto flex flex-wrap gap-2">
           {!snapshot && shown && <button type="button" className={BTN_GHOST} aria-pressed={paused} onClick={onPause}>{paused ? <><Play className="h-4 w-4" aria-hidden="true" /> Show the newest</> : <><Pause className="h-4 w-4" aria-hidden="true" /> Pause updates</>}</button>}
           {analysis.can.cancel && <button type="button" className={BTN_GHOST} disabled={busy} onClick={onCancel}><Square className="h-4 w-4" aria-hidden="true" /> Stop</button>}

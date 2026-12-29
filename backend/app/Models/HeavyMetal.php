@@ -16,6 +16,9 @@ class HeavyMetal extends Model
 {
     use HasFactory;
 
+    /** Beside Cr, which is total chromium. It is kept in another way and for a shorter time, so only its own rules count. */
+    public const CHROMIUM_VI = 'CrVI';
+
     protected $table = 'heavy_metals';
 
     protected $fillable = [

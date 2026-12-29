@@ -44,7 +44,7 @@ export default function GisMap({
     const { siteLink: link } = latest.current
     const name = esc(site.site_name)
     const address = link?.(site)
-    const lines = [site.site_code, `${nameOfType(site.site_type)}, ${nameOfStatus(site.site_status).toLowerCase()}`, site.project?.name, formatCoords({ lat: site.latitude, lng: site.longitude })].filter(Boolean)
+    const lines = [site.site_code, `${nameOfType(site.site_type)}, ${nameOfStatus(site.site_status).toLowerCase()}`, site.project?.name, site.samples_count != null && `${site.samples_count} ${site.samples_count === 1 ? 'sample' : 'samples'}`, formatCoords({ lat: site.latitude, lng: site.longitude })].filter(Boolean)
     const box = popupOf(`<strong>${address ? `<a href="${esc(address)}">${name}</a>` : name}</strong>${lines.map((l) => `<br/>${esc(l)}`).join('')}`, coverOf(site))()
     box.querySelector('a')?.addEventListener('click', (e) => {
       if (e.ctrlKey || e.metaKey || e.shiftKey || !latest.current.onOpen) return

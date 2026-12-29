@@ -2,6 +2,7 @@
 
 namespace App\Services\Spatial;
 
+use App\Enums\QcKind;
 use App\Enums\SampleType;
 use App\Enums\SpatialKind;
 use App\Enums\ValidationStatus;
@@ -26,7 +27,7 @@ class SpatialOptions
     public function of(Project $project, ?SampleType $environment, ?int $metal, bool $internal): array
     {
         $statuses = $internal ? [ValidationStatus::Approved, ValidationStatus::Pending] : [ValidationStatus::Approved];
-        $inProject = fn (Builder $q) => $q->where('samples.project_id', $project->id)->whereNull('samples.deleted_at')->when($environment, fn (Builder $q) => $q->where('samples.sample_type', $environment));
+        $inProject = fn (Builder $q) => $q->where('samples.project_id', $project->id)->where('samples.qc_kind', QcKind::Normal)->whereNull('samples.deleted_at')->when($environment, fn (Builder $q) => $q->where('samples.sample_type', $environment));
         $measured = $inProject(Measurement::query()->join('samples', 'samples.id', '=', 'measurements.sample_id'))->whereIn('measurements.validation_status', $statuses);
         $counts = (clone $measured)->toBase()->groupBy('samples.sample_type', 'measurements.heavy_metal_id')->selectRaw("samples.sample_type, measurements.heavy_metal_id, SUM(CASE WHEN measurements.validation_status = 'approved' THEN 1 ELSE 0 END) AS approved, COUNT(*) AS n")->get();
         $metals = HeavyMetal::query()->whereKey($counts->pluck('heavy_metal_id')->unique())->orderBy('symbol')->get(['id', 'symbol', 'name']);

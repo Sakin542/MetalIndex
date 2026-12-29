@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api\V1\Spatial;
 
 use App\Http\Controllers\Controller;
 use App\Http\Responses\ApiResponse;
-use App\Services\Spatial\LiveChannels;
+use App\Services\Live\LiveChannels;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

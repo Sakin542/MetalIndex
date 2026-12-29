@@ -27,6 +27,10 @@ class MetalService
 
     public function update(HeavyMetal $metal, array $data): HeavyMetal
     {
+        if ($metal->symbol === HeavyMetal::CHROMIUM_VI && ($data['symbol'] ?? $metal->symbol) !== $metal->symbol) {
+            throw ApiException::conflict('The symbol of chromium VI cannot be changed: its preservation rules depend on it.');
+        }
+
         return $this->metals->update($metal, $data);
     }
 
@@ -35,6 +39,10 @@ class MetalService
      */
     public function delete(HeavyMetal $metal): void
     {
+        if ($metal->symbol === HeavyMetal::CHROMIUM_VI) {
+            throw ApiException::conflict('Chromium VI cannot be deleted: samples would get the holding time of the other metals.');
+        }
+
         // Friendly check; the RESTRICT foreign keys are the safety net for races.
         if ($this->metals->isUsed($metal)) {
             throw ApiException::conflict("{$metal->name} cannot be deleted because standard limits or measurements reference it. Deactivate it instead.");

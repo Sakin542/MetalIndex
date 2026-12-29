@@ -74,7 +74,7 @@ class AnalysisController extends ResearchController
         $this->requireView('analyses.compare');
         $values = $request->validate([
             'medium' => ['required', Rule::in(array_keys(Concentrations::UNIT))], 'project_id' => ['nullable', 'integer'],
-            'metal' => ['nullable', 'string', 'max:3'], 'group_by' => ['required', Rule::in(Statistics::GROUPS)],
+            'metal' => ['nullable', 'string', 'max:8'], 'group_by' => ['required', Rule::in(Statistics::GROUPS)],
         ]);
         $rows = $this->concentrations->approved($this->user(), $values['medium'], $values['project_id'] ?? null, $values['metal'] ?? null);
 
@@ -153,7 +153,7 @@ class AnalysisController extends ResearchController
     private function mapData(Request $request): array
     {
         $values = $request->validate([
-            'metal' => ['required', 'string', 'max:3', Rule::exists('heavy_metals', 'symbol')], 'medium' => ['required', Rule::in(array_keys(Concentrations::UNIT))],
+            'metal' => ['required', 'string', 'max:8', Rule::exists('heavy_metals', 'symbol')], 'medium' => ['required', Rule::in(array_keys(Concentrations::UNIT))],
             'project_id' => ['nullable', 'integer'], 'standard_id' => ['nullable', 'integer'],
         ]);
         $standard = isset($values['standard_id']) ? Standard::query()->findOrFail($values['standard_id']) : null;

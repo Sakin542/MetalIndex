@@ -67,6 +67,7 @@ class Measurement extends Model
             'measurement_status' => MeasurementStatus::class,
             'validation_status' => ValidationStatus::class,
             'validated_at' => 'datetime',
+            'needs_review_since' => 'datetime',
         ];
     }
 
@@ -124,10 +125,10 @@ class Measurement extends Model
         $query->where('validation_status', ValidationStatus::Approved);
     }
 
-    /** After approval only remarks may still be added. */
+    /** After approval only remarks may still be added, and that the field record of the sample was corrected. */
     protected function mutableColumns(): array
     {
-        return ['remarks'];
+        return ['remarks', 'needs_review_since', 'needs_review_reason'];
     }
 
     protected function historyIsLocked(): bool

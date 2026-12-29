@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Samples and results from CSV. Either the whole file is saved or nothing, and every
+ * Results from CSV (samples: SampleTransferController). Either the whole file is saved or nothing, and every
  * problem names its row, so a corrected file can simply be sent again.
  */
 class ImportController extends ResearchController
@@ -27,21 +27,6 @@ class ImportController extends ResearchController
     private const MAX_ROWS = 1000;
 
     private const MAX_MESSAGES = 50;
-
-    /** POST /samples/import */
-    public function samples(Request $request): JsonResponse
-    {
-        $this->requirePermission('field_data.import');
-        $project = $this->workingProject($request);
-        $sites = $project->samplingSites()->pluck('id', 'site_code');
-
-        return $this->import($request, 'samples', ['site_code', 'sample_code', 'sample_type', 'collection_date'], function (array $row) use ($project, $sites) {
-            return [
-                [...$row, 'project_id' => $project->id, 'sampling_site_id' => $sites[$row['site_code']] ?? null, 'collected_by' => $this->user()->id],
-                isset($sites[$row['site_code']]) ? null : "There is no site \"{$row['site_code']}\" in this project.",
-            ];
-        });
-    }
 
     /** POST /measurements/import */
     public function measurements(Request $request): JsonResponse
@@ -118,7 +103,7 @@ class ImportController extends ResearchController
             return $validator->errors()->all();
         }
         $record = (new $class)->fill(array_intersect_key($values, $rules));
-        $record->forceFill(array_intersect_key($values, ['collected_by' => 0, 'analyst_id' => 0]));
+        $record->forceFill(array_intersect_key($values, ['analyst_id' => 0]));
         if ($record instanceof Models\Measurement) {
             $record->measurement_status = MeasurementStatus::Pending;
         }

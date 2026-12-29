@@ -11,6 +11,7 @@ import { FormDialog, Options } from '../organization/parts.jsx'
 import { LeaveGuard } from '../project/SavedForm.jsx'
 import { LINK, Status } from '../research/RecordPage.jsx'
 import { useWorkspace } from '../research/context.js'
+import PrepareSamples from '../samples/PrepareSamples.jsx'
 import { Warnings } from '../site/SiteLocation.jsx'
 
 const SHOWN = 200
@@ -178,6 +179,7 @@ export function VisitList({ visits, withPlan = false, onEdit, onReport }) {
             {v.status_reason && <p>Reason: {v.status_reason}</p>}
             {v.notes && <p className="whitespace-pre-line text-ink/80">{v.notes}</p>}
             <Warnings rows={v.warnings} />
+            <PrepareSamples visit={v} />
           </div>
           {(onEdit || onReport) && (
             <span className="flex gap-1">

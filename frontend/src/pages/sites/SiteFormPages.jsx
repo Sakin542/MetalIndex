@@ -1,58 +1,16 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { ArrowRight, Loader2, MapPin, MapPinPlus, RotateCcw } from 'lucide-react'
+import { MapPin, MapPinPlus } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
-import { api, apiError } from '../../lib/api.js'
-import { BTN, BTN_GHOST, PageHeader } from '../../components/dashboard/ui.jsx'
-import { Notice, Section } from '../../components/access/ui.jsx'
-import { LeaveGuard } from '../../components/project/SavedForm.jsx'
+import { PageHeader } from '../../components/dashboard/ui.jsx'
+import { Notice } from '../../components/access/ui.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { SITES_HOME, WithSite } from '../../components/site/frame.jsx'
-import { PhotoQueue, usePhotoQueue } from '../../components/site/PhotoQueue.jsx'
+import Attach from '../../components/site/Attach.jsx'
+import { usePhotoQueue } from '../../components/site/PhotoQueue.jsx'
 import SiteForm from '../../components/site/SiteForm.jsx'
 
 const SAVED = { state: { saved: true } } // see LeaveGuard
-
-/** The site exists. Its first note and photos follow one by one; what fails can be sent again. */
-function Attach({ site, note, queue, onDone }) {
-  const [busy, setBusy] = useState(true)
-  const [failure, setFailure] = useState('')
-  const waiting = useRef(note)
-  const started = useRef(false)
-  const send = async () => {
-    setBusy(true)
-    setFailure('')
-    let failed = 0
-    if (waiting.current) {
-      try {
-        await api.post(`/sites/${site.id}/notes`, waiting.current)
-        waiting.current = null
-      } catch (err) {
-        failed += 1
-        setFailure(`The note was not saved: ${apiError(err).message}`)
-      }
-    }
-    failed += await queue.upload(site.id)
-    if (failed) setBusy(false)
-    else onDone()
-  }
-  useEffect(() => {
-    if (!started.current) send()
-    started.current = true
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  return (
-    <div className="field-form space-y-4">
-      <LeaveGuard dirty />
-      <Notice ok>{`Site ${site.site_code} is registered. Its photos and note are being added.`}</Notice>
-      <Notice>{failure}</Notice>
-      {queue.items.length > 0 && <Section title="Photos"><div className="p-4 sm:px-5"><PhotoQueue queue={queue} busy={busy} /></div></Section>}
-      <div className="btn-row">
-        <button type="button" className={BTN} onClick={send} disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RotateCcw className="h-4 w-4" aria-hidden="true" />} {busy ? 'Sending…' : 'Try again'}</button>
-        {!busy && <button type="button" className={BTN_GHOST} onClick={onDone}>Continue without them <ArrowRight className="h-4 w-4" aria-hidden="true" /></button>}
-      </div>
-    </div>
-  )
-}
 
 function Register({ preset, onAgain }) {
   const { summary } = useWorkspace()
@@ -68,7 +26,7 @@ function Register({ preset, onAgain }) {
     if (note || queue.items.length) setSaved(result)
     else finish(result)
   }
-  if (saved) return <Attach site={saved.site} note={saved.note} queue={queue} onDone={() => finish(saved)} />
+  if (saved) return <Attach id={saved.site.id} message={`Site ${saved.site.site_code} is registered. Its photos and note are being added.`} note={saved.note} queue={queue} onDone={() => finish(saved)} />
   return <SiteForm project={project} onProject={setProject} queue={queue} onSaved={onSaved} buttons={[['save', 'Register site'], ['again', 'Save and add another']]} onCancel={() => navigate(SITES_HOME)} />
 }
 

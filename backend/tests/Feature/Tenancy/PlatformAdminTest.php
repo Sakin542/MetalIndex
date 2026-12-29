@@ -80,7 +80,7 @@ class PlatformAdminTest extends ProjectTestCase
     public function test_records_are_created_and_results_signed_off_and_approved(): void
     {
         $site = $this->site();
-        $id = $this->ask('POST', '/samples', ['project_id' => $this->project->id, 'sampling_site_id' => $site->id, 'sample_code' => 'A-1', 'sample_type' => 'surface_water', 'collection_date' => '2026-02-01'])->assertCreated()->json('data.id');
+        $id = $this->ask('POST', "{$this->path}/samples", ['sampling_site_id' => $site->id, 'sample_type' => 'surface_water', 'collection_date' => '2026-02-01', 'collection_time' => '10:00', 'collected_by' => $this->researcher->id, 'depth_top' => 0.3, 'depth_unit' => 'm', 'containers' => [['type' => 'hdpe_bottle']]])->assertCreated()->json('data.id');
         $this->ask('GET', "/samples/{$id}")->assertOk();
         $this->ask('GET', '/sites')->assertOk()->assertJsonPath('data.0.id', $site->id);
         $laboratory = $this->ask('POST', '/laboratories', ['name' => 'Central', 'country' => 'BD'])->assertCreated()->json('data.id');

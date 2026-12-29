@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
  * reports, files) follows this.
  *
  * In a completed or archived project nobody works, manages or reviews: it is read-only.
- * Sampling sites and plans are read-only in a project on hold as well.
+ * Sampling sites, plans and samples are read-only in a project on hold as well.
  */
 final class ProjectAccess
 {
@@ -195,7 +195,7 @@ final class ProjectAccess
     public static function readOnly(ProjectStatus $status): string
     {
         return $status === ProjectStatus::OnHold
-            ? 'This project is on hold, so its sampling sites, plans and spatial analyses cannot be changed.'
+            ? 'This project is on hold, so its sampling sites, plans, samples and spatial analyses cannot be changed.'
             : "This project is {$status->value}, so nothing in it can be changed.";
     }
 

@@ -1,6 +1,6 @@
 import {
   Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, Lock,
-  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, TestTube, TrendingUp, UserRound, Users, Waypoints,
+  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, Snowflake, SquareKanban, TestTube, TrendingUp, UserRound, Users, Waypoints,
 } from 'lucide-react'
 
 /** Section -> [label, icon, path, permissions (any of them)]. App.jsx guards the research pages with the same permissions. */
@@ -17,6 +17,8 @@ export const NAV = [
     ['Schedule', CalendarDays, 'schedule', ['sampling_plans.view']],
     ['Sampling sites', MapPin, 'sampling-sites', ['sampling_sites.view']],
     ['Samples', TestTube, 'samples', ['samples.view']],
+    ['Status board', SquareKanban, 'sample-board', ['samples.view']],
+    ['Preservation rules', Snowflake, 'preservation-rules', ['samples.view']],
   ]],
   ['Laboratory', [
     ['Laboratories', Microscope, 'laboratories', ['laboratories.view']],

@@ -120,13 +120,13 @@ export function MetalsChart({ metals, p }) {
   )
 }
 
-const STEPS = ['collected', 'in_transit', 'received', 'in_analysis', 'analyzed']
+const STEPS = ['collected', 'stored', 'sent_to_laboratory', 'received', 'in_analysis', 'completed']
 
 /** Where the samples are on their way through the laboratory. */
 export function SampleSteps({ counts }) {
   const max = Math.max(1, ...STEPS.map((key) => counts[key]))
   return (
-    <ol className="grid flex-1 grid-cols-2 pb-4 sm:grid-cols-5">
+    <ol className="grid flex-1 grid-cols-2 pb-4 sm:grid-cols-3 xl:grid-cols-6">
       {STEPS.map((key, i) => (
         <li key={key}>
           <Link to={`/dashboard/samples?status=${key}`} className="flex h-full flex-col px-4 pt-4 transition-colors hover:bg-mint">

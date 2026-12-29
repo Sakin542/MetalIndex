@@ -155,7 +155,7 @@ class ReferenceStandardSeeder extends Seeder
                 'reference_document' => 'Water quality standard items and values (52 items) and target values, Ministry of the Environment, in Japanese, read in December 2026. https://www.env.go.jp/water/water_supply/kijun/kijunchi.html',
                 'publication_year' => null,
                 'medium' => EnvironmentalMedium::Water, 'unit' => 'mg/L', 'basis' => 'Legal limit',
-                'values' => ['As' => 0.01, 'Cd' => 0.003, 'Cr' => [0.02, 'Chromium(VI) only'], 'Cu' => 1, 'Fe' => 0.3, 'Pb' => 0.01, 'Mn' => 0.05, 'Hg' => 0.0005, 'Ni' => [0.02, 'Target, not law'], 'Zn' => 1],
+                'values' => ['As' => 0.01, 'Cd' => 0.003, 'CrVI' => [0.02, 'Chromium(VI) only'], 'Cu' => 1, 'Fe' => 0.3, 'Pb' => 0.01, 'Mn' => 0.05, 'Hg' => 0.0005, 'Ni' => [0.02, 'Target, not law'], 'Zn' => 1],
             ],
             [
                 'name' => 'Upper continental crust (Rudnick & Gao, 2003)',

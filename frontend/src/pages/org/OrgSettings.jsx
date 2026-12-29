@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, Trash2, UserCheck } from 'lucide-react'
+import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, TestTube, Trash2, UserCheck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
 import { BTN, BTN_DANGER, BTN_GHOST, Field, PageHeader } from '../../components/dashboard/ui.jsx'
@@ -230,6 +230,21 @@ function SettingsPage({ org }) {
                       <Field label="Invitations expire after (days)" error={form.errors.invitation_expiry_days} hint="1 to 30"><input type="number" min={1} max={30} {...form.bind('invitation_expiry_days')} /></Field>
                       {select(form, 'default_member_role', 'Default role for new members', INVITE_ROLES)}
                     </div>
+                  </>
+                )}
+              </SettingsGroup>
+              <SettingsGroup
+                {...group} settings={{ ...settings, safety_procedure_url: settings.safety_procedure_url ?? '' }} icon={TestTube} title="Samples" keys={['sample_id_format', 'sample_gps_warning_m', 'holding_warning_hours', 'safety_procedure_url']}
+                toBody={(v) => ({ ...v, sample_gps_warning_m: Number(v.sample_gps_warning_m), holding_warning_hours: Number(v.holding_warning_hours), safety_procedure_url: v.safety_procedure_url || null })}
+              >
+                {(form) => (
+                  <>
+                    <Field label="Format of new sample IDs" error={form.errors.sample_id_format} hint="{project}, {type}, {year} and {number} are filled in. IDs that exist never change."><input maxLength={40} {...form.bind('sample_id_format')} /></Field>
+                    <div className="grid gap-3.5 sm:grid-cols-2">
+                      <Field label="Warn when farther from the site than (m)" error={form.errors.sample_gps_warning_m}><input type="number" min={5} max={100000} {...form.bind('sample_gps_warning_m')} /></Field>
+                      <Field label="Warn before a holding time ends (hours)" error={form.errors.holding_warning_hours}><input type="number" min={1} max={2000} {...form.bind('holding_warning_hours')} /></Field>
+                    </div>
+                    <Field label="Link to your safety procedure for acids" error={form.errors.safety_procedure_url} hint="Shown where somebody enters an acid."><input type="url" maxLength={500} {...form.bind('safety_procedure_url')} /></Field>
                   </>
                 )}
               </SettingsGroup>

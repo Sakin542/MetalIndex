@@ -111,6 +111,8 @@ final class Workflow
                 'sign_off' => $record->measurement_status === Enums\MeasurementStatus::Pending ? null : 'This result is already signed off.',
                 'approve', 'flag' => match (true) {
                     $record->measurement_status === Enums\MeasurementStatus::Pending => 'This result is not signed off by the laboratory yet.',
+                    // The field record of its sample was corrected: look again.
+                    $record->needs_review_since !== null => null,
                     $record->validation_status === Enums\ValidationStatus::Approved => 'This result is already approved.',
                     default => null,
                 },

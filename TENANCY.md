@@ -273,6 +273,7 @@ Other research endpoints:
 | `/projects/{id}/members` (GET, POST, DELETE), `/candidates`, `/progress` | Research: `test_records_of_others_...` |
 | `/projects/{id}/objectives`, `/study-area`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` (all methods) | Projects: `test_people_outside_the_project_get_404_for_everything` |
 | `/sites...`, `/projects/{id}/sites...` (all methods) | Research: `test_records_of_others_...` and `SiteAccessTest::test_nobody_outside_the_project_or_the_organization_finds_anything` |
+| `/samples...`, `/projects/{id}/samples...`, `/visits/{id}/samples`, `/preservation-rules` (all methods) | Samples: `SampleAccessTest::test_others_do_not_learn_that_it_exists` and `test_another_organization_finds_nothing` |
 | `/projects/{id}/objectives/{objective}`, `/milestones/{milestone}` | Projects: `test_objectives_and_milestones_of_another_project_are_not_found` |
 | `/sample-transfers/{id}/receive`, `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
 | `/datasets/{id}/download`, `/versions`, `/analyses/{id}/run`, `/reports/{id}/submit`, `/review`, `/refresh`, `/export` | Research: `test_records_of_others_...` |

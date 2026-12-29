@@ -5,9 +5,12 @@ import { useApi } from '../../hooks/useApi.js'
 import { useListParams } from '../../hooks/useListParams.js'
 import { ALL_OVERLAYS, boundsOf, startBox, readLayers, readList, readOutline, readPlace, writeLayers, writeList, writeOutline, writePlace } from '../../lib/gis.js'
 import { formatCoords } from '../../lib/geo.js'
+import { can } from '../../lib/access.js'
 import { GIS_BASES } from '../../lib/mapBases.js'
 import { BTN_GHOST } from '../dashboard/ui.jsx'
 import { Loadable } from '../access/ui.jsx'
+import { useWorkspace } from '../research/context.js'
+import { useSamplesLive } from '../samples/parts.jsx'
 import { MapButtons } from '../map/controls.jsx'
 import MeasurePanel from '../map/MeasurePanel.jsx'
 import ExportDialog from './ExportDialog.jsx'
@@ -19,7 +22,7 @@ import SitesPanel from './SitesPanel.jsx'
 import ViewsPanel from './ViewsPanel.jsx'
 
 const TABS = [['sites', 'Sites'], ['filters', 'Filters'], ['layers', 'Layers'], ['measure', 'Measure'], ['views', 'Views']]
-const FILTERS = ['project_id', 'site_type', 'site_status', 'from', 'to', 'admin_area', 'drawn', 'search']
+const FILTERS = ['project_id', 'site_type', 'site_status', 'sample_type', 'sample_status', 'from', 'to', 'admin_area', 'drawn', 'search']
 const DEFAULTS = { at: '', base: 'street', l: '', o: ALL_OVERLAYS, group: '1', ...Object.fromEntries(FILTERS.map((key) => [key, ''])) }
 const NOTE = 'rounded-lg bg-white px-3 py-2 text-[12.5px] text-ink shadow-md ring-1 ring-ink/10'
 const NO_ROWS = []
@@ -87,6 +90,7 @@ function Workspace({ root, project, title, projects, overlays: plans, home, star
   const [params, set] = useListParams(DEFAULTS)
   const [view, setView] = useState(null) // { box, wide, zoom, at }
   const [open, setOpen] = useState(isWide)
+  const { user } = useWorkspace()
   const [tab, setTab] = useState('sites')
   const [selected, setSelected] = useState(null)
   const [tool, setTool] = useState(null) // distance, area, circle or draw
@@ -104,6 +108,7 @@ function Workspace({ root, project, title, projects, overlays: plans, home, star
   const group = params.group !== '0'
 
   const marks = useApi(view ? `${root}/sites` : null, { ...filters, bbox: view?.box, zoom: view?.zoom, group: group ? 1 : 0 }, root)
+  useSamplesLive(project, marks.refresh) // the number of samples at each site
   const catalogue = useApi(project ? `${root}/layers` : '/map/layers', {}, root)
   const layers = catalogue.data ?? NO_ROWS
   const shown = useMemo(() => readLayers(params.l, layers).flatMap(({ id, opacity }) => { const layer = layers.find((l) => l.id === id); return layer ? [{ layer, opacity }] : [] }), [params.l, layers])
@@ -213,7 +218,7 @@ function Workspace({ root, project, title, projects, overlays: plans, home, star
           {tab === 'sites' && <SitesPanel filters={project ? { ...filters, project_id: project } : filters} box={view?.box} group={group} onGroup={(on) => set({ group: on ? '1' : '0' })} selected={selected} onSelect={show} total={marks.meta?.total ?? null} />}
           {tab === 'filters' && (
             <FiltersPanel
-              filters={filters} setFilters={chooseFilters} projects={projects} areaName={area.data?.name}
+              filters={filters} setFilters={chooseFilters} samples={can(user, 'samples.view')} projects={projects} areaName={area.data?.name}
               draw={{
                 active: tool === 'draw', corners: points, start: () => chooseTool('draw'), cancel: () => chooseTool(null), undo: () => setPoints(points.slice(0, -1)), addCentre: () => onPoint(map.current.centre()),
                 finish: () => { setFilters({ drawn: writeOutline(points) }); chooseTool(null) },

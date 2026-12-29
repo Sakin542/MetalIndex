@@ -2,6 +2,7 @@
 
 namespace App\Services\Research;
 
+use App\Enums\QcKind;
 use App\Models\Measurement;
 use App\Models\Standard;
 use App\Models\User;
@@ -29,7 +30,7 @@ class Concentrations
     public function approved(User $user, string $medium, ?int $projectId = null, ?string $metal = null): Collection
     {
         return Measurement::query()->approved()->visibleTo($user)
-            ->whereHas('sample', fn (Builder $q) => $q->whereIn('sample_type', self::SAMPLE_TYPES[$medium])
+            ->whereHas('sample', fn (Builder $q) => $q->whereIn('sample_type', self::SAMPLE_TYPES[$medium])->where('qc_kind', QcKind::Normal)
                 ->when($projectId !== null, fn (Builder $q) => $q->where('project_id', $projectId)))
             ->when($metal !== null, fn (Builder $q) => $q->whereHas('heavyMetal', fn (Builder $q) => $q->where('symbol', $metal)))
             ->with(['heavyMetal:id,symbol', 'sample:id,sample_code,sample_type,collection_date,sampling_site_id,project_id', 'sample.samplingSite' => fn ($q) => $q->withTrashed()->select('id', 'site_name', 'latitude', 'longitude'), 'sample.project:id,name'])

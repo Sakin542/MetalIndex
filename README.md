@@ -117,7 +117,8 @@ flowchart TB
 | 11 | Sampling planning: grid, random, stratified and line sampling with saved seed, versions and approval, point review, schedule, CSV, GeoJSON, GPX and field sheets ([docs](SAMPLING.md)) | **Done** |
 | 12 | Project and organization maps: boundaries, water, roads, industry, farmland, land use and land cover from open data, layer upload, search, site surroundings, export ([docs](MAPS.md)) | **Done** |
 | 13 | Advanced spatial analysis with live updates: distribution, heatmaps, hotspots, buffers, distance, interpolation, contours, pollution zones, versions, snapshots, exports ([docs](SPATIAL.md)) | **Done** |
-| 14+ | Management of standards and indices, AI/ML | Planned |
+| 14 | Sample management: safe IDs, field record per type, containers, holding times, status workflow and board, live updates, CSV import and export ([docs](SAMPLES.md)) | **Done** |
+| 15+ | QR codes and chain of custody, offline field entry, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -140,7 +141,8 @@ What works today:
 - Sampling plans that can be repeated exactly: rule-based points on a map, exclusion zones, density and gaps, approval, versions, a visit schedule, and a method summary for a paper.
 - Dashboard pages refresh themselves: a change by somebody else appears within about 20 seconds.
 - Spatial analyses that follow the approved results by themselves: a newly approved result redraws the open maps and the dashboard map within seconds, without a refresh. Each map names its data, method, limits and uncertainty.
-- 862 automated backend tests, 335 frontend tests and 30 tests of the Python calculations.
+- Samples with an ID that is never used twice, a field record for each type, containers with holding times, and a status history that nobody can edit. Open pages show the change of somebody else within about a second.
+- 943 automated backend tests, 366 frontend tests and 30 tests of the Python calculations.
 
 ---
 
@@ -314,7 +316,8 @@ MetalIndex supports common environmental heavy metals and trace elements.
 | :---: | :---: |
 | **Pb** | Lead |
 | **Cd** | Cadmium |
-| **Cr** | Chromium |
+| **Cr** | Chromium (total) |
+| **CrVI** | Chromium VI (hexavalent) |
 | **As** | Arsenic |
 | **Hg** | Mercury |
 | **Ni** | Nickel |
@@ -739,26 +742,25 @@ Depth
 Preservation Method
 Collector
 Laboratory
-Status
-QR Code
-Barcode
+Containers
+Field Readings
+Status and History
 Photos
 Notes
-Chain of Custody
 ```
+
+QR codes, barcodes and the full chain of custody follow in a later step.
 
 ### Sample Types
 
-```text
-Surface Water
-Groundwater
-Drinking Water
-Soil
-Sediment
-Wastewater
-Industrial Samples
-Custom Sample Type
-```
+| Type | Code |
+|---|:---:|
+| Groundwater | GW |
+| Surface Water | SW |
+| Soil | SO |
+| Sediment | SD |
+
+IDs, fields per type, status rules, holding times, live updates and CSV: **[SAMPLES.md](SAMPLES.md)**.
 
 ---
 
@@ -1632,7 +1634,8 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/projects`, `/projects/{id}/objectives`, `/study-area`, `/members`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` | People of the project, by project role ([PROJECTS.md](PROJECTS.md)) |
 | `*` | `/sites`, `/projects/{id}/sites`, `/sites/{id}/depths`, `/photos`, `/notes`, `/history` | People of the project, by project role ([SITES.md](SITES.md)) |
 | `*` | `/sampling-plans`, `/sampling-plans/{id}/generate`, `/points`, `/approve`, `/versions`, `/create-sites`, `/visits`, `/export`, `/sampling-visits` | People of the project, by project role ([SAMPLING.md](SAMPLING.md)) |
-| `*` | `/samples`, `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
+| `*` | `/samples`, `/projects/{id}/samples`, `/visits/{id}/samples`, `/samples/{id}/status`, `/containers`, `/readings`, `/photos`, `/history`, `/samples/import`, `/preservation-rules` | People of the project, by project role ([SAMPLES.md](SAMPLES.md#14-api-reference)) |
+| `*` | `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
 | `*` | `/spatial-analyses`, `/projects/{id}/spatial-analyses`, `/projects/{id}/spatial-options`, `/broadcasting/config` | People of the project; viewers see what is shared ([SPATIAL.md](SPATIAL.md#10-api-reference)) |
@@ -2031,11 +2034,12 @@ MAIL_FROM_ADDRESS="you@gmail.com"
 | 2 | `MetalIndex/backend` | `php artisan serve` | `:8000` |
 | 3 | `MetalIndex/frontend` | `npm run dev` | `:5173` |
 | 4 | `MetalIndex/backend` | `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | |
-| 5 | `MetalIndex/backend` | `php artisan reverb:start` | `:8090` |
+| 5 | `MetalIndex/backend` | `php artisan queue:work --queue=live --sleep=0.2` | |
+| 6 | `MetalIndex/backend` | `php artisan reverb:start` | `:8090` |
 
 </div>
 
-Terminals 4 and 5 are for the spatial analyses and their live updates. They need Python and a few settings first: [SPATIAL.md](SPATIAL.md#1-setup).
+Terminal 4 is for spatial analyses and long imports, 5 and 6 are for live updates. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses also need Python: [SPATIAL.md](SPATIAL.md#1-setup).
 Later steps add the Python analytics service (`uvicorn main:app --port 8001`) and Laravel Horizon.
 
 ---
@@ -2448,14 +2452,13 @@ PONG
 
 ```bash
 cd metalindex/backend
-php artisan queue:work
-```
-
-Sampling plans with more than about 1,000 points are generated here. Spatial analyses use two more queues:
-
-```bash
 php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1
+php artisan queue:work --queue=live --sleep=0.2      # in a second terminal
 ```
+
+The first one runs spatial analyses, imports with more than 200 rows and sampling plans with more than about 1,000
+points. The second one only sends live messages, so nothing long makes them wait. Production:
+[SPATIAL.md](SPATIAL.md#3-production).
 
 ---
 
@@ -2880,8 +2883,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 08 (see [Current Progress](#current-progress)) |
-| Next | STEP 09 |
+| Completed | STEP 01 to STEP 14 (see [Current Progress](#current-progress)) |
+| Next | STEP 15 |
 | Development | Active |
 
 </div>
