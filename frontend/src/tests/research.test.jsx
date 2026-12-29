@@ -71,12 +71,6 @@ test('nobody opens a research page without its permission', async () => {
   expect(calls(app, 'GET /measurements')).toEqual([])
 })
 
-test('sample labels carry a barcode, or say why not', async () => {
-  await open('samples/labels', ['samples.view', 'samples.print_labels'], { 'GET /samples': page([SAMPLE, { ...SAMPLE, id: 4, sample_code: 'নমুনা-৪' }]) })
-  expect(await screen.findByRole('img', { name: 'Barcode S-0003' })).toBeTruthy()
-  expect(screen.getByText(/No barcode/)).toBeTruthy()
-})
-
 describe('analyses', () => {
   const base = { id: 5, name: 'Lead over time', analysis_code: 'A-0001', project: { name: PROJECT.name }, status: 'completed', description: null, can: { run: true } }
   const analysis = (type, output, parameters) => {

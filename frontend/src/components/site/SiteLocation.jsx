@@ -58,7 +58,7 @@ export function DeviceGps({ onFound }) {
   const { busy, message, accuracy } = state
   return (
     <div className="space-y-2">
-      <button type="button" className={`${BTN} w-full sm:w-auto`} onClick={find} disabled={busy}>
+      <button type="button" className={`${BTN} max-sm:w-full`} onClick={find} disabled={busy}>
         {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LocateFixed className="h-4 w-4" aria-hidden="true" />} {busy ? 'Finding the position…' : accuracy === null ? 'Use the position of this device' : 'Measure again'}
       </button>
       {message && <p role="alert" className="text-[13px] text-red-700">{message}</p>}

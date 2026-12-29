@@ -22,6 +22,8 @@ class Notifier
         'report_reviewed' => ['My report was reviewed', null],
         'result_returned' => ['One of my results was flagged or rejected', null],
         'sample_rejected' => ['The laboratory rejected my sample', null],
+        'custody_conflict' => ['Somebody else took or moved a container that I had', null],
+        'container_problem' => ['A container is damaged, leaking or its seal is broken', null],
         'exceedance' => ['An approved result is above the reference value', 'alerts.view'],
         'qaqc_failed' => ['A QA/QC check failed', 'alerts.view'],
     ];

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Samples;
 
+use App\Enums\LaboratoryStatus;
 use App\Enums\QcKind;
 use App\Enums\SampleStatus;
 use App\Enums\SampleType;
@@ -31,6 +32,8 @@ class ListSamplesRequest extends ApiListRequest
             'status' => ['nullable', 'string', 'max:200', function (string $name, mixed $value, \Closure $fail) {
                 array_diff(explode(',', (string) $value), array_column(SampleStatus::cases(), 'value')) === [] || $fail('This status does not exist.');
             }],
+            // Worked out from the status, see LaboratoryStatus.
+            'laboratory' => ['nullable', Rule::enum(LaboratoryStatus::class)],
             'qc_kind' => ['nullable', Rule::in(['quality_control', ...array_column(QcKind::cases(), 'value')])],
             // The day at the place. "collected=today" is the day of the organization.
             'from' => ['nullable', 'date_format:Y-m-d'], 'to' => ['nullable', 'date_format:Y-m-d', ...($this->filled('from') ? ['after_or_equal:from'] : [])],
@@ -62,6 +65,7 @@ class ListSamplesRequest extends ApiListRequest
         return $query
             ->when($f['sample_type'] ?? null, fn (Builder $q, string $type) => $type === 'water' ? $q->whereIn('sample_type', array_filter(SampleType::cases(), fn (SampleType $t) => $t->isWater())) : $q->where('sample_type', $type))
             ->when($f['status'] ?? null, fn (Builder $q, string $status) => $q->whereIn('samples.status', explode(',', $status)))
+            ->when($f['laboratory'] ?? null, fn (Builder $q, string $status) => $q->whereIn('samples.status', LaboratoryStatus::from($status)->statuses()))
             ->when($f['qc_kind'] ?? null, fn (Builder $q, string $kind) => $kind === 'quality_control' ? $q->whereNot('qc_kind', QcKind::Normal) : $q->where('qc_kind', $kind))
             ->when($f['from'] ?? null, fn (Builder $q, string $day) => $q->where('collection_date', '>=', $day))
             ->when($f['to'] ?? null, fn (Builder $q, string $day) => $q->where('collection_date', '<=', "{$day} 23:59:59"))

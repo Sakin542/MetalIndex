@@ -77,7 +77,7 @@ describe('map state and geometry', () => {
   })
   test('the policy of the built page names only the map servers that are used', () => {
     const policy = contentSecurityPolicy({ VITE_API_URL: 'https://api.example.org/api/v1', VITE_MAP_SATELLITE_URL: 'https://{s}.sat.example.org/{z}/{x}/{y}?key=1' })
-    expect(policy).toContain("script-src 'self';")
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval';")
     expect(policy).toMatch(/connect-src 'self' https:\/\/api\.example\.org https:\/\/gibs/)
     expect(policy).toMatch(/img-src [^;]*https:\/\/\*\.sat\.example\.org/)
     expect(contentSecurityPolicy({ VITE_API_URL: '/api/v1' })).toMatch(/connect-src 'self' https:\/\/gibs/)

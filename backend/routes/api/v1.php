@@ -48,6 +48,10 @@ use App\Http\Controllers\Api\V1\Spatial\LiveController;
 use App\Http\Controllers\Api\V1\Spatial\SpatialAnalysisController;
 use App\Http\Controllers\Api\V1\Spatial\SpatialExportController;
 use App\Http\Controllers\Api\V1\StandardController;
+use App\Http\Controllers\Api\V1\Tracking\CheckListController;
+use App\Http\Controllers\Api\V1\Tracking\CustodyController;
+use App\Http\Controllers\Api\V1\Tracking\LabelController;
+use App\Http\Controllers\Api\V1\Tracking\TrackingController;
 use App\Support\Research\ResearchModules;
 use Illuminate\Support\Facades\Route;
 
@@ -564,6 +568,66 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
                     Route::delete('photos/{photo}', [SamplePhotoController::class, 'destroy'])->name('photos.destroy');
                 });
                 Route::delete('/', 'destroy')->middleware('can:delete,sample')->name('destroy');
+            });
+        });
+    });
+
+    // Tracking codes, labels, custody and check lists. A code only names a container: every answer checks who asks.
+    // Open pages load again after each message, so they have the limit of the maps.
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['project', 'sample', 'container', 'code', 'event', 'batch', 'list'])->group(function () {
+        Route::get('scan/{text}', [TrackingController::class, 'scan'])->where('text', '[^/]{1,100}')->name('scan');
+        Route::controller(TrackingController::class)->group(function () {
+            Route::get('samples/{sample}/timeline', 'timeline')->middleware('can:view,sample')->name('samples.timeline');
+            Route::get('samples/{sample}/timeline/export', 'export')->middleware('can:exportHistory,sample')->name('samples.timeline.export');
+            Route::middleware('can:view,project')->prefix('projects/{project}')->name('projects.')->group(function () {
+                Route::get('containers', 'index')->name('containers.index');
+                Route::get('tracking-board', 'board')->name('tracking-board');
+                Route::get('tracking-options', 'options')->name('tracking-options');
+            });
+            Route::prefix('containers/{container}')->name('containers.')->middleware('can:view,container')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('codes', 'codes')->name('codes.index');
+                // Who may link one is said by the service.
+                Route::post('codes', 'link')->name('codes.store');
+            });
+            Route::get('codes/{code}/image', 'image')->middleware('can:view,code')->name('codes.image');
+            Route::post('codes/{code}/replace', 'replace')->middleware('can:update,code')->name('codes.replace');
+        });
+        Route::controller(CustodyController::class)->group(function () {
+            Route::get('containers/{container}/custody-events', 'index')->middleware('can:view,container')->name('containers.custody-events.index');
+            // Who may write one is said by the service, for each container.
+            Route::post('containers/{container}/custody-events', 'store')->middleware('can:view,container')->name('containers.custody-events.store');
+            Route::post('custody-events/batch', 'batch')->name('custody-events.batch');
+            Route::post('custody-events/{event}/correct', 'correct')->middleware('can:view,event')->name('custody-events.correct');
+            Route::get('custody-events/{event}/photo', 'photo')->middleware('can:view,event')->name('custody-events.photo');
+        });
+        Route::controller(LabelController::class)->group(function () {
+            Route::middleware('can:view,project')->prefix('projects/{project}')->name('projects.')->group(function () {
+                Route::get('labels', 'index')->name('labels.index');
+                Route::post('labels', 'store')->name('labels.store');
+                Route::post('labels/check', 'check')->name('labels.check');
+                Route::get('labels/test-page', 'testPage')->name('labels.test-page');
+                Route::get('label-batches', 'index')->name('label-batches.index');
+            });
+            Route::post('projects/{project}/label-batches', 'preprint')->middleware('can:manageCodes,project')->name('projects.label-batches.store');
+            Route::prefix('label-batches/{batch}')->name('label-batches.')->middleware('can:view,batch')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('file', 'file')->name('file');
+                Route::post('reprint', 'reprint')->name('reprint');
+            });
+        });
+        Route::controller(CheckListController::class)->group(function () {
+            Route::middleware('can:view,project')->prefix('projects/{project}/check-lists')->name('projects.check-lists.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+            });
+            Route::prefix('check-lists/{list}')->name('check-lists.')->group(function () {
+                Route::get('/', 'show')->middleware('can:view,list')->name('show');
+                Route::middleware('can:update,list')->group(function () {
+                    Route::post('scans', 'scan')->name('scans.store');
+                    Route::delete('items/{container}', 'remove')->name('items.destroy');
+                    Route::post('close', 'close')->name('close');
+                });
             });
         });
     });

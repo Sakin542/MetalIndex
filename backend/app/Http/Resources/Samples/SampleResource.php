@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Samples;
 
+use App\Enums\LaboratoryStatus;
 use App\Models\Sample;
 use App\Policies\RecordPolicy;
 use App\Services\Samples\HoldingTimes;
@@ -32,7 +33,7 @@ class SampleResource extends JsonResource
             'id' => $this->id, 'sample_code' => $this->sample_code, 'field_code' => $this->field_code, 'version' => $this->version,
             'project' => $this->project->only(['id', 'name', 'project_code']), 'sampling_site' => $this->samplingSite?->only(['id', 'site_code', 'site_name']),
             'sampling_visit' => $this->visit === null ? null : ['id' => $this->visit->id, 'start_date' => $this->visit->start_date->toDateString(), 'end_date' => $this->visit->end_date->toDateString()],
-            'sample_type' => $this->sample_type->value, 'status' => $this->status->value, 'qc_kind' => $this->qc_kind->value, 'collection_kind' => $this->collection_kind,
+            'sample_type' => $this->sample_type->value, 'status' => $this->status->value, 'laboratory_status' => LaboratoryStatus::of($this->status)?->value, 'qc_kind' => $this->qc_kind->value, 'collection_kind' => $this->collection_kind,
             'planned_date' => $this->planned_date?->toDateString(), 'planned_time' => self::clock($this->planned_time),
             'collection_date' => $this->collection_date?->toDateString(), 'collection_time' => self::clock($this->collection_time), 'collected_timezone' => $this->collected_timezone,
             'collected_at' => $this->collected_at?->toIso8601String(), 'collector' => $this->collector?->only(['id', 'name']),

@@ -9,11 +9,11 @@ export const PANEL = 'rounded-xl border border-ink/12 bg-white'
 export const INPUT =
   'w-full rounded-lg border border-ink/15 bg-white px-3 py-2 text-[13px] text-ink outline-none transition placeholder:text-ink/40 focus:border-leaf-500 focus:ring-4 focus:ring-leaf-500/15 disabled:bg-ink/4'
 export const BTN =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-leaf-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm transition hover:bg-leaf-700 disabled:cursor-not-allowed disabled:opacity-50'
+  'btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-leaf-600 px-3 py-2 text-[13px] font-semibold leading-tight text-white shadow-sm transition hover:bg-leaf-700 disabled:cursor-not-allowed disabled:opacity-50'
 export const BTN_GHOST =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3.5 py-2 text-[13px] font-semibold text-ink ring-1 ring-ink/12 transition hover:bg-mint disabled:opacity-50'
+  'btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-2 text-[13px] font-semibold leading-tight text-ink ring-1 ring-ink/12 transition hover:bg-mint disabled:opacity-50'
 export const BTN_DANGER =
-  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm transition hover:bg-red-700'
+  'btn inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-[13px] font-semibold leading-tight text-white shadow-sm transition hover:bg-red-700'
 export const ICON_BTN = 'grid h-8 w-8 place-items-center rounded-lg text-ink/60 transition hover:bg-mint hover:text-ink'
 export const TH = 'whitespace-nowrap px-3 py-2.5 text-left text-[11.5px] font-semibold uppercase tracking-wide text-ink/55'
 export const TD = 'px-3 py-2.5 align-middle text-[13px] text-ink'
@@ -47,6 +47,15 @@ export function PageHeader({ icon: Icon, title, desc, children }) {
   )
 }
 
+/** All rows get the height of the highest one. On phones the rows are cards and keep their own height. */
+function evenRows(table) {
+  const rows = [...table.querySelectorAll('tbody tr')].filter((row) => [...row.children].every((cell) => cell.colSpan === 1))
+  rows.forEach((row) => { row.style.height = '' })
+  if (rows.length < 2 || getComputedStyle(rows[0]).display !== 'table-row') return
+  const height = Math.max(...rows.map((row) => row.getBoundingClientRect().height))
+  if (height) rows.forEach((row) => { row.style.height = `${height}px` })
+}
+
 /**
  * Table that becomes a list of cards on phones: every cell carries the name of
  * its column (see .dash-cards in index.css). The roles keep it a table for
@@ -65,7 +74,16 @@ export function DataTable({ className = '', children }) {
         if (cell.colSpan === 1 && heads[i]) cell.dataset.label = heads[i]
       }),
     )
+    evenRows(ref.current)
   })
+  useEffect(() => {
+    if (!window.ResizeObserver) return undefined
+    let width = 0
+    const observer = new ResizeObserver(([{ contentRect }]) => { if (contentRect.width !== width) { width = contentRect.width; if (ref.current) evenRows(ref.current) } })
+    observer.observe(ref.current.parentElement)
+    document.fonts?.ready.then(() => ref.current && evenRows(ref.current))
+    return () => observer.disconnect()
+  }, [])
   return <table ref={ref} role="table" className={`dash-table dash-cards ${className}`}>{children}</table>
 }
 

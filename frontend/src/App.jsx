@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Routes, Route, Navigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams } from 'react-router-dom'
 import MainLayout from './layouts/MainLayout.jsx'
 import Home from './pages/Home.jsx'
 import DataPage from './pages/DataPage.jsx'
@@ -56,6 +56,9 @@ const sampleForms = () => import('./pages/samples/SampleForm.jsx')
 const NewSample = page(sampleForms, 'NewSample')
 const ImportSamples = page(() => import('./pages/samples/ImportSamples.jsx'))
 const planBuilder = () => import('./pages/sampling/PlanBuilder.jsx')
+const trackingLists = () => import('./pages/tracking/ListPages.jsx')
+const trackingLabels = () => import('./pages/tracking/LabelPages.jsx')
+const ScanPage = page(() => import('./pages/tracking/ScanPage.jsx'))
 const NewPlan = page(planBuilder, 'NewPlan')
 const maps = () => import('./pages/gis/MapPages.jsx')
 const mapLayers = () => import('./pages/gis/LayerPages.jsx')
@@ -84,6 +87,12 @@ const RESEARCH = {
   },
   'sample-board': { 'sample-board': page(() => import('./pages/samples/SampleBoard.jsx')) },
   'preservation-rules': { 'preservation-rules': page(() => import('./pages/samples/PreservationRules.jsx')) },
+  scan: { scan: ScanPage, 'scan/:code': ScanPage },
+  'batch-scan': { 'batch-scan': page(trackingLists, 'Batches'), 'batch-scan/:id': page(trackingLists, 'Batch') },
+  'check-lists': { 'check-lists': page(trackingLists, 'CheckLists'), 'check-lists/:id': page(trackingLists, 'CheckList') },
+  'tracking-board': { 'tracking-board': page(() => import('./pages/tracking/BoardPage.jsx')) },
+  labels: { labels: page(trackingLabels, 'PrintLabels') },
+  'preprinted-labels': { 'preprinted-labels': page(trackingLabels, 'PreprintedLabels') },
   laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
   anomalies: { anomalies: page(inbox, 'AnomaliesPage') },
   reviews: { reviews: page(inbox, 'ReviewsPage') },
@@ -102,11 +111,17 @@ const RESEARCH = {
   reports: { reports: page(reports, 'ReportsPage'), 'reports/:id': page(reports, 'ReportPage') },
   ai: { ai: page(() => import('./pages/research/AiPage.jsx')) },
 }
-const SampleLabels = page(() => import('./pages/research/SampleLabels.jsx'))
+
+/** The address in the QR code of a label. The dashboard asks for the login first and comes back. */
+function OpenCode() {
+  const { code } = useParams()
+  return <Navigate to={`/dashboard/scan/${encodeURIComponent(code)}`} replace />
+}
 
 export default function App() {
   return (
     <Routes>
+      <Route path="s/:code" element={<OpenCode />} />
       <Route element={<MainLayout />}>
         <Route index element={<Home />} />
         <Route path="map" element={<Suspense fallback={<p className="grid min-h-[70vh] place-items-center text-sm text-ink/70" role="status">Loading the map…</p>}><MapPage /></Suspense>} />
@@ -183,9 +198,6 @@ export default function App() {
             </Route>
           </Route>
         ))}
-        <Route element={<RequirePermission any={['samples.print_labels']} />}>
-          <Route element={<WorkspaceGate />}><Route path="samples/labels" element={<SampleLabels />} /></Route>
-        </Route>
         <Route element={<RequirePermission any={['samples.create']} />}>
           <Route element={<WorkspaceGate />}><Route path="samples/new" element={<NewSample />} /></Route>
         </Route>

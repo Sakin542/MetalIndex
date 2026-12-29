@@ -9,10 +9,12 @@ import { BTN_GHOST, Field, ICON_BTN, INPUT, PANEL, SearchBox } from '../dashboar
 import { Notice } from '../access/ui.jsx'
 import { FormDialog } from '../organization/parts.jsx'
 import { ProjectFilter } from '../research/RecordPage.jsx'
+import { LAB_STATUS } from '../../lib/tracking.js'
 import { Pick, useSampleOptions } from './parts.jsx'
 
-export const FILTERS = { search: '', project_id: '', sample_type: '', status: '', qc_kind: '', holding: '', sampling_site_id: '', sampling_visit_id: '', collected_by: '', from: '', to: '', collected: '', depth_min: '', depth_max: '' }
+export const FILTERS = { search: '', project_id: '', sample_type: '', status: '', laboratory: '', qc_kind: '', holding: '', sampling_site_id: '', sampling_visit_id: '', collected_by: '', from: '', to: '', collected: '', depth_min: '', depth_max: '' }
 const MORE = ['sampling_site_id', 'sampling_visit_id', 'collected_by', 'from', 'to', 'depth_min', 'depth_max']
+const LABORATORY = Object.entries(LAB_STATUS).map(([value, [label]]) => [value, label])
 const STATUSES = [...SAMPLE_STATUS, [WAITING, 'Waiting to be sent'], [PROBLEMS, 'Problems'], [TAKEN, 'Taken in the field']]
 
 /** Filters somebody named, for the next time. */
@@ -61,6 +63,7 @@ export default function SampleFilters({ params, setParams, short = false, childr
         <ProjectFilter value={params.project_id} onChange={(id) => setParams({ project_id: id, sampling_site_id: '', sampling_visit_id: '', collected_by: '' })} />
         {pick('sample_type', 'Type', 'All types', TYPES)}
         {!short && pick('status', 'Status', 'All statuses', STATUSES)}
+        {!short && pick('laboratory', 'Laboratory status', 'Any laboratory status', LABORATORY)}
         {!short && pick('qc_kind', 'QC kind', 'Samples and QC', [...QC_KINDS, ['quality_control', 'All blanks and duplicates']])}
         {!short && pick('holding', 'Holding time', 'Any holding time', HOLDING)}
         {!short && <button type="button" className={BTN_GHOST} aria-expanded={more} onClick={() => setMore(!more)}><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> More filters{extra > 0 && ` (${extra})`}</button>}

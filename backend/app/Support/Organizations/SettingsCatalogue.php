@@ -43,6 +43,8 @@ final class SettingsCatalogue
             'sample_gps_warning_m' => 100,
             // Hours before the end of a holding time.
             'holding_warning_hours' => 48,
+            // Hours without a custody event before a container is shown as a gap.
+            'custody_gap_hours' => 24,
             'safety_procedure_url' => null,
         ];
     }
@@ -70,6 +72,7 @@ final class SettingsCatalogue
             }],
             'sample_gps_warning_m' => ['integer', 'between:5,100000'],
             'holding_warning_hours' => ['integer', 'between:1,2000'],
+            'custody_gap_hours' => ['integer', 'between:1,2000'],
             'safety_procedure_url' => ['nullable', 'url:https,http', 'max:500'],
         ];
     }

@@ -36,6 +36,7 @@ The schema is normalised to third normal form and grouped into eight areas:
 | Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories`, `user_preferences` |
 | Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_objectives`, `project_study_areas`, `project_milestones`, `project_tasks` |
 | Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_containers`, `sample_readings`, `sample_status_changes`, `sample_counters`, `sample_imports`, `preservation_rules`, `sample_transfers` |
+| Tracking | `tracking_codes`, `label_batches`, `label_batch_codes`, `custody_events`, `check_lists`, `check_list_items` |
 | Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
 | Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
@@ -160,6 +161,11 @@ erDiagram
     SAMPLING_SITES ||--o{ SAMPLES : "collected at (same project)"
     SAMPLES ||--o{ SAMPLE_TRANSFERS : "chain of custody"
     SAMPLES ||--o{ SAMPLE_CONTAINERS : "kept in"
+    SAMPLE_CONTAINERS ||--o{ TRACKING_CODES : "one in use"
+    SAMPLE_CONTAINERS ||--o{ CUSTODY_EVENTS : "who had it"
+    LABEL_BATCHES ||--o{ LABEL_BATCH_CODES : prints
+    TRACKING_CODES ||--o{ LABEL_BATCH_CODES : "printed in"
+    CHECK_LISTS ||--o{ CHECK_LIST_ITEMS : has
     SAMPLES ||--o{ SAMPLE_READINGS : "measured in the field"
     SAMPLES ||--o{ SAMPLE_STATUS_CHANGES : history
     SAMPLES |o--o{ SAMPLES : "field duplicate of"
@@ -333,7 +339,11 @@ section 8.
 | SiteDepth | site_depths | | | samplingSite |
 | SiteNote | site_notes | | | samplingSite, author |
 | Sample | samples | yes | | project, samplingSite, visit, collector, original, duplicates, containers, readings, statusChanges, photos, measurements, qaqcRecords, transfers, indexResults |
-| SampleContainer | sample_containers | | | sample |
+| SampleContainer | sample_containers | yes | | sample, holder, code, codes, custodyEvents |
+| TrackingCode | tracking_codes | | never deleted | container, creator, linker, replacer, batches |
+| LabelBatch | label_batches | | | codes, reprints, creator |
+| CustodyEvent | custody_events | | append-only | container, user, previousHolder |
+| CheckList | check_lists | | | items, creator |
 | SampleReading | sample_readings | | | sample |
 | SampleStatusChange | sample_status_changes | | append-only | sample |
 | SampleCounter | sample_counters | | | |
@@ -633,11 +643,22 @@ the sample permissions of Project Managers, and chromium VI beside total chromiu
 |---|---|
 | `sample_counters` | The last number of each ID format. It only goes up |
 | `sample_status_changes` | From, to, time, person and reason. Never changed or deleted |
-| `sample_containers` | Containers and their preservation. A QR code will belong to one of them |
+| `sample_containers` | Containers and their preservation. Each has a tracking code since STEP 15 |
 | `sample_readings` | pH, temperature and other field readings |
 | `preservation_rules` | Container, preservation and holding time by type and metal, with source and version |
 | `sample_imports` | CSV files that run in the background, with progress |
 | `saved_filters` | Own filters of a list |
+
+STEP 15 adds 2 migrations (`2027_01_01_000001` and `000002`): 6 tables, new columns of `sample_containers` and the tracking
+permissions. Nothing is deleted ([TRACKING.md](TRACKING.md#19-upgrading-from-step-14)).
+
+| Table | Content |
+|---|---|
+| `tracking_codes` | Code (unique on the platform), container and status. `active_container_id` is unique, so a container has one code in use |
+| `label_batches`, `label_batch_codes` | Label files and pre-printed batches: settings, progress, who and when, printed again |
+| `custody_events` | Who recorded what, where and when. Never changed; `corrects_id` links a correction |
+| `check_lists`, `check_list_items` | Batch lists and check lists; each container once per list |
+| `sample_containers` | New: holder, last location, condition and event, taken from the newest custody event. Removed containers stay hidden |
 
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 

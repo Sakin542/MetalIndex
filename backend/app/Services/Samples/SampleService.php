@@ -206,7 +206,7 @@ class SampleService
     {
         $this->change($actor, $sample, $version, function (Project $project, Sample $sample) use ($actor, &$container, $values, $reason) {
             $isNew = $container === null;
-            $container = $isNew ? new SampleContainer(['sample_id' => $sample->id, 'number' => 1 + (int) $sample->containers()->max('number')]) : $sample->containers()->findOrFail($container->getKey());
+            $container = $isNew ? new SampleContainer(['sample_id' => $sample->id, 'number' => $this->nextNumber($sample)]) : $sample->containers()->findOrFail($container->getKey());
             $isNew && $container->number > 200 && throw ApiException::conflict('This sample has too many containers.');
             $container->fill($this->moments($values));
             // The first container of a sample changes nothing that was said about it before.
@@ -234,6 +234,12 @@ class SampleService
             $this->touch($sample);
             $this->history->add($sample, 'sample_container_removed', "Removed container {$container->number} of {$sample->sample_code}", ['type' => $container->type, 'purpose' => $container->purpose], null, $reason);
         });
+    }
+
+    /** Never that of a removed one: it may stand on a label. */
+    private function nextNumber(Sample $sample): int
+    {
+        return 1 + (int) $sample->containers()->withTrashed()->max('number');
     }
 
     /** The whole list. @param  list<array<string, mixed>>  $readings */
@@ -298,7 +304,7 @@ class SampleService
         $sample->save();
 
         foreach ($values['containers'] ?? [] as $i => $container) {
-            $container = new SampleContainer([...$this->moments($container), 'sample_id' => $sample->id, 'number' => 1 + (int) $sample->containers()->max('number')]);
+            $container = new SampleContainer([...$this->moments($container), 'sample_id' => $sample->id, 'number' => $this->nextNumber($sample)]);
             $this->checkContainer($project, $sample, $container, "containers.{$i}.");
             $container->save();
             $changes[1]["container_{$container->number}"] = str_replace('_', ' ', $container->type);

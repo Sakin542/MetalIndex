@@ -14,6 +14,8 @@ import { LINK } from '../../components/research/RecordPage.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import SampleCards from '../../components/samples/SampleCards.jsx'
 import SampleFilters, { FILTERS } from '../../components/samples/SampleFilters.jsx'
+import { LabStatus } from '../../components/tracking/parts.jsx'
+import { LAB_STATUS } from '../../lib/tracking.js'
 import { BulkResult, HoldingLeft, LiveState, Pick, SampleStatus, SampleTabs, useNow, useSampleOptions, useSamplesLive } from '../../components/samples/parts.jsx'
 
 const SORT = [
@@ -28,6 +30,7 @@ const COLUMNS = {
   depth: ['Depth', (s, { p }) => depthOf(s, p)], fraction: ['Filtered', fractionOf], collector: ['Collector', (s) => s.collector?.name],
   holding: ['Holding time', (s, { now, hours }) => <HoldingLeft sample={s} now={now} warnHours={hours} />], containers: ['Containers', (s) => s.containers_count], photos: ['Photos', (s) => s.photos_count],
   updated: ['Last changed', (s, { p }) => fmtTime(s.updated_at, p)], status: ['Status', (s) => <SampleStatus value={s.status} />],
+  laboratory: ['Laboratory', (s) => <LabStatus value={s.laboratory_status} />],
 }
 const START = ['site', 'type', 'collected', 'depth', 'collector', 'holding', 'status']
 const KEPT = 'metalindex.sample-columns'
@@ -50,6 +53,19 @@ function ColumnChoice({ columns, onChange }) {
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** Where the samples are on their way through the laboratory. One press filters the list. */
+function LaboratoryCounts({ counts, value, onPick }) {
+  return (
+    <section aria-label="Laboratory status" className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-ink/12 bg-ink/12 sm:grid-cols-4 xl:grid-cols-7">
+      {Object.entries(LAB_STATUS).map(([key, [label]]) => (
+        <button key={key} type="button" aria-pressed={value === key} onClick={() => onPick(value === key ? '' : key)} className={`px-3.5 py-2.5 text-left text-[12.5px] text-ink last:max-xl:col-span-2 focus-visible:-outline-offset-2 ${value === key ? 'bg-mint font-semibold' : 'bg-white hover:bg-mint/60'}`}>
+          {label}<strong className="block font-display text-[20px] leading-tight tabular-nums">{counts?.[key] ?? '…'}</strong>
+        </button>
+      ))}
+    </section>
   )
 }
 
@@ -93,13 +109,14 @@ export default function SamplesPage() {
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={TestTube} title="Samples" desc={<LiveState live={live} />}>
         {rows.length > 0 && <button type="button" className={BTN_GHOST} onClick={() => { setFailure(''); downloadFromApi('/samples/export', { ...filters, sort: column, direction }, 'samples.csv').catch((err) => setFailure(apiError(err).message)) }}><Download className="h-4 w-4" aria-hidden="true" /> Export CSV</button>}
-        {rows.length > 0 && can(user, 'samples.print_labels') && <Link to={`${SAMPLES_HOME}/labels?${query}`} className={BTN_GHOST}><Barcode className="h-4 w-4" aria-hidden="true" /> Print labels</Link>}
+        {rows.length > 0 && can(user, 'samples.print_labels') && <Link to={`/dashboard/labels?${query}`} className={BTN_GHOST}><Barcode className="h-4 w-4" aria-hidden="true" /> Print labels</Link>}
         {mayCreate && can(user, 'field_data.import') && <Link to={`${SAMPLES_HOME}/import${here}`} className={BTN_GHOST}><FileUp className="h-4 w-4" aria-hidden="true" /> Import CSV</Link>}
         {mayCreate && <Link to={`${SAMPLES_HOME}/new${here}`} className={BTN}><Plus className="h-4 w-4" aria-hidden="true" /> New sample</Link>}
       </PageHeader>
       <SampleTabs />
       <Notice>{failure}</Notice>
       <SampleCards request={numbers} projectId={filters.project_id} />
+      <LaboratoryCounts counts={numbers.data?.by_laboratory} value={filters.laboratory} onPick={(laboratory) => setParams({ laboratory })} />
       <SampleFilters params={params} setParams={setParams}>
         <Pick label="Sort by" all="Newest first" value={sort} list={SORT} onChange={(value) => setParams({ sort: value })} />
         <button type="button" className={BTN_GHOST} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Columns3 className="h-4 w-4" aria-hidden="true" /> Columns</button>

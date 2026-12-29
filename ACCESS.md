@@ -42,9 +42,9 @@ administrator decides on once the email address is verified. Administrator is no
 | Role | Slug | Can do now | Comes in later steps |
 |---|---|---|---|
 | Administrator | `admin` | Everything, in [every organization](TENANCY.md#7-platform-administrators) and project | Standards and index management, AI administration, backups, settings |
-| Project Manager | `project_manager` | Projects, project members, sites, samples, tasks, approval of results and reports, comparison | Approval of analyses, AI |
-| Researcher | `researcher` | Sites, samples, transfers, labels, imports, analyses, indices, maps, notes, citations, datasets, reports, paper search | AI |
-| Laboratory Analyst | `lab_analyst` | Receiving samples, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
+| Project Manager | `project_manager` | Projects, project members, sites, samples, labels, custody events, tasks, approval of results and reports, comparison | Approval of analyses, AI |
+| Researcher | `researcher` | Sites, samples, transfers, labels, custody events, imports, analyses, indices, maps, notes, citations, datasets, reports, paper search | AI |
+| Laboratory Analyst | `lab_analyst` | Receiving samples, custody events, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
 | Viewer | `viewer` | Approved results, indices, maps, datasets and reports of their projects | AI summaries |
 
 A role opens a feature; the membership in an organization and in a project decides for which records.
@@ -243,7 +243,9 @@ current state. "Step N" means the permission exists, but its feature is built in
 | `samples.create` | Register samples | **Now** | ✓ | ✓ | ✓ |  |  |
 | `samples.update` | Edit samples | **Now** | ✓ | ✓ | ✓ |  |  |
 | `samples.delete` | Archive samples | **Now** | ✓ | ✓ |  |  |  |
-| `samples.print_labels` | Print sample labels | **Now** | ✓ |  | ✓ |  |  |
+| `samples.print_labels` | Print sample labels; analysts only print again | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `samples.track` | Record custody events, use check lists | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `samples.manage_codes` | Replace codes, make pre-printed labels, export the timeline | **Now** | ✓ | ✓ |  |  |  |
 | `samples.transfer` | Record transfers | **Now** | ✓ |  | ✓ |  |  |
 | `samples.review` | Receive samples | **Now** | ✓ |  |  | ✓ |  |
 | `field_data.import` | Import field data | **Now** | ✓ | ✓ | ✓ |  |  |

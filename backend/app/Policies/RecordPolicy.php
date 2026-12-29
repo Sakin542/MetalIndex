@@ -48,9 +48,11 @@ class RecordPolicy
         Models\SamplingPlanRun::class, Models\SamplingPlanPoint::class, Models\SamplingVisit::class, Models\SamplingVisitMember::class, Models\MapLayer::class,
         Models\SpatialAnalysis::class, Models\SpatialAnalysisVersion::class,
         Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleTransfer::class, Models\SampleImport::class,
+        // Custody events and check lists go on: samples may still be on their way.
+        Models\TrackingCode::class, Models\LabelBatch::class,
     ];
 
-    private const FIELD_RECORD = [Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleImport::class];
+    private const FIELD_RECORD = [Models\TrackingCode::class, Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleImport::class];
 
     /** model => [view, create, update, delete]; null = no permission beyond access to the project. */
     public const PERMISSIONS = [
@@ -71,6 +73,11 @@ class RecordPolicy
         Models\SampleStatusChange::class => ['samples.view', 'samples.update', 'samples.update', 'samples.update'],
         Models\SampleImport::class => ['samples.view', 'field_data.import', 'field_data.import', 'field_data.import'],
         Models\SampleTransfer::class => ['samples.view', 'samples.transfer', 'samples.transfer', 'samples.transfer'],
+        // Linking a pre-printed code; replacing one. See holds().
+        Models\TrackingCode::class => ['samples.view', 'samples.print_labels', 'samples.manage_codes', 'samples.manage_codes'],
+        Models\LabelBatch::class => ['samples.print_labels', 'samples.print_labels', 'samples.print_labels', 'samples.manage_codes'],
+        Models\CustodyEvent::class => ['samples.view', 'samples.track', 'samples.track', 'samples.track'],
+        Models\CheckList::class => ['samples.view', 'samples.track', 'samples.track', 'samples.track'],
         Models\Measurement::class => ['measurements.view', 'measurements.create', 'measurements.update', 'measurements.update'],
         Models\QAQCRecord::class => ['qaqc.view', 'qaqc.create', 'qaqc.create', 'qaqc.create'],
         Models\Dataset::class => ['datasets.view', 'datasets.upload', 'datasets.manage', 'datasets.manage'],
@@ -135,6 +142,32 @@ class RecordPolicy
         }
 
         return $this->changeVisible(ProjectAccess::for($user), $record, $action);
+    }
+
+    /** Like create(), for the buttons of a page. */
+    public function mayCreate(ProjectAccess $access, Model $record): bool
+    {
+        return $access->worksIn($record->projectId()) && $this->stopped($access, $record) === null && $this->holds($access, $record, 1)->allowed();
+    }
+
+    /** Pre-printed codes: the managers of the project. */
+    public function manageCodes(User $user, Project $project): Response
+    {
+        $access = ProjectAccess::for($user);
+
+        return $this->isVisible($user, $project) ? $this->inOpenProject($access, (new Models\LabelBatch)->fill(['project_id' => $project->id]), self::managesCodes($access, $project->id)) : Response::denyAsNotFound();
+    }
+
+    /** The timeline as a file. It is only read, so also of a closed project. */
+    public function exportHistory(User $user, Sample $sample): Response
+    {
+        return $this->isVisible($user, $sample) ? $this->allowIf(self::managesCodes(ProjectAccess::for($user), $sample->project_id)) : Response::denyAsNotFound();
+    }
+
+    /** Also in a closed project; who asks to change something checks that as well. */
+    public static function managesCodes(ProjectAccess $access, int $projectId): bool
+    {
+        return ($access->runsOrganization() || $access->leads($projectId)) && $access->may('samples.manage_codes');
     }
 
     /** What the person may do with rows of a list they are allowed to see. @return array{update: bool, delete: bool} */
@@ -301,6 +334,10 @@ class RecordPolicy
 
         if ($record instanceof SpatialAnalysis && ($action === 3 || ($action === 2 && $record->created_by !== $access->user->getKey())) && ! $access->manages($record->project_id)) {
             return $this->allowIf(false);
+        }
+
+        if ($permission === 'samples.manage_codes') {
+            return $this->allowIf(self::managesCodes($access, $record->projectId()));
         }
 
         // What was written down in the field is not up to the laboratory.

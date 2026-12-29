@@ -15,7 +15,7 @@ export function contentSecurityPolicy(env) {
   const live = /^wss?:\/\/[\w.-]+(:\d+)?$/.test(env.VITE_LIVE_URL ?? '') ? env.VITE_LIVE_URL : ''
   const list = (...sources) => [...new Set(sources.filter(Boolean))].join(' ')
   return [
-    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' data: https://fonts.gstatic.com",
+    "default-src 'self'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' data: https://fonts.gstatic.com",
     `img-src ${list("'self'", 'data:', 'blob:', origin(env.VITE_API_URL ?? ''), ...maps)}`, `connect-src ${list("'self'", origin(env.VITE_API_URL ?? ''), 'https://gibs.earthdata.nasa.gov', live)}`,
     "object-src 'none'", "base-uri 'self'", "form-action 'self'",
   ].join('; ')

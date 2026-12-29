@@ -13,6 +13,8 @@ use App\Services\Map\Places\PlaceSearch;
 use App\Services\Samples\HoldingTimes;
 use App\Services\Samples\SampleLive;
 use App\Services\Spatial\LiveUpdates;
+use App\Services\Tracking\TrackingCodes;
+use App\Services\Tracking\TrackingLive;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(LiveUpdates::class);
         $this->app->scoped(SampleLive::class);
+        $this->app->scoped(TrackingLive::class);
 
         // Another place search: write a class for it and choose it here.
         $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
@@ -138,6 +141,10 @@ class AppServiceProvider extends ServiceProvider
             'sample_reading' => Models\SampleReading::class,
             'sample_status_change' => Models\SampleStatusChange::class,
             'sample_import' => Models\SampleImport::class,
+            'tracking_code' => Models\TrackingCode::class,
+            'label_batch' => Models\LabelBatch::class,
+            'custody_event' => Models\CustodyEvent::class,
+            'check_list' => Models\CheckList::class,
             'preservation_rule' => Models\PreservationRule::class,
             'saved_filter' => Models\SavedFilter::class,
             'measurement' => Models\Measurement::class,
@@ -230,6 +237,7 @@ class AppServiceProvider extends ServiceProvider
         Models\Sample::created(fn (Models\Sample $s) => $live()->note($s, 'created'));
         Models\Sample::updated(fn (Models\Sample $s) => $live()->note($s, $s->isDirty('status') ? 'status' : 'updated'));
         Models\Sample::deleted(fn (Models\Sample $s) => $live()->note($s, 'deleted'));
+        Models\SampleContainer::created(fn (Models\SampleContainer $c) => $this->app->make(TrackingCodes::class)->give($c));
         // The metals of a project decide which holding times count.
         Models\Project::updated(function (Models\Project $project) use ($live) {
             if ($project->isDirty('target_metals')) {
