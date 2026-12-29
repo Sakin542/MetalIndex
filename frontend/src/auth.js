@@ -4,6 +4,7 @@
 // GET /auth/me, which succeeds while the HttpOnly session cookie is valid.
 import { useSyncExternalStore } from 'react'
 import { api, ensureCsrfCookie, onForbidden, onUnauthenticated } from './lib/api.js'
+import { clearDrafts } from './lib/drafts.js'
 import { clearPhotos } from './lib/photos.js'
 import { clearWorkspace, onOrganizationChange } from './lib/workspace.js'
 
@@ -64,8 +65,10 @@ function forget() {
 
 function setUser(u) {
   changes += 1
-  if (u) rememberVisitor(false)
-  else forget()
+  if (u) {
+    rememberVisitor(false)
+    clearDrafts(u.id) // of anybody else who used this browser
+  } else forget()
   set({ status: 'ready', user: toUser(u), ended: null })
 }
 
@@ -130,6 +133,7 @@ export async function logout() {
     await api.post('/auth/logout', null, { skipAuthRedirect: true })
     rememberVisitor(true)
   } finally {
+    clearDrafts() // an expired session keeps them for the same person
     setUser(null)
     // The session (and its CSRF token) was replaced: fetch a fresh token next time.
     ensureCsrfCookie(true).catch(() => {})

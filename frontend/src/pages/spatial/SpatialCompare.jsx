@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Columns2 } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { useListParams } from '../../hooks/useListParams.js'
-import { useSpatialLive } from '../../hooks/useSpatialLive.js'
+import { useLive } from '../../hooks/useLive.js'
 import { fmtNumber, labelOf } from '../../lib/research.js'
 import { KIND_OPTIONS, quantiles, scaleOf, SPATIAL_HOME } from '../../lib/spatial.js'
 import { BTN_GHOST, Empty, PageHeader } from '../../components/dashboard/ui.jsx'
@@ -19,7 +19,7 @@ const HAS_VALUES = ['distribution', 'interpolation', 'contours', 'zones']
 function useSide(id, userId) {
   const analysis = useApi(id ? `/spatial-analyses/${id}` : null, {}, id)
   const { data, reload } = analysis
-  const connection = useSpatialLive(data && data.state !== 'snapshot' ? [data.project.id] : [], userId, (event) => { if (event === null || event.id === data?.id) reload() })
+  const { state: connection } = useLive(data && data.state !== 'snapshot' ? [data.project.id] : [], userId, 'spatial', (event) => { if (event === null || event.id === data?.id) reload() })
   const result = useApi(data?.result_version ? `/spatial-analyses/${id}/result` : null, { version: data?.result_version }, id, { live: false })
   return { analysis: data, version: result.data, error: analysis.error ?? result.error, connection }
 }

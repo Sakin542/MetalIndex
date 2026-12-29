@@ -31,6 +31,11 @@ use App\Http\Controllers\Api\V1\Research\ImportController;
 use App\Http\Controllers\Api\V1\Research\RecordController;
 use App\Http\Controllers\Api\V1\Research\WorkflowController;
 use App\Http\Controllers\Api\V1\Research\WorkspaceController;
+use App\Http\Controllers\Api\V1\Samples\PreservationRuleController;
+use App\Http\Controllers\Api\V1\Samples\SampleController;
+use App\Http\Controllers\Api\V1\Samples\SamplePhotoController;
+use App\Http\Controllers\Api\V1\Samples\SampleTransferController;
+use App\Http\Controllers\Api\V1\Samples\SavedFilterController;
 use App\Http\Controllers\Api\V1\Sampling\PlanController;
 use App\Http\Controllers\Api\V1\Sampling\PlanExportController;
 use App\Http\Controllers\Api\V1\Sampling\PlanPointController;
@@ -504,6 +509,65 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
         });
     });
 
+    // Samples. Lists only have what the person sees; {container} and {photo} are looked up among those of the {sample}.
+    Route::whereNumber(['project', 'visit', 'sample', 'container', 'photo', 'import', 'rule', 'filter'])->group(function () {
+        Route::controller(SampleController::class)->group(function () {
+            Route::middleware('can:view,project')->prefix('projects/{project}/samples')->name('projects.samples.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('summary', 'summary')->name('summary');
+                Route::get('options', 'options')->name('options');
+                // Who may create one is said by the service.
+                Route::post('/', 'store')->name('store');
+                Route::post('check', 'check')->name('check');
+            });
+            Route::get('visits/{visit}/samples', 'index')->middleware('can:view,visit')->name('visits.samples.index');
+            Route::post('visits/{visit}/samples', 'prepare')->middleware('can:view,visit')->name('visits.samples.store');
+        });
+        Route::prefix('samples')->name('samples.')->group(function () {
+            Route::get('import-template', [SampleTransferController::class, 'template'])->name('import-template');
+            Route::get('export', [SampleTransferController::class, 'export'])->name('export');
+            Route::post('import', [SampleTransferController::class, 'import'])->name('import');
+            // Asked every two seconds while a file is imported.
+            Route::get('imports/{import}', [SampleTransferController::class, 'progress'])->withoutMiddleware('throttle:api')->middleware(['throttle:map', 'can:view,import'])->name('imports.show');
+            Route::delete('imports/{import}', [SampleTransferController::class, 'cancel'])->middleware('can:view,import')->name('imports.cancel');
+            Route::get('filters', [SavedFilterController::class, 'index'])->name('filters.index');
+            Route::post('filters', [SavedFilterController::class, 'store'])->name('filters.store');
+            Route::delete('filters/{filter}', [SavedFilterController::class, 'destroy'])->name('filters.destroy');
+        });
+        Route::controller(PreservationRuleController::class)->prefix('preservation-rules')->name('preservation-rules.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::post('/', 'store')->name('store');
+            Route::put('{rule}', 'update')->name('update');
+            Route::delete('{rule}', 'destroy')->name('destroy');
+        });
+        Route::controller(SampleController::class)->prefix('samples')->name('samples.')->scopeBindings()->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('summary', 'summary')->name('summary');
+            Route::get('board', 'board')->name('board');
+            Route::get('options', 'options')->name('options');
+            Route::post('bulk', 'bulk')->name('bulk');
+            Route::prefix('{sample}')->group(function () {
+                Route::middleware('can:view,sample')->group(function () {
+                    Route::get('/', 'show')->name('show');
+                    Route::get('history', 'history')->name('history');
+                    Route::get('photos', [SamplePhotoController::class, 'index'])->name('photos.index');
+                    Route::get('photos/{photo}/image', [SamplePhotoController::class, 'image'])->withoutMiddleware('throttle:api')->middleware('throttle:photos')->name('photos.image');
+                });
+                Route::middleware('can:update,sample')->group(function () {
+                    Route::put('/', 'update')->name('update');
+                    Route::put('status', 'status')->name('status');
+                    Route::post('containers', 'storeContainer')->name('containers.store');
+                    Route::put('containers/{container}', 'updateContainer')->name('containers.update');
+                    Route::delete('containers/{container}', 'destroyContainer')->name('containers.destroy');
+                    Route::put('readings', 'saveReadings')->name('readings.update');
+                    Route::post('photos', [SamplePhotoController::class, 'store'])->name('photos.store');
+                    Route::delete('photos/{photo}', [SamplePhotoController::class, 'destroy'])->name('photos.destroy');
+                });
+                Route::delete('/', 'destroy')->middleware('can:delete,sample')->name('destroy');
+            });
+        });
+    });
+
     // Sampling plans and the schedule. Who may write a draft is said by the policy; the services
     // refuse a change to a plan that is not a draft any more (visits excepted).
     Route::get('sampling-visits', [VisitController::class, 'index'])->name('sampling-visits.index');
@@ -551,7 +615,7 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
         });
     });
 
-    foreach (array_diff(ResearchModules::NAMES, ['projects', 'sampling-sites']) as $module) {
+    foreach (array_diff(ResearchModules::NAMES, ['projects', 'sampling-sites', 'samples']) as $module) {
         Route::controller(RecordController::class)->prefix($module)->name("{$module}.")->group(function () use ($module) {
             Route::get('/', 'index')->defaults('module', $module)->name('index');
             Route::get('export', 'export')->defaults('module', $module)->name('export');
@@ -564,7 +628,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
         });
     }
 
-    Route::post('samples/import', [ImportController::class, 'samples'])->name('samples.import');
     Route::post('measurements/import', [ImportController::class, 'measurements'])->name('measurements.import');
 
     Route::controller(WorkflowController::class)->group(function () {

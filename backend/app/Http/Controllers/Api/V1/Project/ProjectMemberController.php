@@ -74,7 +74,7 @@ class ProjectMemberController extends ResearchController
         $tasks = ProjectTask::query()->where('project_id', $project->id)->get(['id', 'status', 'due_date']);
 
         return ApiResponse::success([
-            'sites' => $project->samplingSites()->current()->count(), 'samples' => $project->samples()->count(),
+            'sites' => $project->samplingSites()->current()->count(), 'samples' => $project->samples()->environmental()->count(),
             'samples_received' => $project->samples()->whereNotNull('received_at_lab_at')->count(),
             'results' => ['pending' => $results->count() - $signedOff->count(), 'signed_off' => $signedOff->where('validation_status', '!=', ValidationStatus::Approved)->count(), 'approved' => $signedOff->where('validation_status', ValidationStatus::Approved)->count()],
             'qaqc_open' => QAQCRecord::query()->whereNull('reviewed_at')->whereHas('sample', fn (Builder $q) => $q->where('project_id', $project->id))->count(),

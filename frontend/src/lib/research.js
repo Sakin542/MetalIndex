@@ -7,7 +7,8 @@ import { humanize } from './access.js'
 export const STATUS = {
   active: ['Active', 'green'], on_hold: ['On hold', 'yellow'], completed: ['Completed', 'blue'], archived: ['Archived', 'gray'],
   inactive: ['Inactive', 'gray'],
-  collected: ['Collected', 'gray'], in_transit: ['In transit', 'yellow'], received: ['Received', 'blue'], in_analysis: ['In analysis', 'purple'], analyzed: ['Analyzed', 'green'], rejected: ['Rejected', 'red'],
+  collected: ['Collected', 'green'], stored: ['Stored', 'blue'], sent_to_laboratory: ['Sent to laboratory', 'yellow'], received: ['Received', 'blue'], in_analysis: ['In analysis', 'purple'], rejected: ['Rejected', 'red'],
+  lost: ['Lost', 'red'], damaged: ['Damaged', 'orange'], disposed: ['Disposed', 'gray'],
   operational: ['Operational', 'green'], maintenance: ['Maintenance', 'orange'], calibration: ['Calibration', 'yellow'], out_of_service: ['Out of service', 'red'], retired: ['Retired', 'gray'],
   pending: ['Pending', 'yellow'], approved: ['Approved', 'green'], flagged: ['Flagged', 'orange'], pass: ['Pass', 'green'], warning: ['Warning', 'orange'], fail: ['Fail', 'red'],
   draft: ['Draft', 'gray'], processing: ['Processing', 'yellow'], validated: ['Validated', 'blue'], published: ['Published', 'green'], in_review: ['In review', 'purple'],
@@ -19,7 +20,7 @@ export const STATUS = {
 const named = (values, labels = {}) => values.split(' ').map((v) => [v, labels[v] ?? STATUS[v]?.[0] ?? humanize(v)])
 export const PROJECT_STATUS = named('draft active on_hold completed archived')
 export const SAMPLE_TYPES = named('drinking_water surface_water groundwater wastewater soil sediment other')
-export const SAMPLE_STATUS = named('collected in_transit received in_analysis analyzed rejected archived')
+export const SAMPLE_STATUS = named('planned collected stored sent_to_laboratory received in_analysis completed rejected lost damaged cancelled disposed')
 export const INSTRUMENT_STATUS = named('operational maintenance calibration out_of_service retired')
 export const RECORD_STATUS = named('active inactive archived')
 export const REVIEW_STATUS = named('pending approved flagged rejected')

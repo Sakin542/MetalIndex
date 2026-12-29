@@ -6,6 +6,8 @@ import { can } from '../../lib/access.js'
 import { fmtDay, fmtTime } from '../../lib/research.js'
 import { Empty, PANEL, StatRow, today } from '../dashboard/ui.jsx'
 import { Loadable, Section } from '../access/ui.jsx'
+import SampleCards from '../samples/SampleCards.jsx'
+import { LiveState, useSamplesLive } from '../samples/parts.jsx'
 import PointsMap from '../site/PointsMap.jsx'
 import { MetalsChart, MonthsChart, ProjectProgress, ResultStates, SampleSteps } from './DashboardCharts.jsx'
 
@@ -85,8 +87,7 @@ function Hint({ title, children }) {
 const WIDE = { lab_analyst: ['steps', 'months', 'metals'], viewer: ['metals', 'months', 'projects'], project_manager: ['months', 'projects', 'metals'] }
 const NARROW = { lab_analyst: ['results', 'tasks', 'messages'], viewer: ['messages', 'tasks'], project_manager: ['results', 'reviews', 'tasks'], admin: ['results', 'reviews', 'tasks'] }
 
-function Boxes({ user, visit, p }) {
-  const request = useApi('/research/overview')
+function Boxes({ request, user, visit, p }) {
   const data = request.data
   // While loading nobody knows yet what the role may see: the boxes wait, those without an answer go away.
   const shows = (key) => !data || data[key] !== null
@@ -121,6 +122,18 @@ function Boxes({ user, visit, p }) {
   })
 }
 
+/** onChange: a sample changed somewhere, so the other numbers of the page may have changed too. */
+function Samples({ onChange }) {
+  const request = useApi('/samples/summary')
+  const live = useSamplesLive(null, () => { request.refresh(); onChange() })
+  return (
+    <section aria-label="Samples" className="space-y-2">
+      <LiveState live={live} />
+      {!request.error && <SampleCards request={request} />}
+    </section>
+  )
+}
+
 const EVERY_SITE = {}
 function SitesMap({ filters, empty, action }) {
   return (
@@ -133,6 +146,7 @@ function SitesMap({ filters, empty, action }) {
 /** Work of the current organization, for every role: numbers, own tasks, and what waits for a decision. */
 export default function ResearchOverview() {
   const { user, organizations, current, lost, summary, workspace, ready } = useOutletContext()
+  const overview = useApi(ready ? '/research/overview' : null)
   if (!organizations.data) return null
   if (lost) return <Hint title="You no longer have access to the organization you worked in">Choose another one at the top of the page, or ask its Owner.</Hint>
   if (!current) {
@@ -153,7 +167,8 @@ export default function ResearchOverview() {
       {!summary.error && <StatRow items={items.length > 4 ? items.slice(0, items.length - (items.length % 4)) : items} />}
       {can(user, 'sampling_sites.view') && <SitesMap filters={EVERY_SITE} empty="No sampling sites yet." action={<All to="/dashboard/sampling-sites">All sites</All>} />}
       {can(user, 'gis.view') && workspace.data && <Suspense fallback={null}><DashboardSpatial /></Suspense>}
-      <Boxes user={user} visit={!!current.visit} p={p} />
+      {can(user, 'samples.view') && workspace.data && <Samples onChange={() => { overview.refresh(); summary.refresh() }} />}
+      <Boxes request={overview} user={user} visit={!!current.visit} p={p} />
     </>
   )
 }

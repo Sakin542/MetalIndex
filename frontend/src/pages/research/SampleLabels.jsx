@@ -46,7 +46,7 @@ export default function SampleLabels() {
                 </label>
                 <Code128 text={s.sample_code} />
                 <p className="text-center font-display text-[17px] font-semibold tracking-wide">{s.sample_code}</p>
-                <p className="mt-1 text-[12px] wrap-anywhere">{s.sampling_site?.site_name} · {labelOf(SAMPLE_TYPES, s.sample_type)} · {fmtDay(s.collection_date, p)}{s.preservation_method ? ` · ${s.preservation_method}` : ''}</p>
+                <p className="mt-1 text-[12px] wrap-anywhere">{s.sampling_site?.site_name} · {labelOf(SAMPLE_TYPES, s.sample_type)} · {s.collection_date ? fmtDay(s.collection_date, p) : 'not collected yet'}</p>
               </li>
             ))}
           </ul>

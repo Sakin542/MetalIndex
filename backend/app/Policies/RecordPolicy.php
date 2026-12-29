@@ -2,6 +2,7 @@
 
 namespace App\Policies;
 
+use App\Enums\ProjectMemberRole;
 use App\Enums\ProjectStatus;
 use App\Models;
 use App\Models\Attachment;
@@ -10,6 +11,7 @@ use App\Models\MapLayer;
 use App\Models\Project;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectObjective;
+use App\Models\Sample;
 use App\Models\SamplingPlan;
 use App\Models\SamplingVisit;
 use App\Models\SpatialAnalysis;
@@ -30,8 +32,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * one difference: the project itself, its plan, people and status are changed only by its
  * Project Managers. Owners and Organization Admins see all of it and can name a manager.
  *
- * Nothing in a completed or archived project can be changed, and no sampling site, plan or
- * spatial analysis in a project on hold: 409.
+ * Nothing in a completed or archived project can be changed, and no sampling site, plan,
+ * sample or spatial analysis in a project on hold: 409.
  *
  * A record the person cannot see answers 404, like one that does not exist.
  */
@@ -45,7 +47,10 @@ class RecordPolicy
         Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class, Models\SamplingPlan::class, Models\SamplingPlanZone::class,
         Models\SamplingPlanRun::class, Models\SamplingPlanPoint::class, Models\SamplingVisit::class, Models\SamplingVisitMember::class, Models\MapLayer::class,
         Models\SpatialAnalysis::class, Models\SpatialAnalysisVersion::class,
+        Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleTransfer::class, Models\SampleImport::class,
     ];
+
+    private const FIELD_RECORD = [Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleImport::class];
 
     /** model => [view, create, update, delete]; null = no permission beyond access to the project. */
     public const PERMISSIONS = [
@@ -59,7 +64,12 @@ class RecordPolicy
         Models\SamplingPlanPoint::class => self::PLAN,
         Models\SamplingVisit::class => ['sampling_plans.view', 'sampling_plans.manage', 'sampling_plans.manage', 'sampling_plans.manage'],
         Models\SamplingVisitMember::class => ['sampling_plans.view', 'sampling_plans.manage', 'sampling_plans.manage', 'sampling_plans.manage'],
+        // Researchers: only those they took or are assigned to, see holds().
         Models\Sample::class => ['samples.view', 'samples.create', 'samples.update', 'samples.delete'],
+        Models\SampleContainer::class => ['samples.view', 'samples.update', 'samples.update', 'samples.update'],
+        Models\SampleReading::class => ['samples.view', 'samples.update', 'samples.update', 'samples.update'],
+        Models\SampleStatusChange::class => ['samples.view', 'samples.update', 'samples.update', 'samples.update'],
+        Models\SampleImport::class => ['samples.view', 'field_data.import', 'field_data.import', 'field_data.import'],
         Models\SampleTransfer::class => ['samples.view', 'samples.transfer', 'samples.transfer', 'samples.transfer'],
         Models\Measurement::class => ['measurements.view', 'measurements.create', 'measurements.update', 'measurements.update'],
         Models\QAQCRecord::class => ['qaqc.view', 'qaqc.create', 'qaqc.create', 'qaqc.create'],
@@ -263,7 +273,7 @@ class RecordPolicy
     private function stopped(ProjectAccess $access, Model $record): ?ProjectStatus
     {
         $ofSite = in_array($record::class, self::STOPS_ON_HOLD, true)
-            || ($record instanceof Attachment && $record->attachable_type === 'sampling_site');
+            || ($record instanceof Attachment && in_array($record->attachable_type, ['sampling_site', 'sample'], true));
 
         return $ofSite ? $access->stoppedAs($record->projectId()) : $access->closedAs($record->projectId());
     }
@@ -293,7 +303,25 @@ class RecordPolicy
             return $this->allowIf(false);
         }
 
+        // What was written down in the field is not up to the laboratory.
+        if ($action > 0 && in_array($record::class, self::FIELD_RECORD, true) && ! $access->manages($record->projectId()) && $access->roleIn($record->projectId()) === ProjectMemberRole::Analyst) {
+            return $this->allowIf(false);
+        }
+
+        if ($record instanceof Sample && $action === 2 && ! $access->manages($record->project_id) && ! self::isAssigned($access->user, $record)) {
+            return Response::deny('You can only change samples that you took or are assigned to.');
+        }
+
         return $this->allowIf($permission === null || $access->may($permission));
+    }
+
+    /** Took it, wrote it down, helped with it, or is in the team of its visit. */
+    private static function isAssigned(User $user, Sample $sample): bool
+    {
+        $id = $user->getKey();
+
+        return in_array($id, [$sample->collected_by, $sample->created_by, ...($sample->team_member_ids ?? [])], true)
+            || ($sample->sampling_visit_id !== null && $sample->visit?->team->contains('user_id', $id));
     }
 
     private function allowIf(bool $allowed): Response

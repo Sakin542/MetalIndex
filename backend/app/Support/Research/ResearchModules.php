@@ -48,15 +48,7 @@ final class ResearchModules
             'samples' => new Module(
                 Models\Sample::class, 'Sample', ['project:id,name', 'samplingSite:id,site_name,site_code', 'collector:id,name'],
                 ['sample_code', 'sample_description', 'samplingSite.site_name'], ['project_id', 'sampling_site_id', 'sample_type', 'status'],
-                fn (?Model $r) => [
-                    'project_id' => $project, 'sampling_site_id' => ['required', 'integer'], 'sample_code' => $code(Models\Sample::class, 'sample_code', $r),
-                    'sample_type' => ['required', Rule::enum(Enums\SampleType::class)], 'collection_date' => ['required', ...CommonRules::pastDate()],
-                    'collection_time' => ['nullable', 'date_format:H:i'], 'sample_description' => $text(5000), 'sample_depth' => ['nullable', 'numeric', 'between:0,100000'],
-                    'depth_unit' => ['nullable', 'required_with:sample_depth', Rule::in(['cm', 'm'])], 'sample_temperature' => ['nullable', 'numeric', 'between:-50,150'],
-                    'preservation_method' => $text(), 'container_type' => $text(100), 'sample_quantity' => ['nullable', 'numeric', 'between:0,1000000'],
-                    'quantity_unit' => ['nullable', 'required_with:sample_quantity', Rule::in(['mL', 'L', 'g', 'kg'])], 'status' => [Rule::enum(Enums\SampleStatus::class)],
-                ],
-                fixed: ['project_id'], code: ['sample_code', 'S'], author: 'collected_by',
+                fn () => [], // listed, created and changed by SampleController
             ),
             'sample-transfers' => new Module(
                 Models\SampleTransfer::class, 'Transfer', ['sample:id,sample_code,project_id,status', 'sender:id,name', 'receiver:id,name'],

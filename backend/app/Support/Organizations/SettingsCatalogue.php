@@ -4,6 +4,8 @@ namespace App\Support\Organizations;
 
 use App\Enums\ConcentrationUnit;
 use App\Enums\OrganizationRole;
+use App\Services\Samples\SampleIds;
+use Closure;
 use Illuminate\Validation\Rule;
 
 /** Every setting an organization can have: its safe default and its validation rules. */
@@ -36,6 +38,12 @@ final class SettingsCatalogue
             'allowed_email_domains' => [],
             'invitation_expiry_days' => config('metalindex.auth.invitation_expire_days'),
             'default_member_role' => OrganizationRole::Member->value,
+            'sample_id_format' => SampleIds::DEFAULT,
+            // Metres between a sample and its site before the person is asked to look again.
+            'sample_gps_warning_m' => 100,
+            // Hours before the end of a holding time.
+            'holding_warning_hours' => 48,
+            'safety_procedure_url' => null,
         ];
     }
 
@@ -53,6 +61,16 @@ final class SettingsCatalogue
             'allowed_email_domains.*' => ['string', 'max:253', 'distinct', 'regex:/^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/'],
             'invitation_expiry_days' => ['integer', 'between:1,30'],
             'default_member_role' => ['string', Rule::in(array_column(OrganizationRole::assignable(), 'value'))],
+            'sample_id_format' => ['string', 'max:40', function (string $name, mixed $value, Closure $fail) {
+                if (substr_count((string) $value, '{number}') !== 1) {
+                    $fail('The format needs {number} once: it keeps every sample ID different.');
+                } elseif (preg_match('/^[A-Za-z0-9._-]*$/D', str_replace(SampleIds::TOKENS, '', (string) $value)) !== 1) {
+                    $fail('Use letters, digits, dots, hyphens and '.implode(', ', SampleIds::TOKENS).'.');
+                }
+            }],
+            'sample_gps_warning_m' => ['integer', 'between:5,100000'],
+            'holding_warning_hours' => ['integer', 'between:1,2000'],
+            'safety_procedure_url' => ['nullable', 'url:https,http', 'max:500'],
         ];
     }
 }

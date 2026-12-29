@@ -52,6 +52,9 @@ const sections = () => import('./pages/projects/sections.jsx')
 const siteForms = () => import('./pages/sites/SiteFormPages.jsx')
 const NewSite = page(siteForms, 'NewSite')
 const ImportSites = page(() => import('./pages/sites/ImportSites.jsx'))
+const sampleForms = () => import('./pages/samples/SampleForm.jsx')
+const NewSample = page(sampleForms, 'NewSample')
+const ImportSamples = page(() => import('./pages/samples/ImportSamples.jsx'))
 const planBuilder = () => import('./pages/sampling/PlanBuilder.jsx')
 const NewPlan = page(planBuilder, 'NewPlan')
 const maps = () => import('./pages/gis/MapPages.jsx')
@@ -75,7 +78,12 @@ const RESEARCH = {
   'sampling-sites': {
     'sampling-sites': page(() => import('./pages/sites/SitesPage.jsx')), 'sampling-sites/:id': page(() => import('./pages/sites/SiteDetails.jsx')), 'sampling-sites/:id/edit': page(siteForms, 'EditSite'),
   },
-  samples: { samples: page(lists, 'SamplesPage') },
+  samples: {
+    samples: page(() => import('./pages/samples/SamplesPage.jsx')), 'samples/transfers': page(() => import('./pages/samples/SampleTransfers.jsx')), 'samples/:id': page(() => import('./pages/samples/SampleDetails.jsx')),
+    'samples/:id/edit': page(sampleForms, 'EditSample'), 'samples/:id/record': page(() => import('./pages/samples/SampleRecord.jsx')),
+  },
+  'sample-board': { 'sample-board': page(() => import('./pages/samples/SampleBoard.jsx')) },
+  'preservation-rules': { 'preservation-rules': page(() => import('./pages/samples/PreservationRules.jsx')) },
   laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
   anomalies: { anomalies: page(inbox, 'AnomaliesPage') },
   reviews: { reviews: page(inbox, 'ReviewsPage') },
@@ -177,6 +185,12 @@ export default function App() {
         ))}
         <Route element={<RequirePermission any={['samples.print_labels']} />}>
           <Route element={<WorkspaceGate />}><Route path="samples/labels" element={<SampleLabels />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['samples.create']} />}>
+          <Route element={<WorkspaceGate />}><Route path="samples/new" element={<NewSample />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['field_data.import']} />}>
+          <Route element={<WorkspaceGate />}><Route path="samples/import" element={<ImportSamples />} /></Route>
         </Route>
         <Route element={<RequirePermission any={['sampling_plans.create']} />}>
           <Route element={<WorkspaceGate />}><Route path="sampling-plans/new" element={<NewPlan />} /></Route>

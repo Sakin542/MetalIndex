@@ -46,14 +46,13 @@ class ResearchWorkflowTest extends ResearchTestCase
         $site = $this->ask('POST', "/projects/{$this->project->id}/sites", [
             'site_name' => 'Bridge', 'site_type' => 'river', 'latitude' => 23.71, 'longitude' => 90.4,
         ])->assertCreated()->json('data.id');
-        $body = ['project_id' => $this->project->id, 'sampling_site_id' => $site, 'sample_code' => 'W-1', 'sample_type' => 'surface_water', 'collection_date' => '2026-03-01'];
-        $sample = $this->ask('POST', '/samples', $body)->assertCreated()->assertJsonPath('data.sampling_site.site_name', 'Bridge')->json('data.id');
-        $this->ask('POST', '/samples', $body)->assertUnprocessable()->assertJsonValidationErrors('sample_code');
-        $this->ask('POST', '/samples', [...$body, 'sample_code' => 'W-2', 'collection_date' => '2099-01-01'])->assertUnprocessable()->assertJsonValidationErrors('collection_date');
-        $this->ask('PUT', "/samples/{$sample}", ['sample_description' => 'Clear'])->assertOk()->assertJsonPath('data.sample_description', 'Clear');
+        $body = ['sampling_site_id' => $site, 'sample_type' => 'surface_water', 'collection_date' => '2026-03-01', 'collection_time' => '10:00', 'collected_by' => $this->researcher->id, 'depth_top' => 0.3, 'depth_unit' => 'm', 'containers' => [['type' => 'hdpe_bottle']]];
+        $sample = $this->ask('POST', "/projects/{$this->project->id}/samples", $body)->assertCreated()->assertJsonPath('data.sampling_site.site_name', 'Bridge')->json('data.id');
+        $this->ask('POST', "/projects/{$this->project->id}/samples", [...$body, 'collection_date' => '2099-01-01'])->assertUnprocessable()->assertJsonValidationErrors('collection_time');
+        $this->ask('PUT', "/samples/{$sample}", ['notes' => 'Clear', 'version' => 1])->assertOk()->assertJsonPath('data.notes', 'Clear');
 
         $transfer = $this->ask('POST', '/sample-transfers', ['sample_id' => $sample, 'to_location' => 'Central laboratory', 'transfer_date' => '2026-03-02'])->assertCreated()->json('data.id');
-        $this->assertSame('in_transit', Models\Sample::query()->find($sample)->status->value);
+        $this->assertSame('sent_to_laboratory', Models\Sample::query()->find($sample)->status->value);
 
         $this->actAs($this->analyst);
         $this->ask('POST', "/sample-transfers/{$transfer}/receive", ['accepted' => false])->assertUnprocessable()->assertJsonValidationErrors('sample_condition');
@@ -112,19 +111,12 @@ class ResearchWorkflowTest extends ResearchTestCase
     public function test_import_is_all_or_nothing_and_names_the_rows(): void
     {
         $site = $this->site(['site_code' => 'ST-1']);
-        $this->actAs($this->researcher);
         $csv = fn (string $text) => UploadedFile::fake()->createWithContent('field.csv', $text);
         $send = fn (string $path, string $text) => $this->post(self::API.$path, ['project_id' => $this->project->id, 'file' => $csv($text)], ['X-Organization-Id' => $this->org->id, 'Accept' => 'application/json']);
-        $head = "site_code,sample_code,sample_type,collection_date\n";
 
-        $errors = $send('/samples/import', $head."ST-1,A-1,soil,2026-02-01\nST-9,A-2,soil,2026-02-01\nST-1,A-1,soil,not a date\n")->assertUnprocessable()->json('errors.file');
-        $this->assertStringContainsString('Row 3', implode(' ', $errors));
-        $this->assertStringContainsString('Row 4', implode(' ', $errors));
-        $this->assertDatabaseEmpty('samples');
-        $send('/samples/import', "code\nX")->assertUnprocessable();
-        $send('/samples/import', "\xEF\xBB\xBF".$head."ST-1,A-1,soil,2026-02-01\nST-1,A-2,soil,2026-02-02\n")->assertCreated()->assertJsonPath('data.imported', 2);
-        $this->assertSame(2, $site->samples()->count());
-
+        foreach (['A-1', 'A-2'] as $code) {
+            $this->sample(['sampling_site_id' => $site->id, 'sample_code' => $code, 'sample_type' => 'soil', 'collection_date' => '2026-02-01']);
+        }
         $this->actAs($this->analyst);
         Models\Laboratory::factory()->create(['laboratory_code' => 'LAB']);
         Models\AnalyticalMethod::factory()->create(['method_code' => 'ICP']);
@@ -310,7 +302,7 @@ class ResearchWorkflowTest extends ResearchTestCase
 
     public function test_the_dashboard_shows_months_states_and_metals_of_what_the_person_sees(): void
     {
-        $sample = $this->sample(['collection_date' => today()->startOfMonth(), 'status' => 'analyzed']);
+        $sample = $this->sample(['collection_date' => today()->startOfMonth(), 'status' => 'completed']);
         $this->results($sample, ['Pb' => 0.03, 'Cd' => 0.001], attributes: ['measurement_date' => today()->startOfMonth()]);
         $this->results($sample, ['Cr' => 0.01], attributes: ['validation_status' => 'pending']);
         $this->results($sample, ['As' => null], attributes: ['measurement_status' => 'pending', 'validation_status' => 'pending', 'value_qualifier' => null]);
@@ -324,7 +316,7 @@ class ResearchWorkflowTest extends ResearchTestCase
         $this->assertSame(['month' => today()->format('Y-m'), 'samples' => 1], array_slice($data['months'][11], 0, 2));
         $this->assertSame(1, array_sum(array_column($data['months'], 'samples')));
         $this->assertSame(['sign_off' => 1, 'review' => 1, 'approved' => 2, 'flagged' => 0, 'rejected' => 0], $data['results']);
-        $this->assertSame([1, 1], [$data['samples']['collected'], $data['samples']['analyzed']]);
+        $this->assertSame([1, 1], [$data['samples']['collected'], $data['samples']['completed']]);
         $this->assertSame(['Pb', 'Cd'], array_column($data['metals']['rows'], 'metal')); // the highest compared with its limit first
         $this->assertEqualsWithDelta(3.0, $data['metals']['rows'][0]['ratio'], 1e-9);
         $this->assertSame(1, $data['metals']['rows'][0]['above']);

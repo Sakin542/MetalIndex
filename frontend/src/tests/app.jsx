@@ -49,7 +49,7 @@ const DEFAULTS = {
   'GET /research/summary': success({ projects: 0, sampling_sites: 0, samples: 0, measurements: 0, analyses: 0, reports: 0, datasets: 0, tasks: 0, unread_notifications: 0 }),
   'GET /research/overview': success({
     months: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, samples: i, results: i * 2 })),
-    results: { sign_off: 0, review: 0, approved: 0, flagged: 0, rejected: 0 }, samples: { collected: 0, in_transit: 0, received: 0, in_analysis: 0, analyzed: 0, rejected: 0, archived: 0 }, metals: null, projects: [],
+    results: { sign_off: 0, review: 0, approved: 0, flagged: 0, rejected: 0 }, samples: { collected: 0, stored: 0, sent_to_laboratory: 0, received: 0, in_analysis: 0, completed: 0 }, metals: null, projects: [],
   }),
   'GET /tasks': page([]),
   'GET /projects': page([]),

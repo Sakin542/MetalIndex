@@ -33,6 +33,8 @@ Built so far:
   **[MAPS.md](MAPS.md)**. Needs MySQL and the import of the map data.
 - **STEP 13:** spatial analyses with live updates over WebSockets. See **[SPATIAL.md](SPATIAL.md)**. Needs Python, a
   queue worker and `php artisan reverb:start`.
+- **STEP 14:** samples: IDs, field record, containers, preservation rules, status workflow, import and live updates. See
+  **[SAMPLES.md](SAMPLES.md)**. Live updates need a worker for the queue `live`.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -208,7 +210,8 @@ Every record gets its organization. Duplicate codes stop the migration before an
 | `php artisan metalindex:lift-suspensions` | Reactivate accounts whose suspension has ended (scheduled) |
 | `php artisan metalindex:end-support-visits` | Close support visits whose time is over (scheduled) |
 | `php artisan metalindex:spatial-recover` | Start spatial calculations again that were lost with their worker (scheduled) |
-| `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | Run the queue, with the spatial analyses |
+| `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | Run the queue: spatial analyses, long imports, large sampling plans |
+| `php artisan queue:work --queue=live --sleep=0.2` | Send the live messages, in a worker of its own |
 | `php artisan reverb:start` | WebSocket server of the live updates (port 8090) |
 | `php artisan metalindex:check-tenancy` | Report records without an organization or linked across organizations. Changes nothing |
 | `php artisan config:clear` | Reload `.env` after editing it if config was cached |
@@ -387,9 +390,9 @@ until the Standards Database phase adds management endpoints.
 All paths need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-request-is-isolated)). Records of
 other organizations and of projects the person is not in answer 404.
 
-Sampling sites, sampling plans and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
-[SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [MAPS.md, section 10](MAPS.md#10-api-reference) and
-[SPATIAL.md, section 10](SPATIAL.md#10-api-reference). The other 15
+Sampling sites, sampling plans, samples and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
+[SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [SAMPLES.md, section 14](SAMPLES.md#14-api-reference),
+[MAPS.md, section 10](MAPS.md#10-api-reference) and [SPATIAL.md, section 10](SPATIAL.md#10-api-reference). The other 14
 modules share the same six:
 
 | Method | Path | Description |
@@ -402,7 +405,6 @@ modules share the same six:
 | Module | Filters |
 |---|---|
 | `projects` | See [PROJECTS.md](PROJECTS.md#11-api-reference), also for its objectives, study area, people and milestones |
-| `samples` | `project_id`, `sampling_site_id`, `sample_type`, `status` |
 | `sample-transfers`, `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
 | `measurements` | `project_id`, `sample_id`, `heavy_metal_id`, `laboratory_id`, `measurement_status`, `validation_status` |
 | `analyses` | `project_id`, `analysis_type` |
@@ -410,7 +412,7 @@ modules share the same six:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| POST | `/samples/import`, `/measurements/import` | `project_id`, `file` (CSV, 1000 rows). All or nothing; errors name the row |
+| POST | `/measurements/import` | `project_id`, `file` (CSV, 1000 rows). All or nothing; errors name the row |
 | POST | `/sample-transfers/{id}/receive` | The laboratory confirms the arrival |
 | POST | `/measurements/{id}/sign-off`, `/review` | Analyst signs off; manager approves, rejects or flags. Only approved results are used in calculations |
 | POST | `/qaqc-records/{id}/review`, `/tasks/{id}/done` | |
@@ -530,7 +532,8 @@ backend/
 │   ├── Http/
 │   │   ├── Controllers/Api/V1/     Health, Metal, Standard, Attachment
 │   │   │   ├── Project/            Project, ProjectPlan (objectives, study area, milestones), ProjectMember
-│   │   │   ├── Research/           Record (15 modules), Workflow, Analysis, Import, Workspace
+│   │   │   ├── Samples/            Sample, SamplePhoto, SampleTransfer (CSV), SavedFilter, PreservationRule
+│   │   │   ├── Research/           Record (14 modules), Workflow, Analysis, Import, Workspace
 │   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
 │   │   │   ├── Organization/       Organization, Member, Department, Team, Setting, Invitation, MyOrganization
 │   │   │   └── Auth/               AuthController, AccountController, EmailVerificationController, PasswordResetController
@@ -538,7 +541,7 @@ backend/
 │   │   ├── Requests/Auth/          Register, Login, ForgotPassword, ResetPassword, UpdateProfile, ChangePassword
 │   │   ├── Resources/              UserResource, MetalResource, StandardResource
 │   │   └── Responses/ApiResponse.php  The response envelope
-│   ├── Models/                     43 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
+│   ├── Models/                     63 models: User, Role, Permission, Organization, Project, Sample, Measurement, ... (DATABASE.md)
 │   ├── Notifications/Auth/         VerifyEmail, ResetPassword, PasswordChanged (branded)
 │   ├── Policies/                   UserPolicy, OrganizationPolicy, RecordPolicy (everything in a project), ...
 │   ├── Providers/AppServiceProvider.php  Rate limiters, password policy, permission gate, strict models
@@ -547,6 +550,8 @@ backend/
 │   ├── Services/Access/            Users, invitations, role requests, role permissions, profile
 │   ├── Services/Organizations/     Organizations, members, departments, teams, settings, invitations
 │   ├── Services/Projects/          Projects, plan, members, history, import
+│   ├── Services/Samples/           IDs, status changes, checks, holding times, CSV, photos, live messages
+│   ├── Services/Live/              Who gets a live message, for every part of the application
 │   ├── Services/Research/          Index calculator, statistics, reports, notifications
 │   └── Support/                    CommonRules, FrontendUrl, Access/, Tenancy/, Projects/, Research/
 ├── config/                         metalindex.php (app settings), sanctum.php, session.php, cors.php, mail.php
@@ -561,6 +566,7 @@ backend/
     ├── Feature/Access/             Permissions, users, invitations, role requests, account, logs, first admin, upgrade
     ├── Feature/Organizations/      Organization roles, members, invitations, departments, teams, settings, migration
     ├── Feature/Tenancy/            Isolation: scope, requests, people, files, cache, jobs, visits, migration, guard
+    ├── Feature/Samples/            IDs, field record, status, holding time, roles, live messages, CSV
     ├── Feature/Research/           Isolation of every research endpoint, workflows, rules
     ├── Feature/Api/V1/             Endpoints, errors, CORS, database outage
     ├── Feature/Database/           Transactions, constraints, seeders

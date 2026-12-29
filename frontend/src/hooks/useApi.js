@@ -40,18 +40,21 @@ function listen(refresh) {
  * every 20 seconds and when the person comes back to the tab, without a loading state.
  * Empty params are left out. Pass url = null to load nothing.
  * scope: an answer for another scope (e.g. organization) is dropped at once instead of shown until the new one arrives.
+ * refresh() loads the newest at once, without a loading state: for a message that something changed.
  * live: false for what must not change or be asked again, e.g. a form that starts from the answer.
  */
 export function useApi(url, params = {}, scope = null, { live = true } = {}) {
   const query = JSON.stringify(Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null)))
   const [state, setState] = useState({ ...NOTHING, loading: !!url, scope })
   const [version, setVersion] = useState(0)
+  const refreshNow = useRef(null)
   const change = useRef(0) // counts reloads and saves: a background answer from before one of them is too old
 
   useEffect(() => {
     if (!url) return undefined
     const controller = new AbortController()
     let running = true
+    let again = false // somebody asked while an answer was on its way
     let asked = Date.now()
     const load = () => api.get(url, { params: JSON.parse(query), signal: controller.signal })
     const gone = (err) => controller.signal.aborted || axios.isCancel(err)
@@ -66,11 +69,16 @@ export function useApi(url, params = {}, scope = null, { live = true } = {}) {
         // Cancelled: the page has gone, or the organization changed and the page is built again.
         if (!gone(err)) setState((s) => ({ ...s, loading: false, error: apiError(err) }))
       })
-      .finally(() => { running = false })
+      .finally(finished)
     if (!live) return () => controller.abort()
 
-    const refresh = async () => {
-      if (running || document.hidden || Date.now() - used > IDLE_MS || Date.now() - asked < RECENT_MS) return
+    async function refresh(now = false) {
+      if (document.hidden || Date.now() - used > IDLE_MS) return // it catches up when somebody comes back
+      if (running) {
+        again ||= now
+        return
+      }
+      if (!now && Date.now() - asked < RECENT_MS) return
       running = true
       asked = Date.now()
       const at = change.current
@@ -86,21 +94,30 @@ export function useApi(url, params = {}, scope = null, { live = true } = {}) {
         // A short failure is no reason to take the page away; lost access is.
         if (!gone(err) && at === change.current && [403, 404].includes(problem.status)) setState((s) => ({ ...s, error: problem }))
       }
-      running = false
+      finished()
     }
-    const stop = listen(refresh)
-    const timer = setInterval(refresh, LIVE_MS)
+    function finished() {
+      running = false
+      if (!again || controller.signal.aborted) return
+      again = false
+      refresh(true)
+    }
+    refreshNow.current = () => refresh(true)
+    const stop = listen(() => refresh())
+    const timer = setInterval(() => refresh(), LIVE_MS)
     return () => {
       controller.abort()
       clearInterval(timer)
       stop()
+      refreshNow.current = null
     }
   }, [url, query, version, scope, live])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
+  const refresh = useCallback(() => refreshNow.current?.(), [])
   const mutate = useCallback((update) => {
     change.current += 1
     setState((s) => ({ ...s, data: update(s.data) }))
   }, [])
-  return { ...(state.scope === scope ? state : { ...NOTHING, loading: !!url }), reload, mutate }
+  return { ...(state.scope === scope ? state : { ...NOTHING, loading: !!url }), reload, refresh, mutate }
 }

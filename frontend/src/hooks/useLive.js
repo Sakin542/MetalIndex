@@ -1,0 +1,135 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api } from '../lib/api.js'
+import { currentOrganization } from '../lib/workspace.js'
+
+/** Without the WebSocket the page asks this often. */
+export const CHECK_MS = 30000
+/** shortcut: every project is one signed channel. The others follow with the 20 seconds of useApi; sign several at once when people have more projects. */
+const MAX_PROJECTS = 30
+
+let connection = null // { echo, users, channels } for all parts of all pages
+
+async function connect() {
+  const { data } = await api.get('/broadcasting/config')
+  const { live } = data.data
+  if (!live) return null
+  const [{ default: Echo }, { default: Pusher }] = await Promise.all([import('laravel-echo'), import('pusher-js')])
+  return new Echo({
+    broadcaster: 'reverb', key: live.key, wsHost: live.host, wsPort: live.port, wssPort: live.port, forceTLS: live.scheme === 'https', enabledTransports: ['ws', 'wss'], Pusher,
+    // The API signs every channel with the same checks as its other answers.
+    authorizer: ({ name }) => ({
+      authorize: (socket, done) => api.post('/broadcasting/auth', { socket_id: socket, channel_name: name }).then((r) => done(null, r.data.data), (err) => done(err, null)),
+    }),
+  })
+}
+
+function join() {
+  connection ??= { echo: connect().catch(() => null), users: 0, channels: {} }
+  const mine = connection
+  mine.users += 1
+  return {
+    ready: mine.echo,
+    /** Several parts of a page can listen to one channel. Returns how to stop. */
+    listen: (echo, name, event, fn) => {
+      mine.channels[name] = (mine.channels[name] ?? 0) + 1
+      echo.private(name).listen(event, fn)
+      return () => {
+        mine.channels[name] -= 1
+        if (mine.channels[name]) echo.private(name).stopListening(event, fn)
+        else echo.leave(name)
+      }
+    },
+    leave: () => {
+      mine.users -= 1
+      // Leaving one page for the next keeps the connection.
+      setTimeout(() => {
+        if (mine.users > 0 || connection !== mine) return
+        connection = null
+        mine.echo.then((echo) => echo?.disconnect())
+      }, 2000)
+    },
+  }
+}
+
+/**
+ * Live messages about some projects. event: 'spatial' or 'samples'.
+ * onChange(message or null): null after a lost connection came back, and at every check without one; then load the newest.
+ * Returns { state, at }. state: 'live' (WebSocket), 'checking' (there is none: asks every 30 seconds), 'reconnecting' (it was lost: the same)
+ * or 'offline' (the API does not answer). at: when the page was last sure to be up to date.
+ */
+export function useLive(projects, userId, event, onChange) {
+  const [status, setStatus] = useState({ state: 'checking', at: null })
+  const change = useRef(onChange)
+  change.current = onChange
+  const list = [...new Set(projects)].sort((a, b) => a - b).slice(0, MAX_PROJECTS).join(',')
+
+  useEffect(() => {
+    if (!list || !userId) return undefined
+    let gone = false
+    let connected = false
+    let lost = false
+    let echo = null
+    let stops = []
+    const { ready, listen, leave } = join()
+    const names = list.split(',').map((project) => `project.${currentOrganization()}.${project}.${userId}`)
+    const tell = (message) => {
+      setStatus((s) => ({ ...s, at: Date.now() }))
+      change.current(message)
+    }
+
+    const check = async () => {
+      if (gone || connected || document.hidden) return
+      try {
+        await api.get('/broadcasting/config')
+        if (gone || connected) return
+        setStatus((s) => ({ ...s, state: lost && echo ? 'reconnecting' : 'checking' }))
+        tell(null)
+      } catch (err) {
+        if (!gone && !err.response) setStatus((s) => ({ ...s, state: 'offline' }))
+      }
+    }
+    const follow = ({ current }) => {
+      connected = current === 'connected'
+      if (connected) {
+        setStatus({ state: 'live', at: Date.now() })
+        if (lost) change.current(null) // what was missed in between
+        lost = false
+      } else if (['unavailable', 'failed', 'disconnected'].includes(current) || (current === 'connecting' && stops.length > 0)) {
+        lost = true
+        setStatus((s) => (s.state === 'live' ? { ...s, state: 'reconnecting' } : s))
+      }
+    }
+    ready.then((made) => {
+      if (gone || !made) return
+      echo = made
+      echo.connector.pusher.connection.bind('state_change', follow)
+      follow({ current: echo.connector.pusher.connection.state })
+      stops = names.map((name) => listen(echo, name, `.${event}.changed`, tell))
+    })
+    const timer = setInterval(check, CHECK_MS)
+    const offline = () => { connected = false; lost = true; setStatus((s) => ({ ...s, state: 'offline' })) }
+    window.addEventListener('offline', offline)
+    window.addEventListener('online', check)
+    return () => {
+      gone = true
+      clearInterval(timer)
+      window.removeEventListener('offline', offline)
+      window.removeEventListener('online', check)
+      echo?.connector.pusher.connection.unbind('state_change', follow)
+      stops.forEach((stop) => stop())
+      leave()
+    }
+  }, [list, userId, event])
+  return status
+}
+
+/** Many messages at once lead to one call: the first after a moment, the next ones together. */
+export function useCalm(fn, ms = 150) {
+  const latest = useRef(fn)
+  latest.current = fn
+  const timer = useRef(null)
+  useEffect(() => () => { clearTimeout(timer.current); timer.current = null }, [])
+  return useCallback(() => {
+    timer.current ??= setTimeout(() => { timer.current = null; latest.current() }, ms)
+  }, [ms])
+}

@@ -3,6 +3,7 @@
 namespace App\Services\Research;
 
 use App\Enums\ConcentrationUnit;
+use App\Enums\SampleStatus;
 use App\Models;
 use App\Support\Projects\ProjectAccess;
 use Illuminate\Database\Eloquent\Model;
@@ -30,6 +31,7 @@ final class RecordRules
         $medium = $result->loadMissing('sample')->sample->sample_type->medium();
 
         return array_filter([
+            'sample_id' => ! $result->exists && in_array($result->sample->status, [SampleStatus::Planned, SampleStatus::Cancelled], true) ? 'This sample is '.mb_strtolower($result->sample->status->label()).', so it has no results.' : null,
             'unit' => $medium->allowsUnit(ConcentrationUnit::from($result->unit)) ? null
                 : 'This unit does not fit the sample. Use '.implode(' or ', array_column($medium->units(), 'value')).'.',
             'measured_value' => match (true) {

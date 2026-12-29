@@ -28,7 +28,7 @@ class ProtectedRoutesTest extends TestCase
             'resend verification' => ['POST', '/api/v1/auth/email/verification-notification'],
             'projects' => ['GET', '/api/v1/projects'],
             'sampling sites' => ['GET', '/api/v1/sites'],
-            'samples' => ['POST', '/api/v1/samples'],
+            'samples' => ['POST', '/api/v1/samples/bulk'],
             'laboratories' => ['GET', '/api/v1/laboratories'],
             'measurements' => ['GET', '/api/v1/measurements/42'],
             'analyses' => ['GET', '/api/v1/analyses'],

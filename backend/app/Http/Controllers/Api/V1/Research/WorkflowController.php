@@ -10,6 +10,7 @@ use App\Services\Access\ActivityLogger;
 use App\Services\Research\Concentrations;
 use App\Services\Research\Notifier;
 use App\Services\Research\ReportBuilder;
+use App\Services\Samples\SampleStatuses;
 use App\Support\CommonRules;
 use App\Support\Csv;
 use App\Support\Projects\ProjectAccess;
@@ -27,7 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /** The steps of a record after it exists: hand over, sign off, review, submit, publish. */
 class WorkflowController extends ResearchController
 {
-    public function __construct(ActivityLogger $activity, private readonly Notifier $notifier, private readonly ReportBuilder $reports, private readonly Concentrations $concentrations)
+    public function __construct(ActivityLogger $activity, private readonly Notifier $notifier, private readonly ReportBuilder $reports, private readonly Concentrations $concentrations, private readonly SampleStatuses $statuses)
     {
         parent::__construct($activity);
     }
@@ -42,8 +43,9 @@ class WorkflowController extends ResearchController
 
         DB::transaction(function () use ($transfer, $values, $accepted) {
             $transfer->update(['received_by' => $this->user()->id, 'sample_condition' => $values['sample_condition'], 'remarks' => $values['remarks'] ?? $transfer->remarks]);
-            $sample = $transfer->sample()->withTrashed()->firstOrFail();
-            $sample->update(['status' => $accepted ? Enums\SampleStatus::Received : Enums\SampleStatus::Rejected, 'received_at_lab_at' => $accepted ? now() : null]);
+            $sample = $transfer->sample()->withTrashed()->lockForUpdate()->firstOrFail();
+            $sample->received_at_lab_at = $accepted ? now() : null;
+            $this->statuses->move($sample, $accepted ? Enums\SampleStatus::Received : Enums\SampleStatus::Rejected, $this->user(), $values['sample_condition']);
             $this->log($transfer, $accepted ? 'received' : 'rejected', new: ['sample' => $sample->sample_code, 'condition' => $values['sample_condition']]);
         });
         if (! $accepted && ($sender = $transfer->sender()->first()) !== null) {
@@ -71,7 +73,7 @@ class WorkflowController extends ResearchController
         /** @var Models\Measurement $result */
         $result = $this->may($values['decision'] === 'flagged' ? 'flag' : 'approve', 'measurements', $id);
 
-        $result->update(['validation_status' => $values['decision'], 'validated_by' => $this->user()->id, 'validated_at' => now()]);
+        $result->forceFill(['validation_status' => $values['decision'], 'validated_by' => $this->user()->id, 'validated_at' => now(), 'needs_review_since' => null, 'needs_review_reason' => null])->save();
         $this->log($result, $values['decision'], reason: $values['reason'] ?? null);
         $name = "{$result->heavyMetal->symbol} in {$result->sample->sample_code}";
 

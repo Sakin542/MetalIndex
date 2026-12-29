@@ -139,4 +139,26 @@ class MapSitesTest extends MapTestCase
         }
         getenv('MAP_REPORT') && fwrite(STDERR, "\n".implode("\n", $report)."\n");
     }
+
+    public function test_sites_say_how_many_samples_they_have_and_can_be_found_by_them(): void
+    {
+        [$wet, $dry, $none] = [$this->site(['latitude' => 23.7, 'longitude' => 90.2]), $this->site(['latitude' => 23.3, 'longitude' => 90.8]), $this->site(['latitude' => 23.9, 'longitude' => 90.5])];
+        foreach (['collected', 'stored', 'planned'] as $status) {
+            $this->sample(['sampling_site_id' => $wet->id, 'status' => $status]);
+        }
+        $this->sample(['sampling_site_id' => $wet->id, 'qc_kind' => 'field_blank']);
+        $this->sample(['sampling_site_id' => $dry->id, 'sample_type' => 'soil']);
+        $this->actingAs($this->viewer);
+        $found = fn (string $filter = '') => collect($this->ask('GET', '/map/sites?'.self::ALL."&zoom=18&{$filter}")->assertOk()->json('data.sites'))->pluck('samples_count', 'id')->sortKeys()->all();
+
+        $this->assertSame([$wet->id => 2, $dry->id => 1, $none->id => 0], $found());
+        $this->assertSame([$dry->id => 1], $found('sample_type=soil'));
+        $this->assertSame([$wet->id => 1], $found('sample_status=planned'));
+        $this->assertSame([$wet->id => 1], $found('sample_type=surface_water&sample_status=stored'));
+        $this->assertSame([], $found('sample_type=soil&sample_status=stored'));
+        $this->ask('GET', '/map/extent?sample_type=soil')->assertJsonPath('data.total', 1);
+        // Analysts only count what went to a laboratory.
+        $this->actingAs($this->analyst);
+        $this->assertSame([$wet->id => 0, $dry->id => 0, $none->id => 0], $found());
+    }
 }

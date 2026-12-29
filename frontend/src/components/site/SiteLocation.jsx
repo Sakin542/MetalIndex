@@ -34,7 +34,8 @@ export const toLocalTime = (iso) => {
 }
 export const toIso = (local) => (local ? new Date(local).toISOString() : null)
 
-function DeviceGps({ onFound }) {
+/** onFound: the position of the phone as fields of a site. */
+export function DeviceGps({ onFound }) {
   const [state, setState] = useState({ busy: false, message: '', accuracy: null })
   const find = () => {
     if (!window.isSecureContext || !navigator.geolocation) {

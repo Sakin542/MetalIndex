@@ -34,7 +34,7 @@ class WorkspaceController extends ResearchController
         foreach (['projects', 'sampling-sites', 'samples', 'measurements', 'analyses', 'reports', 'datasets', 'tasks'] as $name) {
             $module = ResearchModules::get($name);
             $visible = $this->access()->organization->support !== null || $this->access()->may(RecordPolicy::PERMISSIONS[$module->model][0]);
-            $counts[str_replace('-', '_', $name)] = $visible ? $module->query($this->access())->when($name === 'tasks', fn ($q) => $q->where('status', 'open'))->when($name === 'projects', fn ($q) => $q->whereNot('status', 'archived'))->when($name === 'sampling-sites', fn ($q) => $q->current())->count() : null;
+            $counts[str_replace('-', '_', $name)] = $visible ? $module->query($this->access())->when($name === 'tasks', fn ($q) => $q->where('status', 'open'))->when($name === 'projects', fn ($q) => $q->whereNot('status', 'archived'))->when($name === 'sampling-sites', fn ($q) => $q->current())->when($name === 'samples', fn ($q) => $q->environmental())->count() : null;
         }
 
         return ApiResponse::success([...$counts, 'unread_notifications' => $this->notificationsOf()->whereNull('read_at')->count()]);
@@ -51,7 +51,7 @@ class WorkspaceController extends ResearchController
         };
         $first = today()->startOfMonth()->subMonths(11);
         $perMonth = fn (?Builder $q, string $date) => $q?->where($date, '>=', $first)->toBase()->pluck($date)->countBy(fn (string $day) => substr($day, 0, 7));
-        [$samples, $results] = [$perMonth($query('samples'), 'collection_date'), $perMonth($query('measurements'), 'measurement_date')];
+        [$samples, $results] = [$perMonth($query('samples')?->environmental(), 'collection_date'), $perMonth($query('measurements'), 'measurement_date')];
         $byState = $query('measurements')?->toBase()->selectRaw('measurement_status, validation_status, count(*) as total')->groupBy('measurement_status', 'validation_status')->get();
         $count = fn (string $validation, string $measurement = 'completed') => (int) $byState->where('measurement_status', $measurement)->where('validation_status', $validation)->sum('total');
         $places = $query('samples')?->toBase()->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
@@ -70,7 +70,7 @@ class WorkspaceController extends ResearchController
             'metals' => $byState === null ? null : $this->metals($concentrations),
             'projects' => $query('projects')?->whereNot('status', 'archived')->latest('id')->limit(5)->get()->map(fn (Project $p) => [
                 'id' => $p->id, 'name' => $p->name, 'status' => $p->status->value,
-                'samples' => $query('samples')?->where('project_id', $p->id)->count(),
+                'samples' => $query('samples')?->environmental()->where('project_id', $p->id)->count(),
                 'results' => $query('measurements')?->whereRelation('sample', 'project_id', $p->id)->count(),
                 'approved' => $query('measurements')?->approved()->whereRelation('sample', 'project_id', $p->id)->count(),
             ])->all(),
@@ -110,7 +110,7 @@ class WorkspaceController extends ResearchController
         };
 
         return ApiResponse::success([
-            'measurements' => $waiting('measurements', 'approve', fn ($q) => $q->where('measurement_status', MeasurementStatus::Completed)->where('validation_status', ValidationStatus::Pending)),
+            'measurements' => $waiting('measurements', 'approve', fn ($q) => $q->where('measurement_status', MeasurementStatus::Completed)->where(fn ($q) => $q->where('validation_status', ValidationStatus::Pending)->orWhereNotNull('needs_review_since'))),
             'reports' => $waiting('reports', 'review', fn ($q) => $q->where('status', 'in_review')),
         ]);
     }

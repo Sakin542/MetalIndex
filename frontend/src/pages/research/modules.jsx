@@ -1,7 +1,7 @@
 // What each list of research records shows and asks for. The API has the same rules
 // (backend: App\Support\Research\ResearchModules) and decides on every request.
 import {
-  BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, Gauge, Microscope, NotebookPen, PackageCheck, PenLine, Quote, Ruler, ShieldCheck, TestTube, Truck,
+  BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, Gauge, Microscope, NotebookPen, PackageCheck, PenLine, Quote, Ruler, ShieldCheck, Truck,
 } from 'lucide-react'
 import { api } from '../../lib/api.js'
 import { downloadFromApi } from '../../components/access/ui.jsx'
@@ -19,44 +19,6 @@ const code = (key, prefix) => ({ key, label: 'Code', hint: `Leave empty for the 
 const record = (key, label, path, name, relation, extra = {}) => ({ key, label, type: 'record', record: { path: () => path, name, relation, ...extra.record }, ...Object.fromEntries(Object.entries(extra).filter(([k]) => k !== 'record')) })
 const filter = (key, all, options) => ({ key, all, options })
 const ACTIVE = { params: () => ({ status: 'active' }) }
-
-const SITE_OF_PROJECT = {
-  key: 'sampling_site_id', label: 'Sampling site', type: 'record', required: true,
-  record: { path: (v) => (v.project_id ? '/sites' : null), params: (v) => ({ project_id: v.project_id }), name: (s) => `${s.site_name} (${s.site_code})`, relation: 'sampling_site', empty: 'Choose a project with a sampling site first.' },
-}
-
-export const SAMPLES = {
-  path: 'samples', icon: TestTube, title: 'Samples', one: 'sample', newLabel: 'Register sample', submitLabel: 'Register', desc: 'Collected samples and where they are now.', empty: 'Register a sample after it was collected.', project: true, attach: 'sample',
-  name: (r) => r.sample_code,
-  columns: [['Code', (r) => r.sample_code], ['Project', (r) => r.project?.name], ['Site', (r) => r.sampling_site?.site_name], ['Type', (r) => R.labelOf(R.SAMPLE_TYPES, r.sample_type)], ['Collected', (r, p) => R.fmtDay(r.collection_date, p)], ['By', (r) => r.collector?.name], ['Status', (r) => <Status value={r.status} />]],
-  filters: [filter('sample_type', 'All types', R.SAMPLE_TYPES), filter('status', 'All statuses', R.SAMPLE_STATUS)],
-  import: { path: '/samples/import', permission: 'field_data.import', title: 'Import field data', columns: ['site_code', 'sample_code', 'sample_type', 'collection_date'], example: 'MI-2026-001-S001,,surface_water,2026-01-31' },
-  fields: [
-    PROJECT, { ...SITE_OF_PROJECT, when: (r) => !r }, code('sample_code', 'S'), choice('sample_type', 'Type', R.SAMPLE_TYPES, { required: true }), date('collection_date', 'Collected on', { required: true, max: today() }), { key: 'collection_time', label: 'Time', type: 'time' },
-    number('sample_depth', 'Depth'), choice('depth_unit', 'Unit of depth', [['cm', 'cm'], ['m', 'm']]), number('sample_quantity', 'Amount'), choice('quantity_unit', 'Unit of amount', [['mL', 'mL'], ['L', 'L'], ['g', 'g'], ['kg', 'kg']]),
-    number('sample_temperature', 'Temperature (°C)'), text('container_type', 'Container'), text('preservation_method', 'Preservation'), choice('status', 'Status', R.SAMPLE_STATUS, { initial: 'collected', onlyEdit: true }), area('sample_description', 'Notes'),
-  ],
-  details: (r, { p }) => [
-    ['Project', r.project?.name], ['Site', r.sampling_site && `${r.sampling_site.site_name} (${r.sampling_site.site_code})`], ['Type', R.labelOf(R.SAMPLE_TYPES, r.sample_type)], ['Status', <Status key="s" value={r.status} />],
-    ['Collected', `${R.fmtDay(r.collection_date, p)}${r.collection_time ? `, ${r.collection_time.slice(0, 5)}` : ''}`], ['Collected by', r.collector?.name], ['Depth', amount(r.sample_depth, r.depth_unit, p)], ['Amount', amount(r.sample_quantity, r.quantity_unit, p)],
-    ['Temperature', amount(r.sample_temperature, '°C', p)], ['Container', r.container_type], ['Preservation', r.preservation_method], ['At the laboratory', r.received_at_lab_at && R.fmtTime(r.received_at_lab_at, p)], ['Notes', r.sample_description, true],
-  ],
-  more: (r, { p }) => (
-    <section aria-label="Chain of custody" className="mt-5">
-      <h3 className="font-display text-[15px] font-semibold text-ink">Chain of custody</h3>
-      {r.transfers.length === 0 ? <p className="py-3 text-[13px] text-ink/60">Not handed over yet.</p> : (
-        <ol className="mt-1 divide-y divide-ink/8 text-[13px] text-ink">
-          {r.transfers.map((t) => (
-            <li key={t.id} className="py-2">
-              {R.fmtDay(t.transfer_date, p)}: {t.from_location ? `${t.from_location} to ` : 'to '}<strong>{t.to_location}</strong>, by {t.sender?.name ?? 'unknown'}
-              <span className="block text-ink/65">{t.receiver ? `Received by ${t.receiver.name}. Condition: ${t.sample_condition}` : 'Not received yet'}</span>
-            </li>
-          ))}
-        </ol>
-      )}
-    </section>
-  ),
-}
 
 const SAMPLE = record('sample_id', 'Sample', '/samples', (s) => `${s.sample_code} · ${s.sampling_site?.site_name ?? ''}`, 'sample', { required: true, fixed: true, record: { empty: 'Samples are registered on the page Samples.' } })
 

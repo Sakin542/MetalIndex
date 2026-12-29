@@ -79,7 +79,7 @@ class ReportBuilder
             'project' => ['name' => $project->name, 'code' => $project->project_code, 'description' => $project->description, 'objectives' => $project->objectives()->whereNot('status', 'dropped')->pluck('title')->implode("\n") ?: null,
                 'start_date' => $project->start_date?->toDateString(), 'end_date' => $project->end_date?->toDateString()],
             'generated_at' => now()->toIso8601String(),
-            'counts' => ['sites' => $project->samplingSites()->count(), 'samples' => $project->samples()->count(), 'results' => $results],
+            'counts' => ['sites' => $project->samplingSites()->count(), 'samples' => $project->samples()->environmental()->count(), 'results' => $results],
             'references' => $references,
             'metals' => $metals,
             'sites' => array_values($sites),

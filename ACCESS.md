@@ -42,7 +42,7 @@ administrator decides on once the email address is verified. Administrator is no
 | Role | Slug | Can do now | Comes in later steps |
 |---|---|---|---|
 | Administrator | `admin` | Everything, in [every organization](TENANCY.md#7-platform-administrators) and project | Standards and index management, AI administration, backups, settings |
-| Project Manager | `project_manager` | Projects, project members, tasks, approval of results and reports, comparison | Approval of analyses, AI |
+| Project Manager | `project_manager` | Projects, project members, sites, samples, tasks, approval of results and reports, comparison | Approval of analyses, AI |
 | Researcher | `researcher` | Sites, samples, transfers, labels, imports, analyses, indices, maps, notes, citations, datasets, reports, paper search | AI |
 | Laboratory Analyst | `lab_analyst` | Receiving samples, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
 | Viewer | `viewer` | Approved results, indices, maps, datasets and reports of their projects | AI summaries |
@@ -240,13 +240,13 @@ current state. "Step N" means the permission exists, but its feature is built in
 | `sampling_plans.create` | Draft sampling plans | **Now** | ✓ | ✓ | ✓ |  |  |
 | `sampling_plans.manage` | Manage sampling plans | **Now** | ✓ | ✓ |  |  |  |
 | `samples.view` | View samples | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `samples.create` | Register samples | **Now** | ✓ |  | ✓ |  |  |
-| `samples.update` | Edit samples | **Now** | ✓ |  | ✓ |  |  |
-| `samples.delete` | Archive samples | **Now** | ✓ |  |  |  |  |
+| `samples.create` | Register samples | **Now** | ✓ | ✓ | ✓ |  |  |
+| `samples.update` | Edit samples | **Now** | ✓ | ✓ | ✓ |  |  |
+| `samples.delete` | Archive samples | **Now** | ✓ | ✓ |  |  |  |
 | `samples.print_labels` | Print sample labels | **Now** | ✓ |  | ✓ |  |  |
 | `samples.transfer` | Record transfers | **Now** | ✓ |  | ✓ |  |  |
 | `samples.review` | Receive samples | **Now** | ✓ |  |  | ✓ |  |
-| `field_data.import` | Import field data | **Now** | ✓ |  | ✓ |  |  |
+| `field_data.import` | Import field data | **Now** | ✓ | ✓ | ✓ |  |  |
 
 ### Laboratory
 

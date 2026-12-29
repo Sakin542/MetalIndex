@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ChartScatter } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
-import { useSpatialLive } from '../../hooks/useSpatialLive.js'
+import { useLive } from '../../hooks/useLive.js'
 import { fmtTime, labelOf } from '../../lib/research.js'
 import { KIND_OPTIONS, SPATIAL_HOME } from '../../lib/spatial.js'
 import { Badge, Empty, INPUT } from '../dashboard/ui.jsx'
@@ -40,7 +40,7 @@ export default function DashboardSpatial() {
   const [chosen, setChosen] = useState(null)
   const rows = (request.data ?? []).filter((r) => r.result_version)
   const analysis = rows.find((r) => r.id === chosen) ?? rows.find((r) => r.mode === 'live') ?? rows[0]
-  const connection = useSpatialLive((request.data ?? []).map((r) => r.project.id), user.id, request.reload)
+  const { state: connection } = useLive((request.data ?? []).map((r) => r.project.id), user.id, 'spatial', request.reload)
   // The other boxes work without this one.
   if (request.error && !request.data) return null
   return (

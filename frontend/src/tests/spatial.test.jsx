@@ -21,7 +21,7 @@ vi.mock('laravel-echo', () => ({
       this.connector = { pusher: { connection: { state: 'connecting', bind: (_, fn) => { this.state = fn }, unbind: () => { this.state = null } } } }
       socket.made.push(this)
     }
-    private(name) { return { listen: (event, fn) => { this.channels[name] = [event, fn] } } }
+    private(name) { return { listen: (event, fn) => { this.channels[name] = [event, fn] }, stopListening: () => {} } }
     leave(name) { this.left.push(name); delete this.channels[name] }
     disconnect() {}
   },
@@ -178,15 +178,15 @@ describe('live updates', () => {
   test('a message on the own channel of the project loads the new version and says what changed', async () => {
     const { app, echo } = await connected()
     expect(await screen.findByText('Updates by itself')).toBeTruthy()
-    expect(Object.keys(echo.channels)).toEqual(['spatial.1.1.1']) // organization, project, person
+    expect(Object.keys(echo.channels)).toEqual(['project.1.1.1']) // organization, project, person
     newer(app)
-    act(() => echo.channels['spatial.1.1.1'][1]({ id: 5, version: 2, status: 'ready', outdated: false }))
+    act(() => echo.channels['project.1.1.1'][1]({ id: 5, version: 2, status: 'ready', outdated: false }))
     expect(await screen.findByText(/Updated to version 2: Results changed\. 1 site changed\./)).toBeTruthy()
   })
   test('messages about other analyses load nothing', async () => {
     const { app, echo } = await connected()
     const before = asked(app, 'GET /spatial-analyses/5').length
-    act(() => echo.channels['spatial.1.1.1'][1]({ id: 99, version: 2, status: 'ready', outdated: false }))
+    act(() => echo.channels['project.1.1.1'][1]({ id: 99, version: 2, status: 'ready', outdated: false }))
     await new Promise((r) => { setTimeout(r, 50) })
     expect(asked(app, 'GET /spatial-analyses/5')).toHaveLength(before)
   })
@@ -202,7 +202,7 @@ describe('live updates', () => {
     const { app, echo } = await connected()
     await userEvent.click(screen.getByRole('button', { name: 'Pause updates' }))
     newer(app)
-    act(() => echo.channels['spatial.1.1.1'][1]({ id: 5, version: 2, status: 'ready', outdated: false }))
+    act(() => echo.channels['project.1.1.1'][1]({ id: 5, version: 2, status: 'ready', outdated: false }))
     expect(await screen.findByText(/Paused\. Version 1 is shown, version 2 is the newest/)).toBeTruthy()
     expect(screen.queryByText(/Updated to version 2/)).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Show the newest' }))
@@ -226,9 +226,9 @@ describe('the map on the dashboard', () => {
   test('a message brings the new version without a reload of the page', async () => {
     const app = await onDashboard(MANAGER, { 'GET /broadcasting/config': reply.success({ live: { key: 'k', host: 'localhost', port: 8090, scheme: 'http' } }) })
     await within(await panel()).findByRole('list', { name: 'Legend' })
-    await waitFor(() => expect(socket.made.at(-1)?.channels['spatial.1.1.1']).toBeTruthy())
+    await waitFor(() => expect(socket.made.at(-1)?.channels['project.1.1.1']).toBeTruthy())
     app.on('GET /spatial-analyses', reply.success([row(5, 'Arsenic in wells', { result_version: 2 })]))
-    act(() => socket.made.at(-1).channels['spatial.1.1.1'][1]({ id: 5, version: 2, status: 'ready', outdated: false }))
+    act(() => socket.made.at(-1).channels['project.1.1.1'][1]({ id: 5, version: 2, status: 'ready', outdated: false }))
     await waitFor(() => expect(asked(app, 'GET /spatial-analyses/5/result').at(-1).params.version).toBe(2))
   })
   test('without an analysis it says so', async () => {

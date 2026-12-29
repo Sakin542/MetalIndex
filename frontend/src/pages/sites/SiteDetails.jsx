@@ -17,6 +17,7 @@ import { useWorkspace } from '../../components/research/context.js'
 import { LINK, Status } from '../../components/research/RecordPage.jsx'
 import SiteSurroundings from '../../components/gis/SiteSurroundings.jsx'
 import { SITES_HOME, WithSite } from '../../components/site/frame.jsx'
+import SiteSamples from '../../components/samples/SiteSamples.jsx'
 import { Warnings } from '../../components/site/SiteLocation.jsx'
 import SiteNotes from '../../components/site/SiteNotes.jsx'
 import SitePhotos, { SitePicture } from '../../components/site/SitePhotos.jsx'
@@ -128,6 +129,7 @@ function Page({ site, setSite, reload, summary, user }) {
         <Facts site={site} />
       </div>
       {allowed(user, 'gis.view') && <SiteSurroundings site={site} />}
+      {allowed(user, 'samples.view') && <SiteSamples site={site} onChange={reload} />}
       <SitePhotos site={site} onChange={changed} />
       <div className="grid gap-5 xl:grid-cols-2">
         <SiteNotes site={site} onChange={changed} />

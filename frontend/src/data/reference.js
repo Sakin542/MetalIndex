@@ -4,7 +4,7 @@
 export const METALS = [
   ['Pb', 'Lead'],
   ['Cd', 'Cadmium'],
-  ['Cr', 'Chromium'],
+  ['Cr', 'Chromium (total)'],
   ['As', 'Arsenic'],
   ['Hg', 'Mercury'],
   ['Ni', 'Nickel'],

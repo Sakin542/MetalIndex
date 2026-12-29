@@ -221,11 +221,12 @@ class ResearchRecordIsolationTest extends OrganizationTestCase
     {
         $project = Project::factory()->create();
         $site = Models\SamplingSite::factory()->create(['project_id' => $project->id]);
-        $sample = Models\Sample::factory()->create(['sampling_site_id' => $site->id]);
-        $body = fn (string $code) => ['project_id' => $project->id, 'sampling_site_id' => $site->id, 'sample_code' => $code];
+        // Researchers only change samples they took; analysts see what went to a laboratory.
         $this->actingMe();
+        $sample = Models\Sample::factory()->create(['sampling_site_id' => $site->id, 'collected_by' => $this->me->user_id, 'status' => 'received']);
+        $body = fn (string $code) => ['project_id' => $project->id, 'sampling_site_id' => $site->id, 'sample_code' => $code];
 
-        foreach (['viewer' => 403, 'reviewer' => 403, 'analyst' => 200, 'researcher' => 200, 'manager' => 200] as $role => $status) {
+        foreach (['viewer' => 403, 'reviewer' => 403, 'analyst' => 403, 'researcher' => 200, 'manager' => 200] as $role => $status) {
             $project->members()->syncWithoutDetaching([$this->me->user_id => ['member_role' => $role]]);
             $this->getJson(self::API."/test/sample/{$sample->id}", $this->here())->assertOk();
             $this->putJson(self::API."/test/sample/{$sample->id}", ['text' => $role], $this->here())->assertStatus($status);
