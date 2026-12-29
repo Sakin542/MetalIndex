@@ -59,14 +59,14 @@ export function PhotoQueue({ queue, max = MAX_PHOTOS, room = max, owner = 'site'
     queue.add(good.slice(0, Math.max(0, left)))
   }
   const button = (label, Icon, props) => (
-    <label className={`${BTN_GHOST} w-full cursor-pointer focus-within:ring-2 focus-within:ring-leaf-600 max-sm:min-h-12 sm:w-auto ${busy || left <= 0 ? 'pointer-events-none opacity-50' : ''}`}>
+    <label className={`${BTN_GHOST} cursor-pointer focus-within:ring-2 focus-within:ring-leaf-600 max-sm:min-h-12 ${busy || left <= 0 ? 'pointer-events-none opacity-50' : ''}`}>
       <Icon className="h-4 w-4" aria-hidden="true" /> {label}
       <input type="file" className="sr-only" accept={TYPES.join(',')} disabled={busy || left <= 0} onChange={choose} {...props} />
     </label>
   )
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="btn-row">
         {button('Take a photo', Camera, { capture: 'environment' })}
         {button('Choose photos', ImagePlus, { multiple: true })}
       </div>

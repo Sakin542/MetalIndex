@@ -145,7 +145,7 @@ function DisplayCard() {
   const request = useApi('/auth/preferences')
   const { workspace } = useOutletContext()
   return (
-    <Section icon={SlidersHorizontal} title="Display" className="xl:col-span-2">
+    <Section icon={SlidersHorizontal} title="Display">
       <Loadable request={request}>{(preferences) => <DisplayForm preferences={preferences} onSaved={workspace.reload} />}</Loadable>
     </Section>
   )
@@ -156,15 +156,15 @@ export default function ProfilePage() {
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <PageHeader icon={UserRound} title="My profile" desc="Your details, email address and role." />
-      <div className="grid gap-5 xl:grid-cols-2">
+      <div className="grid gap-5 xl:auto-rows-fr xl:grid-cols-2">
         <PhotoCard user={user} />
         <EmailCard user={user} />
         <Section icon={UserRound} title="Details">
           <div className="p-5 pt-3"><ProfileForm profile={user} onSave={updateProfile} /></div>
         </Section>
         <RoleCard user={user} />
-        {user.emailVerified && <DisplayCard />}
       </div>
+      {user.emailVerified && <DisplayCard />}
     </div>
   )
 }

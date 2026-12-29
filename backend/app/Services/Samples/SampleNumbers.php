@@ -2,6 +2,7 @@
 
 namespace App\Services\Samples;
 
+use App\Enums\LaboratoryStatus;
 use App\Enums\QcKind;
 use App\Enums\SampleStatus;
 use App\Models\Sample;
@@ -32,6 +33,7 @@ class SampleNumbers
             'holding_soon' => (int) $holding->soon, 'holding_over' => (int) $holding->ended,
             'problems' => (int) $groups->whereIn('status', $statuses(SampleStatus::PROBLEMS))->sum('n'),
             'by_status' => array_map(fn (SampleStatus $s) => (int) $groups->where('status', $s->value)->sum('n'), array_column(SampleStatus::cases(), null, 'value')),
+            'by_laboratory' => array_map(fn (LaboratoryStatus $l) => (int) $groups->whereIn('status', $statuses($l->statuses()))->sum('n'), array_column(LaboratoryStatus::cases(), null, 'value')),
             'by_type' => (object) $real->groupBy('sample_type')->map(fn ($g) => (int) $g->sum('n'))->all(),
             'timezone' => $settings['timezone'], 'today' => now($settings['timezone'])->toDateString(),
         ];

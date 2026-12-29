@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, Eye, Globe, Loader2, LogOut, MailWarning, Menu, UserRound, X } from 'lucide-react'
+import { ChevronDown, Eye, Globe, Loader2, LogOut, MailWarning, Menu, ScanLine, UserRound, X } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
 import { logout, refreshAccess, resendVerification, useAuth } from '../auth.js'
 import { api, apiError, onOrganizationProblem } from '../lib/api.js'
@@ -10,6 +10,7 @@ import { orgDate } from '../lib/organizations.js'
 import { Avatar } from '../components/access/ui.jsx'
 import OrganizationSwitcher from '../components/organization/OrganizationSwitcher.jsx'
 import { useApi } from '../hooks/useApi.js'
+import { useLive } from '../hooks/useLive.js'
 import { NAV } from './nav.js'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
 
@@ -222,6 +223,27 @@ function useWorkspace(user, organizations, pathname) {
   return { rows, visit, current, lost, ready }
 }
 
+/** Tells the person at once that somebody else took their container, or that one is damaged. Renders next to the page, so typing is not disturbed. */
+function TrackingNotices({ user, summary }) {
+  const projects = useApi('/projects', { per_page: 100 }, null, { live: false }).data ?? []
+  const [shown, setShown] = useState(false)
+  useLive(projects.map((project) => project.id), user.id, 'tracking', (message) => {
+    if (message?.type !== 'notice') return
+    summary.refresh()
+    setShown(true)
+  })
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-3 bottom-3 z-40 flex justify-end print:hidden">
+      {shown && (
+        <p className="pointer-events-auto flex items-center gap-3 rounded-xl border border-ink/15 bg-white px-4 py-3 text-[13px] text-ink shadow-lg">
+          There is news about a container. <Link to="/dashboard/notifications" onClick={() => setShown(false)} className="font-semibold text-[#0b7a86] hover:underline">Open notifications</Link>
+          <button type="button" aria-label="Close" onClick={() => setShown(false)} className="grid h-8 w-8 place-items-center rounded-lg hover:bg-mint"><X className="h-4 w-4" aria-hidden="true" /></button>
+        </p>
+      )}
+    </div>
+  )
+}
+
 export default function DashboardLayout() {
   const { status, user, ended } = useAuth()
   const [drawer, setDrawer] = useState(false)
@@ -289,6 +311,9 @@ export default function DashboardLayout() {
         </div>
 
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4">
+          {user.emailVerified && can(user, 'samples.view') && (
+            <Link to="/dashboard/scan" aria-label="Scan" className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-leaf-600 px-3 text-[13px] font-semibold text-white hover:bg-leaf-700"><ScanLine className="h-5 w-5" aria-hidden="true" /> <span className="hidden sm:inline">Scan</span></Link>
+          )}
           {rows.length > 0 && <OrganizationSwitcher user={user} organizations={rows} current={current} />}
           <UserMenu user={user} />
         </div>
@@ -317,6 +342,7 @@ export default function DashboardLayout() {
         </div>
       )}
 
+      {ready && user.emailVerified && can(user, 'samples.view') && <TrackingNotices key={current.id} user={user} summary={summary} />}
       <main className="dash-page lg:pl-58 print:pl-0">
         <Outlet key={shown.current.key} context={{ user, organizations, current, lost, workspace, summary, ready }} />
       </main>

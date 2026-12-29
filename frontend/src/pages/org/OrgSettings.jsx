@@ -234,8 +234,8 @@ function SettingsPage({ org }) {
                 )}
               </SettingsGroup>
               <SettingsGroup
-                {...group} settings={{ ...settings, safety_procedure_url: settings.safety_procedure_url ?? '' }} icon={TestTube} title="Samples" keys={['sample_id_format', 'sample_gps_warning_m', 'holding_warning_hours', 'safety_procedure_url']}
-                toBody={(v) => ({ ...v, sample_gps_warning_m: Number(v.sample_gps_warning_m), holding_warning_hours: Number(v.holding_warning_hours), safety_procedure_url: v.safety_procedure_url || null })}
+                {...group} settings={{ ...settings, safety_procedure_url: settings.safety_procedure_url ?? '' }} icon={TestTube} title="Samples" keys={['sample_id_format', 'sample_gps_warning_m', 'holding_warning_hours', 'custody_gap_hours', 'safety_procedure_url']}
+                toBody={(v) => ({ ...v, sample_gps_warning_m: Number(v.sample_gps_warning_m), holding_warning_hours: Number(v.holding_warning_hours), custody_gap_hours: Number(v.custody_gap_hours), safety_procedure_url: v.safety_procedure_url || null })}
               >
                 {(form) => (
                   <>
@@ -243,6 +243,7 @@ function SettingsPage({ org }) {
                     <div className="grid gap-3.5 sm:grid-cols-2">
                       <Field label="Warn when farther from the site than (m)" error={form.errors.sample_gps_warning_m}><input type="number" min={5} max={100000} {...form.bind('sample_gps_warning_m')} /></Field>
                       <Field label="Warn before a holding time ends (hours)" error={form.errors.holding_warning_hours}><input type="number" min={1} max={2000} {...form.bind('holding_warning_hours')} /></Field>
+                      <Field label="Report a custody gap after (hours)" error={form.errors.custody_gap_hours} hint="No custody event for longer than this"><input type="number" min={1} max={2000} {...form.bind('custody_gap_hours')} /></Field>
                     </div>
                     <Field label="Link to your safety procedure for acids" error={form.errors.safety_procedure_url} hint="Shown where somebody enters an acid."><input type="url" maxLength={500} {...form.bind('safety_procedure_url')} /></Field>
                   </>

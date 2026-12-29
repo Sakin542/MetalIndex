@@ -31,7 +31,7 @@ from the first field sample to a publication-ready report.
 ![Leaflet](https://img.shields.io/badge/Leaflet_GIS-4A862C?style=for-the-badge&logo=leaflet&logoColor=white)
 ![Python](https://img.shields.io/badge/Python_Analytics-4A862C?style=for-the-badge&logo=python&logoColor=white)
 <br>
-![Tests](https://img.shields.io/badge/backend_tests-684_passing-8FD05F?style=flat-square&labelColor=0F3445)
+![Tests](https://img.shields.io/badge/backend_tests-1012_passing-8FD05F?style=flat-square&labelColor=0F3445)
 ![API](https://img.shields.io/badge/API-v1-19A7D6?style=flat-square&labelColor=0F3445)
 ![Status](https://img.shields.io/badge/status-active_development-8FD05F?style=flat-square&labelColor=0F3445)
 ![License](https://img.shields.io/badge/license-MIT-19A7D6?style=flat-square&labelColor=0F3445)
@@ -109,7 +109,7 @@ flowchart TB
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
-| 06 | User and role management: 5 roles, 106 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 06 | User and role management: 5 roles, 108 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
@@ -118,7 +118,8 @@ flowchart TB
 | 12 | Project and organization maps: boundaries, water, roads, industry, farmland, land use and land cover from open data, layer upload, search, site surroundings, export ([docs](MAPS.md)) | **Done** |
 | 13 | Advanced spatial analysis with live updates: distribution, heatmaps, hotspots, buffers, distance, interpolation, contours, pollution zones, versions, snapshots, exports ([docs](SPATIAL.md)) | **Done** |
 | 14 | Sample management: safe IDs, field record per type, containers, holding times, status workflow and board, live updates, CSV import and export ([docs](SAMPLES.md)) | **Done** |
-| 15+ | QR codes and chain of custody, offline field entry, management of standards and indices, AI/ML | Planned |
+| 15 | QR and barcode tracking: codes per container, labels, scanning, custody tracking, timeline, check lists, tracking board, live updates ([docs](TRACKING.md)) | **Done** |
+| 16+ | Offline field entry, transfer with signatures, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -749,7 +750,8 @@ Photos
 Notes
 ```
 
-QR codes, barcodes and the full chain of custody follow in a later step.
+Each container has a tracking code for its QR or barcode label. Labels, scanning and custody tracking: **[TRACKING.md](TRACKING.md)**.
+The transfer with acceptance and signatures follows in a later step.
 
 ### Sample Types
 
@@ -1635,6 +1637,7 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/sites`, `/projects/{id}/sites`, `/sites/{id}/depths`, `/photos`, `/notes`, `/history` | People of the project, by project role ([SITES.md](SITES.md)) |
 | `*` | `/sampling-plans`, `/sampling-plans/{id}/generate`, `/points`, `/approve`, `/versions`, `/create-sites`, `/visits`, `/export`, `/sampling-visits` | People of the project, by project role ([SAMPLING.md](SAMPLING.md)) |
 | `*` | `/samples`, `/projects/{id}/samples`, `/visits/{id}/samples`, `/samples/{id}/status`, `/containers`, `/readings`, `/photos`, `/history`, `/samples/import`, `/preservation-rules` | People of the project, by project role ([SAMPLES.md](SAMPLES.md#14-api-reference)) |
+| `*` | `/scan/{code}`, `/samples/{id}/timeline`, `/containers/{id}/codes`, `/custody-events`, `/projects/{id}/labels`, `/label-batches`, `/check-lists`, `/tracking-board` | People of the project, by project role ([TRACKING.md](TRACKING.md#14-api-reference)) |
 | `*` | `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
@@ -2012,6 +2015,9 @@ The Vite dev server forwards `/api` and `/sanctum` to Laravel, so login cookies 
 **GPS of a phone:** browsers give the position only on HTTPS or localhost. On a phone that opens
 `http://<your computer>:5173`, type the coordinates or use the map ([SITES.md](SITES.md#3-coordinates)).
 
+**Camera for scanning:** the same rule. Without HTTPS, type the code or use a USB or Bluetooth scanner
+([TRACKING.md](TRACKING.md#5-scanning)).
+
 ## Email
 
 By default, emails go to **Mailpit** (<http://127.0.0.1:8025>). To deliver to real inboxes through Gmail, set these in `backend/.env` (an [app password](https://myaccount.google.com/apppasswords) is required) and never commit the file:
@@ -2039,7 +2045,7 @@ MAIL_FROM_ADDRESS="you@gmail.com"
 
 </div>
 
-Terminal 4 is for spatial analyses and long imports, 5 and 6 are for live updates. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses also need Python: [SPATIAL.md](SPATIAL.md#1-setup).
+Terminal 4 is for spatial analyses and long imports, 5 and 6 are for live updates. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses and labels also need Python: [SPATIAL.md](SPATIAL.md#1-setup), [TRACKING.md](TRACKING.md#1-setup).
 Later steps add the Python analytics service (`uvicorn main:app --port 8001`) and Laravel Horizon.
 
 ---
@@ -2209,6 +2215,7 @@ Project Approved
 | Sessions | Database sessions, new ID at login, destroyed at logout, other devices signed out on password change |
 | Email links | Signed, expiring verification links; hashed, single-use reset tokens |
 | Access control | Permissions checked by the API on every request; status checked on every request; the last active administrator is protected |
+| Tracking codes | Random, without content, never give access; same answer for unknown and forbidden; wrong attempts are limited |
 | Audit | Append-only activity log and login history; no passwords, tokens or links in it |
 | Uploads | Profile photos: JPG, PNG or WebP up to 2 MB, random file name, private storage |
 | Mass assignment | Role, status and verification fields can never be set from a request |
@@ -2284,6 +2291,7 @@ RUN_DOCKER_TESTS=true php artisan test --group=docker
 | Tenant isolation | Every endpoint with records of another organization and of a hidden project, removed members, suspended organizations, files, cache, jobs, visits, migration of existing data |
 | Projects | Every project role, every change of status, read-only projects, codes, edit conflicts, boundaries, dates, last manager, deleting, duplicating, browser import |
 | Sampling sites | Site IDs, reading coordinates, warnings, depths, photos and hidden data, notes, roles, read-only projects, import, export, history |
+| Tracking | Codes and check character, printed labels read back, linking, custody rules and conflicts, repeated requests, live messages, check lists, timeline, roles, isolation |
 | Research | Sampling, results, sign-off and approval, imports, indices, statistics, maps, datasets, reports, notifications |
 | API foundation | Health, errors, CORS, metals and standards, transactions, seeders |
 
@@ -2883,8 +2891,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 14 (see [Current Progress](#current-progress)) |
-| Next | STEP 15 |
+| Completed | STEP 01 to STEP 15 (see [Current Progress](#current-progress)) |
+| Next | STEP 16 |
 | Development | Active |
 
 </div>

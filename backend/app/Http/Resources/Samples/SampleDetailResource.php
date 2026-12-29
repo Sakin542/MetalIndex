@@ -20,7 +20,7 @@ class SampleDetailResource extends SampleResource
 {
     public static function load(Builder $query): Builder
     {
-        return parent::load($query)->with(['containers.preserver:id,name', 'readings', 'statusChanges.user:id,name']);
+        return parent::load($query)->with(['containers.preserver:id,name', 'containers.holder:id,name', 'containers.code:id,organization_id,active_container_id,prints', 'readings', 'statusChanges.user:id,name']);
     }
 
     public function toArray(Request $request): array
@@ -67,6 +67,7 @@ class SampleDetailResource extends SampleResource
             ...$c->only(['id', 'number', 'type', 'unit', 'purpose', 'condition', 'storage_place', 'preservation_method', 'preservation_chemical', 'preservation_amount', 'exception_reason']),
             'amount' => self::number($c->amount), 'preservation_ph' => self::number($c->preservation_ph), 'storage_temperature' => self::number($c->storage_temperature),
             'preserved_at' => $c->preserved_at?->toIso8601String(), 'preserved_by' => $c->preserved_by, 'preserver' => $c->preserver?->name,
+            'holder' => $c->holder?->only(['id', 'name']), 'last_location' => $c->last_location, 'last_condition' => $c->last_condition?->value, 'last_event_at' => $c->last_event_at?->toIso8601String(), 'prints' => $c->code?->prints ?? 0,
         ];
     }
 

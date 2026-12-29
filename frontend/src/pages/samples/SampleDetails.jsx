@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRightLeft, ClipboardList, Copy, ExternalLink, FlaskConical, Gauge, GitBranch, History, Hourglass, Layers, Pencil, Plus, Printer, TestTube, Trash2, Undo2 } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api } from '../../lib/api.js'
@@ -17,6 +17,8 @@ import { collectionRows, CONTAINER_HEADS, containerCells, depthText, readingCell
 import { WithSample } from '../../components/samples/frame.jsx'
 import { LiveState, NotSet, SampleStatus, StatusDialog, useNow, useSampleOptions, useSamplesLive } from '../../components/samples/parts.jsx'
 import SamplePhotos from '../../components/samples/SamplePhotos.jsx'
+import { LabStatus } from '../../components/tracking/parts.jsx'
+import TimelineTab from '../../components/tracking/TimelineTab.jsx'
 
 const Table = ({ heads, rows }) => (
   <div className="overflow-x-auto">
@@ -102,6 +104,8 @@ const RELATION = { original: 'Its original', duplicate: 'Its duplicate', visit: 
 function Page({ sample, setSample, refresh }) {
   const { p, summary } = useWorkspace()
   const navigate = useNavigate()
+  const [search] = useSearchParams()
+  const timeline = search.get('tab') === 'timeline'
   const options = useSampleOptions(sample.project.id).data
   const [dialog, setDialog] = useState(null) // { kind, sample, container }: the sample as it was when the dialog opened
   const [message, setMessage] = useState('')
@@ -127,7 +131,7 @@ function Page({ sample, setSample, refresh }) {
   const button = (label, Icon, onClick, props = {}) => <button type="button" className={BTN_GHOST} onClick={onClick} {...props}><Icon className="h-4 w-4" aria-hidden="true" /> {label}</button>
   return (
     <div className="space-y-5 p-4 sm:p-6">
-      <PageHeader icon={TestTube} title={sample.sample_code} desc={<span className="flex flex-wrap items-center gap-x-4 gap-y-1"><SampleStatus value={sample.status} /><LiveState live={live} /></span>}>
+      <PageHeader icon={TestTube} title={sample.sample_code} desc={<span className="flex flex-wrap items-center gap-x-4 gap-y-1"><SampleStatus value={sample.status} />{!timeline && <><span className="flex items-center gap-1.5">Laboratory: <LabStatus value={sample.laboratory_status} /></span><LiveState live={live} /></>}</span>}>
         {can.update && options && can.next.length > 0 && <button type="button" className={BTN} onClick={() => open('status')}><ArrowRightLeft className="h-4 w-4" aria-hidden="true" /> Change status</button>}
         {can.correct && <Link to="edit" className={BTN_GHOST}><Pencil className="h-4 w-4" aria-hidden="true" /> {sample.status === 'planned' ? 'Edit plan' : 'Edit'}</Link>}
         {can.update && sample.status === 'planned' && <Link to="edit?collect=1" className={BTN_GHOST}><TestTube className="h-4 w-4" aria-hidden="true" /> Enter collection</Link>}
@@ -137,6 +141,10 @@ function Page({ sample, setSample, refresh }) {
       </PageHeader>
       <Notice ok>{message}</Notice>
       <p role="status" className="sr-only">{news}</p>
+      <nav aria-label="Parts of the sample" className="flex gap-1 border-b border-ink/12">
+        {[['', 'Details', !timeline], ['?tab=timeline', 'Timeline', timeline]].map(([to, label, here]) => <Link key={label} to={`${SAMPLES_HOME}/${sample.id}${to}`} aria-current={here ? 'page' : undefined} className={`border-b-2 px-3.5 py-2 text-[13.5px] font-semibold focus-visible:-outline-offset-2 ${here ? 'border-leaf-600 text-leaf-700' : 'border-transparent text-ink/65 hover:text-ink'}`}>{label}</Link>)}
+      </nav>
+      {timeline ? <TimelineTab sample={sample} /> : <>
       {sample.has_results && <Notice ok>{can.correct ? 'This sample has results. A correction of its field record needs a reason, and its results are then marked for review.' : 'This sample has results, so only a Project Manager can correct its field record.'}</Notice>}
       <Warnings rows={sample.warnings.map((w) => w.message)} />
       <div className="grid gap-5 xl:grid-cols-2">
@@ -172,6 +180,7 @@ function Page({ sample, setSample, refresh }) {
         </Section>
       </div>
       <SampleHistory sample={sample} />
+      </>}
       {(back || dialog?.kind === 'status') && <StatusDialog sample={dialog.sample} statuses={options.statuses} next={back ? [dialog.sample.can.back] : dialog.sample.can.next} onStale={refresh} onDone={done} onClose={close} />}
       {dialog?.kind === 'container' && <ContainerDialog sample={dialog.sample} container={dialog.container} options={options} onDone={done} onClose={close} />}
       {dialog?.kind === 'readings' && <ReadingsDialog sample={dialog.sample} options={options} onDone={done} onClose={close} />}

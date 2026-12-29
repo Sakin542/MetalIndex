@@ -263,6 +263,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
             'GET spatial-analyses', 'GET spatial-analyses/{}', 'PUT spatial-analyses/{}', 'GET broadcasting/config', 'POST broadcasting/auth',
             ...array_map(fn (string $path) => "GET spatial-analyses/{}/{$path}", ['status', 'result', 'versions', 'versions/{}/compare', 'history', 'export']),
             ...array_map(fn (string $action) => "POST spatial-analyses/{}/{$action}", ['run', 'cancel', 'snapshot', 'share', 'archive', 'restore', 'export']),
+            ...array_keys(\Tests\Feature\Tracking\TrackingAccessTest::ENDPOINTS),
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

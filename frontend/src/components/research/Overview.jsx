@@ -115,7 +115,7 @@ function Boxes({ request, user, visit, p }) {
   return Array.from({ length: Math.max(wide.length, narrow.length) }, (_, i) => {
     const row = [wide[i], narrow[i]].filter(Boolean)
     return (
-      <div key={row.join()} className={`grid gap-5 ${row.length === 2 ? 'xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]' : ''}`}>
+      <div key={row.join()} className={`grid gap-5 ${row.length === 2 ? 'xl:grid-cols-2' : ''}`}>
         {row.map((key) => <Fragment key={key}>{boxes[key]}</Fragment>)}
       </div>
     )

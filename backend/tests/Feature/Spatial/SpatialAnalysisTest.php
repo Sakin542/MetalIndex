@@ -185,7 +185,7 @@ class SpatialAnalysisTest extends SpatialTestCase
         {
             public function __construct(private readonly SpatialAnalysis $analysis, private readonly \ArrayObject $calls) {}
 
-            public function run(array $job, ?\Closure $progress = null): array
+            public function run(array $job, ?\Closure $progress = null, string $folder = 'spatial'): array
             {
                 $this->calls->append(1);
                 if (count($this->calls) === 1) {
@@ -212,7 +212,7 @@ class SpatialAnalysisTest extends SpatialTestCase
         {
             public function __construct(private readonly \Closure $change, private readonly \ArrayObject $calls) {}
 
-            public function run(array $job, ?\Closure $progress = null): array
+            public function run(array $job, ?\Closure $progress = null, string $folder = 'spatial'): array
             {
                 $this->calls->append(1);
                 count($this->calls) === 1 && ($this->change)();

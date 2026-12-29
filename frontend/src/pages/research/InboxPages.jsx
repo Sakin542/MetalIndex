@@ -115,7 +115,7 @@ export function NotificationsPage() {
       <PageHeader icon={Bell} title="Notifications" desc="Messages about your projects in this organization.">
         {request.meta?.unread > 0 && <button type="button" className={BTN_GHOST} onClick={() => read()}><CheckCheck className="h-4 w-4" aria-hidden="true" /> Mark all as read</button>}
       </PageHeader>
-      <div className="grid items-start gap-5 xl:grid-cols-[1fr_22rem]">
+      <div className="grid gap-5 xl:grid-cols-2">
         <section className={PANEL} aria-label="Messages">
           <Loadable request={request} empty={<Empty icon={Bell} title="No notifications yet">You are told here when a task, review or result needs you.</Empty>}>
             {(rows) => (

@@ -1,0 +1,3 @@
+# Only for tests: they read the printed codes back.
+zxing-cpp==3.2.3
+pypdfium2==5.16.1

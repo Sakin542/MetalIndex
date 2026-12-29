@@ -4,6 +4,8 @@ Every sample has one ID that never changes, a complete field record and a histor
 laboratory result can be traced to the place, time, depth and handling of its sample. Everybody in the project sees
 a change within about a second.
 
+Labels, scanning and custody tracking have a guide of their own: [TRACKING.md](TRACKING.md).
+
 Related: [SITES.md](SITES.md) (sampling sites), [SAMPLING.md](SAMPLING.md) (plans and visits), [ACCESS.md](ACCESS.md)
 (platform roles), [TENANCY.md](TENANCY.md) (how data is kept apart), [DATABASE.md](DATABASE.md) (tables),
 [SPATIAL.md](SPATIAL.md) (WebSocket server in production).
@@ -296,6 +298,7 @@ are read-only: 409.
 | Format of the sample ID | `{project}-{type}-{number}` |
 | Warn when a sample is farther from its site than | 100 m |
 | Warn before the end of a holding time | 48 hours |
+| Report a custody gap after ([TRACKING.md](TRACKING.md#6-custody-events)) | 24 hours |
 | Address of the safety procedure | empty |
 
 ## 14. API reference

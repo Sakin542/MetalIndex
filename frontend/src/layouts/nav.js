@@ -1,6 +1,6 @@
 import {
-  Activity, AlertTriangle, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, Lock,
-  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Ruler, Search, ShieldCheck, Snowflake, SquareKanban, TestTube, TrendingUp, UserRound, Users, Waypoints,
+  Activity, AlertTriangle, Barcode, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, ListChecks, ListTodo, Lock,
+  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Radar, Ruler, ScanLine, Search, ShieldCheck, Snowflake, SquareKanban, StickyNote, TestTube, TrendingUp, UserRound, Users, Waypoints,
 } from 'lucide-react'
 
 /** Section -> [label, icon, path, permissions (any of them)]. App.jsx guards the research pages with the same permissions. */
@@ -19,6 +19,14 @@ export const NAV = [
     ['Samples', TestTube, 'samples', ['samples.view']],
     ['Status board', SquareKanban, 'sample-board', ['samples.view']],
     ['Preservation rules', Snowflake, 'preservation-rules', ['samples.view']],
+  ]],
+  ['Tracking', [
+    ['Scan', ScanLine, 'scan', ['samples.view']],
+    ['Batch scan', ListChecks, 'batch-scan', ['samples.view']],
+    ['Check lists', ListTodo, 'check-lists', ['samples.view']],
+    ['Tracking board', Radar, 'tracking-board', ['samples.view']],
+    ['Print labels', Barcode, 'labels', ['samples.print_labels']],
+    ['Pre-printed labels', StickyNote, 'preprinted-labels', ['samples.manage_codes']],
   ]],
   ['Laboratory', [
     ['Laboratories', Microscope, 'laboratories', ['laboratories.view']],
@@ -63,7 +71,7 @@ export const NAV = [
 ]
 
 /** Paths that show data of the current organization. */
-export const RESEARCH_PATHS = NAV.slice(1, 5).flatMap(([, items]) => items.map(([, , path]) => path)).concat('notifications')
+export const RESEARCH_PATHS = NAV.slice(1, 6).flatMap(([, items]) => items.map(([, , path]) => path)).concat('notifications')
 
 /** Any permission that opens the page of a path. */
 export const permissionsOf = (path) => NAV.flatMap(([, items]) => items).find((item) => item[2] === path)?.[3] ?? []

@@ -77,7 +77,7 @@ describe('menu', () => {
 
   test.each(['project_manager', 'researcher', 'lab_analyst', 'viewer'])('adds the research pages a %s may open', async (role) => {
     await renderApp('/dashboard', makeUser(role, ['projects.view', 'samples.view', 'ai.predictions.run', 'role_requests.create']))
-    expect(await menu()).toEqual(['Dashboard', 'My Organization', 'Projects', 'Tasks', 'Samples', 'Status board', 'Preservation rules', 'Predictions', 'My Profile', 'Request a higher role', 'Security'])
+    expect(await menu()).toEqual(['Dashboard', 'My Organization', 'Projects', 'Tasks', 'Samples', 'Status board', 'Preservation rules', 'Scan', 'Batch scan', 'Check lists', 'Tracking board', 'Predictions', 'My Profile', 'Request a higher role', 'Security'])
   })
 
   test('follows permissions, not the role name', async () => {

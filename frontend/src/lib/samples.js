@@ -64,7 +64,7 @@ export function holdingOf(endsAt, now = Date.now(), warnHours = 48) {
 }
 
 /** An ID for one save: pressing Save twice makes one sample. */
-export const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''))
+export const newKey = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('').replace(/(.{8})(.{4})(.{4})(.{4})/, '$1-$2-$3-$4-'))
 
 const plural = (n) => `${n} ${n === 1 ? 'sample' : 'samples'}`
 /** What "Prepare samples" did. created and existing are numbers. */

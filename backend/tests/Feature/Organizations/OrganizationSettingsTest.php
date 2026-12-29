@@ -14,7 +14,7 @@ class OrganizationSettingsTest extends OrganizationTestCase
             'timezone' => 'UTC', 'language' => 'en', 'date_format' => 'DD/MM/YYYY', 'number_format' => 'comma_dot',
             'water_unit' => 'mg/L', 'soil_sediment_unit' => 'mg/kg',
             'allowed_email_domains' => [], 'invitation_expiry_days' => 7, 'default_member_role' => 'member',
-            'sample_id_format' => '{project}-{type}-{number}', 'sample_gps_warning_m' => 100, 'holding_warning_hours' => 48, 'safety_procedure_url' => null,
+            'sample_id_format' => '{project}-{type}-{number}', 'sample_gps_warning_m' => 100, 'holding_warning_hours' => 48, 'custody_gap_hours' => 24, 'safety_procedure_url' => null,
         ]);
 
         $this->putJson($this->url('/settings'), ['language' => 'bn', 'timezone' => 'Asia/Dhaka', 'water_unit' => 'ug/L', 'soil_sediment_unit' => 'ug/kg', 'date_format' => 'DD/MM/YYYY'])

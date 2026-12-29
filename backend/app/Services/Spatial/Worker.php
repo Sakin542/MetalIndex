@@ -9,21 +9,22 @@ use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
 
 /**
- * Runs one calculation in Python (spatial/worker.py) as a child process. It gets only the
- * numbers it needs: no database, no address, and none of the environment of the application.
+ * Runs one job in Python (spatial/worker.py, or labels/worker.py) as a child process. It gets
+ * only what it needs: no database, no address, and none of the environment of the application.
  */
 class Worker
 {
     /**
      * @param  array<string, mixed>  $job
      * @param  Closure(int): void|null  $progress  Percent; may throw to stop the calculation
-     * @return array{result: array<string, mixed>, software: array<string, string>}
+     * @param  string  $folder  "spatial" or "labels"
+     * @return array<string, mixed>  Of a calculation: result and software
      */
-    public function run(array $job, ?Closure $progress = null): array
+    public function run(array $job, ?Closure $progress = null, string $folder = 'spatial'): array
     {
         $seconds = (int) config('spatial.limits.seconds');
         $input = json_encode([...$job, 'max_cells' => config('spatial.limits.cells'), 'max_memory_mb' => config('spatial.limits.memory_mb')], JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
-        $process = new Process([config('spatial.python'), '-I', '-X', 'utf8', '-c', 'import sys, runpy; sys.path.insert(0, sys.argv[1]); runpy.run_path(sys.argv[1] + "/worker.py", run_name="__main__")', base_path('spatial')], base_path('spatial'), $this->environment(), $input, $seconds);
+        $process = new Process([config('spatial.python'), '-I', '-X', 'utf8', '-c', 'import sys, runpy; sys.path.insert(0, sys.argv[1]); runpy.run_path(sys.argv[1] + "/worker.py", run_name="__main__")', base_path($folder)], base_path($folder), $this->environment(), $input, $seconds);
 
         try {
             $process->start();
@@ -35,14 +36,16 @@ class Worker
                 usleep(20_000);
             }
         } catch (ProcessTimedOutException) {
-            throw ApiException::unprocessable("The calculation took longer than {$seconds} seconds and was stopped. Use fewer sites, larger cells or fewer permutations.");
+            throw ApiException::unprocessable($folder === 'spatial'
+                ? "The calculation took longer than {$seconds} seconds and was stopped. Use fewer sites, larger cells or fewer permutations."
+                : 'The file took too long. Choose fewer labels.');
         } finally {
             $process->isRunning() && $process->stop(0);
         }
 
         $answer = json_decode($process->getOutput(), true);
         if (! $process->isSuccessful() || ! is_array($answer)) {
-            throw new RuntimeException('The spatial worker stopped with code '.$process->getExitCode().': '.mb_substr(trim($process->getErrorOutput()), -1500));
+            throw new RuntimeException("The {$folder} worker stopped with code ".$process->getExitCode().': '.mb_substr(trim($process->getErrorOutput()), -1500));
         }
         isset($answer['refused']) && throw ApiException::unprocessable($answer['refused']);
 
