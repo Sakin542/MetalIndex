@@ -139,8 +139,32 @@ test('a Team Leader can add people but not archive the team', async () => {
   expect(screen.queryByRole('button', { name: 'Archive' })).toBeNull()
 })
 
+const FIELD = { field_gps_accuracy_m: null, field_keep_days: 7, field_second_signature: 'optional', field_reading_limits: { ph: { pH: [4, 10] } }, field_limits_source: null }
+test('the field settings: no accuracy is invented, and the limits of a reading can be changed', async () => {
+  const settings = { timezone: 'UTC', allowed_email_domains: [], ...FIELD }
+  const admin = makeOrganization(1, 'River Institute', 'admin')
+  const app = await renderApp('/dashboard/organizations/1/settings', user, { 'GET /auth/organizations': mine(admin), ...api(admin, { 'GET /organizations/1/settings': reply.success({ settings }), 'PUT /organizations/1/settings/field': reply.success({ settings }) }) })
+  const form = within(await screen.findByRole('form', { name: 'Field work' }))
+  expect(form.getByLabelText(/Required GPS accuracy/).value).toBe('')
+  await userEvent.clear(form.getByLabelText('pH, highest'))
+  await userEvent.type(form.getByLabelText('pH, highest'), '9.5')
+  await userEvent.click(form.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(app.calls.find((c) => c.key === 'PUT /organizations/1/settings/field')?.data).toEqual({ ...FIELD, field_reading_limits: { ph: { pH: [4, '9.5'] } } }))
+})
+
+test('a Project Manager finds only the settings of field work', async () => {
+  const member = makeOrganization(1, 'River Institute', 'member')
+  const manager = { ...user, permissions: [...user.permissions, 'field.manage'] }
+  const app = await renderApp('/dashboard/organizations/1/settings', manager, { 'GET /auth/organizations': mine(member), ...api(member, { 'GET /organizations/1/settings/field': reply.success({ settings: FIELD }), 'PUT /organizations/1/settings/field': reply.success({ settings: FIELD }) }) })
+  const form = within(await screen.findByRole('form', { name: 'Field work' }))
+  expect(screen.queryByRole('form', { name: 'Regional' })).toBeNull()
+  await userEvent.type(form.getByLabelText(/Required GPS accuracy/), '15')
+  await userEvent.click(form.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(app.calls.find((c) => c.key === 'PUT /organizations/1/settings/field')?.data.field_gps_accuracy_m).toBe(15))
+})
+
 test('only an Owner sees transfer and archive in the settings', async () => {
-  const settings = { timezone: 'UTC', language: 'en', date_format: 'DD/MM/YYYY', number_format: 'comma_dot', water_unit: 'mg/L', soil_sediment_unit: 'mg/kg', allowed_email_domains: [], invitation_expiry_days: 7, default_member_role: 'member' }
+  const settings = { timezone: 'UTC', language: 'en', date_format: 'DD/MM/YYYY', number_format: 'comma_dot', water_unit: 'mg/L', soil_sediment_unit: 'mg/kg', allowed_email_domains: [], invitation_expiry_days: 7, default_member_role: 'member', ...FIELD }
   const admin = makeOrganization(1, 'River Institute', 'admin')
   const app = await renderApp('/dashboard/organizations/1/settings', user, {
     'GET /auth/organizations': mine(admin),

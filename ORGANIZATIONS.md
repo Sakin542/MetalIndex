@@ -111,6 +111,9 @@ can be replaced but not simply removed. Restoring a team whose leader has left a
 | `invitation_expiry_days` | 1 to 30 | `AUTH_INVITATION_EXPIRE_DAYS` (7) |
 | `default_member_role` | `admin`, `department_head`, `member` | `member` |
 
+The settings of samples are in [SAMPLES.md](SAMPLES.md#13-settings-of-the-organization), those of field work in
+[FIELD.md](FIELD.md#14-settings). Project Managers can change the settings of field work, and no others.
+
 Dates, numbers and units are shown with these settings. They change the display only; stored values
 stay as they were reported. The order is: own preference (**Profile**, section **Display**), then the
 organization, then the default of the platform. The language is only saved for now; translation is a
@@ -186,6 +189,7 @@ Base URL `/api/v1`. Every route needs a signed-in, verified user. Lists accept `
 | GET | `/roles` | `organization.view` | Role matrix |
 | GET POST DELETE | `/logo` | view / update | File field `logo` |
 | GET PUT | `/settings` | `settings.manage` | Only the keys sent are changed. Owner and Admin can still read them while the organization is archived |
+| GET PUT | `/settings/field` | `field.manage` or `settings.manage` | Only the settings of field work ([FIELD.md](FIELD.md#14-settings)) |
 | GET | `/usage` | `settings.manage` | Members, projects and storage |
 | POST | `/transfer-ownership` | `organization.transfer` | `member_id`, `current_password`. The previous Owner becomes Admin |
 | POST | `/archive` | `organization.archive` | `current_password`, optional `reason` |

@@ -159,6 +159,9 @@ Samples that are Planned, Completed, Rejected, Lost, Cancelled or Disposed do no
 
 **Last location** is the last one that somebody recorded. It is not a live position, and nobody is followed in the background.
 
+Events and labels that were recorded offline in Field Mode are checked again when they arrive, and show both times
+([FIELD.md](FIELD.md#7-sync)).
+
 ## 7. Timeline
 
 The **Timeline** tab of a sample puts existing records in one list: creation, collection, status changes, labels, custody

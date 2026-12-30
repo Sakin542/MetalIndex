@@ -1,13 +1,16 @@
 import { useState } from 'react'
-import { History, KeyRound, Laptop, Loader2, LogOut, ShieldCheck } from 'lucide-react'
+import { useOutletContext } from 'react-router-dom'
+import { History, KeyRound, Laptop, Loader2, LogOut, ShieldCheck, Smartphone } from 'lucide-react'
 import { changePassword } from '../../auth.js'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
-import { formatDate } from '../../lib/access.js'
+import { can, formatDate } from '../../lib/access.js'
 import { passwordProblem } from '../../lib/password.js'
+import { useCurrentOrganization } from '../../lib/workspace.js'
 import { Badge, BTN, BTN_GHOST, PageHeader } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Notice, Pagination, PasswordField, Section } from '../../components/access/ui.jsx'
 import { LoginTable } from '../../components/access/logs.jsx'
+import { Devices } from '../field/Phone.jsx'
 
 const EMPTY = { current_password: '', password: '', password_confirmation: '' }
 
@@ -63,6 +66,8 @@ export default function SecurityPage() {
   const [page, setPage] = useState(1)
   const devices = useApi('/auth/devices')
   const history = useApi('/auth/login-history', { page, per_page: 10 })
+  const { user } = useOutletContext()
+  const organization = useCurrentOrganization()
   const [target, setTarget] = useState(null) // a device, or 'all'
   const [message, setMessage] = useState('')
 
@@ -100,6 +105,7 @@ export default function SecurityPage() {
         </Section>
         <Section icon={KeyRound} title="Change password"><PasswordForm onChanged={devices.reload} /></Section>
       </div>
+      {organization && can(user, 'field.collect') && <Section icon={Smartphone} title="Phones with Field Mode"><div className="space-y-3 p-4 text-[13.5px] sm:p-5"><Devices organizationId={organization} /></div></Section>}
       <Section icon={History} title="Login history">
         <p className="px-5 py-3 text-[12.5px] text-ink/60">See a login you do not recognize? Change your password.</p>
         <LoginTable request={history} />

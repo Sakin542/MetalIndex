@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Eye, Globe, Loader2, LogOut, MailWarning, Menu, ScanLine, UserRound, X } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
-import { logout, refreshAccess, resendVerification, useAuth } from '../auth.js'
+import { refreshAccess, resendVerification, useAuth } from '../auth.js'
 import { api, apiError, onOrganizationProblem } from '../lib/api.js'
 import { can } from '../lib/access.js'
 import { chooseOrganization, clearWorkspace, rememberedOrganization, useCurrentOrganization } from '../lib/workspace.js'
@@ -11,6 +11,7 @@ import { Avatar } from '../components/access/ui.jsx'
 import OrganizationSwitcher from '../components/organization/OrganizationSwitcher.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { useLive } from '../hooks/useLive.js'
+import { useLogout } from '../components/field/useLogout.jsx'
 import { NAV } from './nav.js'
 import sidebarArt from '../assets/dashboard/d-sidebar.png'
 
@@ -32,7 +33,7 @@ function Sidebar({ user, unread, onNavigate }) {
               {items.map(([label, Icon, path]) => (
                 <li key={label}>
                   <NavLink
-                    to={path ? `/dashboard/${path}` : '/dashboard'}
+                    to={path.startsWith('/') ? path : path ? `/dashboard/${path}` : '/dashboard'}
                     end={!path}
                     onClick={onNavigate}
                     className={({ isActive }) =>
@@ -61,7 +62,7 @@ function Sidebar({ user, unread, onNavigate }) {
 function UserMenu({ user }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
-  const navigate = useNavigate()
+  const { ask, dialog } = useLogout(user.id)
 
   useEffect(() => {
     const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
@@ -103,20 +104,14 @@ function UserMenu({ user }) {
           <button
             role="menuitem"
             type="button"
-            onClick={async () => {
-              setOpen(false)
-              try {
-                await logout()
-              } finally {
-                navigate('/login', { replace: true })
-              }
-            }}
+            onClick={() => { setOpen(false); ask() }}
             className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-[13px] text-red-600 hover:bg-red-50"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" /> Log out
           </button>
         </div>
       )}
+      {dialog}
     </div>
   )
 }

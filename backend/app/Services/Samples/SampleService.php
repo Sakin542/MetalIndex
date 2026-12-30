@@ -16,6 +16,7 @@ use App\Models\SampleReading;
 use App\Models\SamplingPlanPoint;
 use App\Models\SamplingVisit;
 use App\Models\User;
+use App\Services\Field\FieldLive;
 use App\Services\Projects\ProjectHistory;
 use App\Services\Projects\ProjectTransaction;
 use App\Support\Projects\ProjectAccess;
@@ -36,17 +37,17 @@ class SampleService
 
     public function __construct(
         private readonly SampleIds $ids, private readonly SampleStatuses $statuses, private readonly SampleChecks $checks,
-        private readonly HoldingTimes $holding, private readonly ProjectHistory $history,
+        private readonly HoldingTimes $holding, private readonly ProjectHistory $history, private readonly FieldLive $field,
     ) {}
 
-    /** The same request key gives the same sample again. @param  array<string, mixed>  $values  Validated by SampleRules */
-    public function create(User $actor, Project $project, array $values): Sample
+    /** The same request key gives the same sample again. @param  array<string, mixed>  $values  Validated by SampleRules  @param  array<string, mixed>  $keys  See add() */
+    public function create(User $actor, Project $project, array $values, array $keys = []): Sample
     {
-        return ProjectTransaction::run($actor, $project, 'create', function (Project $project) use ($actor, $values) {
+        return ProjectTransaction::run($actor, $project, 'create', function (Project $project) use ($actor, $values, $keys) {
             $key = isset($values['request_key']) ? $actor->getKey().':'.$values['request_key'] : null;
 
             return ($key === null ? null : Sample::query()->withTrashed()->where('request_key', $key)->first())
-                ?? $this->add($actor, $project, $values, ['request_key' => $key]);
+                ?? $this->add($actor, $project, $values, [...$keys, 'request_key' => $key]);
         }, $this->in($project));
     }
 
@@ -54,7 +55,7 @@ class SampleService
      * Call it inside ProjectTransaction only.
      *
      * @param  array<string, mixed>  $values
-     * @param  array<string, mixed>  $keys  request_key, import_key, prepared_key, sampling_plan_point_id
+     * @param  array<string, mixed>  $keys  request_key, import_key, prepared_key, sampling_plan_point_id, field_uuid
      */
     public function add(User $actor, Project $project, array $values, array $keys = [], string $what = 'Added the sample'): Sample
     {
@@ -67,6 +68,7 @@ class SampleService
         });
         $this->statuses->start($sample, $actor);
         $this->history->add($sample, 'sample_created', "{$what} {$sample->sample_code}", null, [...$this->changes, 'status' => $sample->status->label()]);
+        $this->field->ofSample($sample);
 
         return $sample;
     }
@@ -101,6 +103,8 @@ class SampleService
     public function changeStatus(User $actor, Sample $sample, SampleStatus $to, ?string $reason, int $version): Sample
     {
         return $this->change($actor, $sample, $version, function (Project $project, Sample $sample) use ($actor, $to, $reason) {
+            // Being stored, sent or lost happens after the field work; what was collected is part of what was signed.
+            in_array($to, [SampleStatus::Planned, SampleStatus::Collected, SampleStatus::Cancelled], true) && ($sample->status !== SampleStatus::Stored || $to !== SampleStatus::Collected) && $this->requireUnsigned($sample);
             $sample->status !== $to || throw ApiException::conflict("The sample is {$to->label()} already.");
             if (! in_array($to, $sample->status->next(), true) && $this->statuses->before($sample) === $to) {
                 $this->goBack($actor, $sample, $to, $reason);
@@ -205,6 +209,7 @@ class SampleService
     public function saveContainer(User $actor, Sample $sample, ?SampleContainer $container, array $values, int $version, ?string $reason): SampleContainer
     {
         $this->change($actor, $sample, $version, function (Project $project, Sample $sample) use ($actor, &$container, $values, $reason) {
+            $this->requireUnsigned($sample);
             $isNew = $container === null;
             $container = $isNew ? new SampleContainer(['sample_id' => $sample->id, 'number' => $this->nextNumber($sample)]) : $sample->containers()->findOrFail($container->getKey());
             $isNew && $container->number > 200 && throw ApiException::conflict('This sample has too many containers.');
@@ -227,6 +232,7 @@ class SampleService
     public function removeContainer(User $actor, Sample $sample, SampleContainer $container, int $version, string $reason): void
     {
         $this->change($actor, $sample, $version, function (Project $project, Sample $sample) use ($actor, $container, $reason) {
+            $this->requireUnsigned($sample);
             $container = $sample->containers()->findOrFail($container->getKey());
             $this->guard($actor, $sample, ['container'], $reason);
             $sample->isPlanned() || $sample->containers()->count() > 1 || throw ApiException::conflict('A collected sample needs at least one container.');
@@ -246,6 +252,7 @@ class SampleService
     public function saveReadings(User $actor, Sample $sample, array $readings, int $version): Sample
     {
         return $this->change($actor, $sample, $version, function (Project $project, Sample $sample) use ($readings) {
+            $this->requireUnsigned($sample);
             [$before, $after] = $this->replaceReadings($sample, $readings);
             if ($before !== $after) {
                 $this->touch($sample);
@@ -260,6 +267,7 @@ class SampleService
         return ProjectTransaction::run($actor, $sample->project, 'update', function (Project $project, Sample $sample) use ($version, $change) {
             $sample->requireVersion($version);
             $change($project, $sample);
+            $this->field->ofSample($sample);
 
             return $sample;
         }, $sample);
@@ -280,8 +288,13 @@ class SampleService
     private function write(User $actor, Project $project, Sample $sample, array $values, ?Closure $last = null, bool $collects = false): array
     {
         $kept = $sample->type_details ?? [];
+        $this->requireUnsigned($sample);
         $sample->fill(SampleRules::columns($values));
         $this->fitType($sample, $kept, (bool) ($values['confirm_details'] ?? false));
+        if ($sample->isDirty('sampling_visit_id')) {
+            $this->requireUnsigned($sample);
+            $sample->exists && $this->field->ofVisitId($sample->getOriginal('sampling_visit_id'), $sample->project_id);
+        }
         $this->checks->complete($sample);
 
         $readings = $values['readings'] ?? null;
@@ -318,6 +331,12 @@ class SampleService
         $this->changes = $changes[1];
 
         return $changes;
+    }
+
+    /** What a signed visit says about its samples stays as it was signed. */
+    private function requireUnsigned(Sample $sample): void
+    {
+        $sample->sampling_visit_id === null || $sample->visit()->first()?->requireUnlocked();
     }
 
     /** Fields of another type are not kept, and losing them has to be confirmed. @param  array<string, mixed>  $kept */

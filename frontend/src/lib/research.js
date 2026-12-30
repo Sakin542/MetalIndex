@@ -14,6 +14,7 @@ export const STATUS = {
   draft: ['Draft', 'gray'], processing: ['Processing', 'yellow'], validated: ['Validated', 'blue'], published: ['Published', 'green'], in_review: ['In review', 'purple'],
   superseded: ['Superseded', 'gray'], suggested: ['Suggested', 'blue'], accepted: ['Accepted', 'green'], replaced: ['Replaced', 'gray'], missed: ['Missed', 'orange'],
   open: ['Open', 'yellow'], done: ['Done', 'green'],
+  skipped: ['Skipped', 'orange'], proposed: ['Proposed', 'yellow'],
   not_started: ['Not started', 'gray'], in_progress: ['In progress', 'blue'], achieved: ['Achieved', 'green'], dropped: ['Dropped', 'gray'], planned: ['Planned', 'gray'], cancelled: ['Cancelled', 'gray'], overdue: ['Overdue', 'red'],
 }
 
@@ -65,7 +66,7 @@ export function fmtConcentration(value, unit, preferences, withUnit = true) {
 /** Dates without a time belong to no time zone. */
 export const fmtDay = (value, preferences) => (value ? orgDate(`${value.slice(0, 10)}T00:00:00Z`, { ...preferences, timezone: 'UTC' }) : '–')
 export const fmtTime = (value, preferences) => orgDate(value, preferences, true)
-export const fmtSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : `${(bytes / 1048576).toFixed(1)} MB`)
+export const fmtSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : bytes < 1073741824 ? `${(bytes / 1048576).toFixed(1)} MB` : `${(bytes / 1073741824).toFixed(1)} GB`)
 
 /** One laboratory result as it was entered. */
 export const fmtResult = (m, preferences) =>

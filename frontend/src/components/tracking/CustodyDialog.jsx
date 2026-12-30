@@ -35,8 +35,9 @@ function Position({ value, onChange }) {
 /**
  * One entry for one container, or the same for many (then the API answers for each).
  * containers: rows with id and holder, as the person sees them. refresh(): loads the newest after somebody else was faster.
+ * onSave(values): instead of sending it, e.g. in Field Mode, where it waits on the phone.
  */
-export default function CustodyDialog({ containers, options, type: first = 'taken', onDone, onRefresh, onClose }) {
+export default function CustodyDialog({ containers, options, type: first = 'taken', onDone, onRefresh, onSave, onClose }) {
   const { user } = useWorkspace()
   const many = containers.length > 1
   const [one] = containers
@@ -64,6 +65,10 @@ export default function CustodyDialog({ containers, options, type: first = 'take
     setState('sending')
     const body = Object.fromEntries(Object.entries({ ...values, ...place, device_at: new Date().toISOString(), request_key: key.current }).filter(([, value]) => value !== '' && value !== null))
     try {
+      if (onSave) {
+        const { device_at: _at, request_key: _key, ...values_ } = body
+        return void (await onSave({ ...values_, ...(one.holder ? { holder_seen: one.holder.id } : {}) }))
+      }
       let answer
       if (many) answer = await api.post('/custody-events/batch', { ...body, items: containers.map((c) => ({ container_id: c.id, holder_seen: c.holder?.id ?? null })) }, { timeout: 120000 })
       else {
@@ -110,7 +115,7 @@ export default function CustodyDialog({ containers, options, type: first = 'take
           <Field label="Temperature (°C)" error={errors.temperature}><input type="number" step="any" min={-100} max={100} inputMode="decimal" {...bind('temperature')} /></Field>
         </div>
         <Field label="Note" required={needsNote} error={errors.note} hint={problem ? 'The Project Managers are told.' : undefined}><textarea rows={2} maxLength={1000} {...bind('note')} /></Field>
-        {!many && <Field label="Photo (optional)" error={errors.photo} hint="JPEG, PNG or WebP. The place and time inside the file are removed."><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files[0] ?? null)} className={INPUT} /></Field>}
+        {!many && !onSave && <Field label="Photo (optional)" error={errors.photo} hint="JPEG, PNG or WebP. The place and time inside the file are removed."><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files[0] ?? null)} className={INPUT} /></Field>}
         <Position value={place} onChange={setPlace} />
       </form>
     </Modal>

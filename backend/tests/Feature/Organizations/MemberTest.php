@@ -144,11 +144,11 @@ class MemberTest extends OrganizationTestCase
 
     public function test_a_plain_member_sees_names_but_no_email_addresses_or_former_members(): void
     {
-        $this->owner->user->forceFill(['email' => 'secret@river.org'])->save();
+        $this->owner->user->forceFill(['email' => 'secret@river.org', 'name' => "Orla O'Connell"])->save();
         $left = $this->member(attributes: ['status' => MembershipStatus::Left]);
         $me = $this->as(OrganizationRole::Member);
 
-        $this->getJson($this->url('/members'))->assertOk()->assertSee($this->owner->user->name)
+        $this->getJson($this->url('/members'))->assertOk()->assertJsonFragment(['name' => "Orla O'Connell"])
             ->assertDontSee('secret@river.org')->assertDontSee($left->user->email);
         // Neither can the address be guessed through the search.
         $this->getJson($this->url('/members?search=secret@river'))->assertJsonPath('meta.total', 0);

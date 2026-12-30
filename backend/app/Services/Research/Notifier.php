@@ -24,6 +24,8 @@ class Notifier
         'sample_rejected' => ['The laboratory rejected my sample', null],
         'custody_conflict' => ['Somebody else took or moved a container that I had', null],
         'container_problem' => ['A container is damaged, leaking or its seal is broken', null],
+        'field_problem' => ['A problem was reported in the field', null],
+        'field_decision' => ['Field work waits for my decision, or was decided', null],
         'exceedance' => ['An approved result is above the reference value', 'alerts.view'],
         'qaqc_failed' => ['A QA/QC check failed', 'alerts.view'],
     ];

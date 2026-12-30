@@ -1,0 +1,1710 @@
+{
+    "names": {
+        "$site0": "#2",
+        "$site1": "#3",
+        "$researcher": 4,
+        "$original": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1"
+    },
+    "now": "2026-06-15T10:00:00+00:00",
+    "package": {
+        "visit": {
+            "id": 1,
+            "plan": {
+                "id": 1,
+                "name": "Baseline",
+                "version_number": 1
+            },
+            "project": {
+                "id": 1,
+                "name": "River Test",
+                "project_code": "PRJ-08241"
+            },
+            "start_date": "2026-06-14",
+            "end_date": "2026-06-16",
+            "status": "in_progress",
+            "status_reason": null,
+            "overdue": false,
+            "every": "once",
+            "repeated": false,
+            "season": null,
+            "point_ids": [
+                1,
+                2
+            ],
+            "equipment": [
+                "GPS",
+                "Cooler"
+            ],
+            "notes": null,
+            "team": [
+                {
+                    "id": 4,
+                    "name": "Alayna Smitham MD",
+                    "is_leader": true
+                }
+            ],
+            "warnings": [],
+            "version": 2,
+            "can": {
+                "update": false,
+                "report": true
+            },
+            "started_at": "2026-06-15T09:00:00+00:00",
+            "paused_at": null,
+            "finished_at": null,
+            "locked_at": null,
+            "reopened_at": null,
+            "record_pdf_at": null,
+            "reopen_reason": null,
+            "revision": 1,
+            "field_reasons": [],
+            "record_pdf_status": null,
+            "requirements": {
+                "qc": {
+                    "field_blank": 1
+                },
+                "photos": [
+                    "site_overview",
+                    "label",
+                    "equipment"
+                ]
+            },
+            "environment": "water",
+            "can_collect": true,
+            "can_manage": false
+        },
+        "sites": [
+            {
+                "id": 2,
+                "site_code": "PRJ-08241-S001",
+                "site_name": "North bridge",
+                "version": 1,
+                "ref": "#2",
+                "site_type": "river",
+                "environment": "water",
+                "site_status": "planned",
+                "latitude": 23.7,
+                "longitude": 90.4,
+                "accuracy": null,
+                "depths": [
+                    {
+                        "measured_from": "water",
+                        "min_m": 0,
+                        "max_m": 1
+                    }
+                ],
+                "planned_depths": "0-1 m water",
+                "directions": null,
+                "proposed": null,
+                "progress": {
+                    "status": "done",
+                    "reason": null,
+                    "changed_at": "2026-06-15T10:00:00+00:00",
+                    "by": "Alayna Smitham MD"
+                }
+            },
+            {
+                "id": 3,
+                "site_code": "PRJ-08241-S002",
+                "site_name": "দক্ষিণ ঘাট",
+                "version": 1,
+                "ref": "#3",
+                "site_type": "river",
+                "environment": "water",
+                "site_status": "planned",
+                "latitude": 23.8,
+                "longitude": 90.5,
+                "accuracy": null,
+                "depths": [],
+                "planned_depths": "",
+                "directions": null,
+                "proposed": null,
+                "progress": {
+                    "status": "skipped",
+                    "reason": "বন্যা",
+                    "changed_at": "2026-06-15T10:00:00+00:00",
+                    "by": "Alayna Smitham MD"
+                }
+            },
+            {
+                "id": 12,
+                "site_code": "PRJ-08241-S011",
+                "site_name": "New bend",
+                "version": 2,
+                "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000b1",
+                "site_type": "river",
+                "environment": "water",
+                "site_status": "proposed",
+                "latitude": 23.71,
+                "longitude": 90.41,
+                "accuracy": 4.5,
+                "depths": [],
+                "planned_depths": "",
+                "directions": null,
+                "proposed": {
+                    "reason": "Bridge closed",
+                    "decided_at": null,
+                    "approved": false,
+                    "decision_reason": null
+                },
+                "progress": {
+                    "status": "in_progress",
+                    "reason": null,
+                    "changed_at": "2026-06-15T10:00:00+00:00",
+                    "by": "Alayna Smitham MD"
+                }
+            }
+        ],
+        "points": [
+            {
+                "id": 1,
+                "label": "P001",
+                "sampling_site_id": 2
+            },
+            {
+                "id": 2,
+                "label": "P002",
+                "sampling_site_id": 3
+            }
+        ],
+        "samples": [
+            {
+                "id": 2,
+                "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1",
+                "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1",
+                "version": 1,
+                "sample_code": "PRJ-08241-SW-0001",
+                "field_code": "F-VISIT",
+                "status": "collected",
+                "sampling_site": {
+                    "id": 2,
+                    "site_code": "PRJ-08241-S001",
+                    "site_name": "North bridge",
+                    "ref": "#2"
+                },
+                "sampling_visit": {
+                    "id": 1
+                },
+                "point_id": 1,
+                "sample_type": "surface_water",
+                "qc_kind": "normal",
+                "related": [],
+                "collection_kind": "grab",
+                "composite_count": null,
+                "composite_parts": [],
+                "collection_method": null,
+                "weather": "Rain / বৃষ্টি",
+                "notes": "Two lines\nand a \"quote\"",
+                "planned_date": null,
+                "planned_time": null,
+                "collection_date": "2026-06-15",
+                "collection_time": "15:30",
+                "time_unknown_reason": null,
+                "collected_timezone": "Asia/Dhaka",
+                "collected_at": "2026-06-15T09:30:00+00:00",
+                "received_at": "2026-06-15T10:00:00+00:00",
+                "collector": {
+                    "id": 4,
+                    "name": "Alayna Smitham MD"
+                },
+                "team": [
+                    {
+                        "id": 3,
+                        "name": "Charles Ferry"
+                    }
+                ],
+                "details": {
+                    "water_body": "river",
+                    "bank_distance_m": 2.5
+                },
+                "is_filtered": true,
+                "filtered_where": "field",
+                "filter_pore_um": 0.45,
+                "depth_top": 50,
+                "depth_bottom": 100,
+                "depth_unit": "cm",
+                "depth_reference": "water",
+                "latitude": 23.7001,
+                "longitude": 90.4000004,
+                "gps_accuracy": 12.5,
+                "gps_source": "gps",
+                "gps_altitude": 7.25,
+                "gps_captured_at": "2026-06-15T09:30:00+00:00",
+                "site_distance_m": 11,
+                "unplanned_reason": null,
+                "field_reasons": {
+                    "poor_accuracy": "Under trees"
+                },
+                "holding_ends_at": "2026-12-12T09:30:00+00:00",
+                "holding_not_set": [],
+                "containers": [
+                    {
+                        "id": 2,
+                        "number": 1,
+                        "type": "hdpe_bottle",
+                        "unit": "mL",
+                        "purpose": null,
+                        "condition": null,
+                        "storage_place": null,
+                        "preservation_method": "acidified",
+                        "preservation_chemical": "HNO3",
+                        "preservation_amount": null,
+                        "exception_reason": null,
+                        "amount": 500,
+                        "preservation_ph": 1.8,
+                        "storage_temperature": null,
+                        "preserved_at": "2026-06-15T09:40:00+00:00",
+                        "preserved_by": 4,
+                        "holder": null,
+                        "last_location": null,
+                        "last_condition": null,
+                        "last_event_at": null,
+                        "prints": 0,
+                        "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000c1",
+                        "code": "6XSPDKXYJXB"
+                    },
+                    {
+                        "id": 3,
+                        "number": 2,
+                        "type": "glass_bottle",
+                        "unit": null,
+                        "purpose": null,
+                        "condition": null,
+                        "storage_place": null,
+                        "preservation_method": null,
+                        "preservation_chemical": null,
+                        "preservation_amount": null,
+                        "exception_reason": "No HDPE left",
+                        "amount": null,
+                        "preservation_ph": null,
+                        "storage_temperature": null,
+                        "preserved_at": null,
+                        "preserved_by": null,
+                        "holder": null,
+                        "last_location": null,
+                        "last_condition": null,
+                        "last_event_at": null,
+                        "prints": 0,
+                        "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000c2",
+                        "code": "J9AUSQHEVXU"
+                    }
+                ],
+                "readings": [
+                    {
+                        "parameter": "ph",
+                        "value": 9.4,
+                        "unit": "pH",
+                        "instrument": "Meter 3",
+                        "measured_at": null
+                    },
+                    {
+                        "parameter": "temperature",
+                        "value": 27.5,
+                        "unit": "°C",
+                        "instrument": null,
+                        "measured_at": "2026-06-15T09:31:00+00:00"
+                    }
+                ],
+                "can_update": true
+            },
+            {
+                "id": 3,
+                "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a2",
+                "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a2",
+                "version": 1,
+                "sample_code": "PRJ-08241-SW-0002",
+                "field_code": null,
+                "status": "collected",
+                "sampling_site": {
+                    "id": 2,
+                    "site_code": "PRJ-08241-S001",
+                    "site_name": "North bridge",
+                    "ref": "#2"
+                },
+                "sampling_visit": {
+                    "id": 1
+                },
+                "point_id": null,
+                "sample_type": "surface_water",
+                "qc_kind": "field_duplicate",
+                "related": [
+                    {
+                        "relation": "original",
+                        "id": 2,
+                        "sample_code": "PRJ-08241-SW-0001",
+                        "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1"
+                    }
+                ],
+                "collection_kind": "composite",
+                "composite_count": null,
+                "composite_parts": [
+                    "left",
+                    "right"
+                ],
+                "collection_method": null,
+                "weather": null,
+                "notes": null,
+                "planned_date": null,
+                "planned_time": null,
+                "collection_date": "2026-06-15",
+                "collection_time": null,
+                "time_unknown_reason": "Watch stopped",
+                "collected_timezone": "Asia/Dhaka",
+                "collected_at": null,
+                "received_at": "2026-06-15T10:00:00+00:00",
+                "collector": {
+                    "id": 4,
+                    "name": "Alayna Smitham MD"
+                },
+                "team": [],
+                "details": [],
+                "is_filtered": false,
+                "filtered_where": null,
+                "filter_pore_um": null,
+                "depth_top": 0.5,
+                "depth_bottom": null,
+                "depth_unit": "m",
+                "depth_reference": "water",
+                "latitude": 23.7,
+                "longitude": 90.4,
+                "gps_accuracy": null,
+                "gps_source": "manual",
+                "gps_altitude": null,
+                "gps_captured_at": null,
+                "site_distance_m": 0,
+                "unplanned_reason": null,
+                "field_reasons": [],
+                "holding_ends_at": "2026-12-11T18:00:00+00:00",
+                "holding_not_set": [],
+                "containers": [
+                    {
+                        "id": 4,
+                        "number": 1,
+                        "type": "hdpe_bottle",
+                        "unit": null,
+                        "purpose": null,
+                        "condition": null,
+                        "storage_place": null,
+                        "preservation_method": "acidified",
+                        "preservation_chemical": null,
+                        "preservation_amount": null,
+                        "exception_reason": null,
+                        "amount": null,
+                        "preservation_ph": null,
+                        "storage_temperature": null,
+                        "preserved_at": null,
+                        "preserved_by": null,
+                        "holder": null,
+                        "last_location": null,
+                        "last_condition": null,
+                        "last_event_at": null,
+                        "prints": 0,
+                        "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000c3",
+                        "code": "RVRXWUJTG57"
+                    }
+                ],
+                "readings": [],
+                "can_update": true
+            }
+        ],
+        "notes": [
+            {
+                "id": 1,
+                "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000d1",
+                "kind": "note",
+                "parent": null,
+                "site_id": null,
+                "sample_id": 2,
+                "user": {
+                    "id": 4,
+                    "name": "Alayna Smitham MD"
+                },
+                "body": "নদীর পানি কালো",
+                "choices": {
+                    "weather": [
+                        "rain",
+                        "wind"
+                    ],
+                    "smell": [
+                        "sewage"
+                    ]
+                },
+                "mark": "problem",
+                "written_at": "2026-06-15T10:00:00+00:00",
+                "received_at": "2026-06-15T16:00:00+06:00",
+                "closed_at": null,
+                "version": 1
+            },
+            {
+                "id": 2,
+                "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000d2",
+                "kind": "note",
+                "parent": null,
+                "site_id": 12,
+                "sample_id": null,
+                "user": {
+                    "id": 4,
+                    "name": "Alayna Smitham MD"
+                },
+                "body": null,
+                "choices": {
+                    "colour": [
+                        "brown"
+                    ]
+                },
+                "mark": null,
+                "written_at": "2026-06-15T10:00:00+00:00",
+                "received_at": "2026-06-15T16:00:00+06:00",
+                "closed_at": null,
+                "version": 1
+            },
+            {
+                "id": 3,
+                "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000d3",
+                "kind": "note",
+                "parent": null,
+                "site_id": null,
+                "sample_id": null,
+                "user": {
+                    "id": 4,
+                    "name": "Alayna Smitham MD"
+                },
+                "body": "Slash / and \\ and <b>",
+                "choices": [],
+                "mark": null,
+                "written_at": "2026-06-15T10:00:00+00:00",
+                "received_at": "2026-06-15T16:00:00+06:00",
+                "closed_at": null,
+                "version": 1
+            }
+        ],
+        "photos": [],
+        "signatures": [],
+        "problems": [
+            {
+                "id": 51,
+                "rule": "photo_missing_site_overview",
+                "level": "warning",
+                "field": "photos",
+                "message": "PRJ-08241-S001 North bridge: the plan asks for a photo of this kind: site overview.",
+                "reason": null,
+                "sample_id": null,
+                "site_id": 2
+            },
+            {
+                "id": 52,
+                "rule": "site_open",
+                "level": "error",
+                "field": null,
+                "message": "PRJ-08241-S011 New bend: mark the site as done, or skip it with a reason.",
+                "reason": null,
+                "sample_id": null,
+                "site_id": 12
+            },
+            {
+                "id": 53,
+                "rule": "site_proposed",
+                "level": "info",
+                "field": null,
+                "message": "PRJ-08241-S011 New bend waits for the approval of a Project Manager.",
+                "reason": null,
+                "sample_id": null,
+                "site_id": 12
+            },
+            {
+                "id": 54,
+                "rule": "poor_accuracy",
+                "level": "warning",
+                "field": "gps_accuracy",
+                "message": "The accuracy is 13 m. Your organization asks for 10 m or better.",
+                "reason": "Under trees",
+                "sample_id": 2,
+                "site_id": null
+            },
+            {
+                "id": 55,
+                "rule": "other_depth",
+                "level": "warning",
+                "field": "depth_top",
+                "message": "The site plans another depth: 0-1 m water.",
+                "reason": null,
+                "sample_id": 2,
+                "site_id": null
+            },
+            {
+                "id": 56,
+                "rule": "unusual_ph",
+                "level": "warning",
+                "field": "readings.ph",
+                "message": "pH 9.4 is unusual. Check it again.",
+                "reason": null,
+                "sample_id": 2,
+                "site_id": null
+            },
+            {
+                "id": 57,
+                "rule": "wrong_container_2",
+                "level": "warning",
+                "field": "containers.1.exception_reason",
+                "message": "The rule for metals asks for container: hdpe bottle, preservation: acidified (Test rule).",
+                "reason": "No HDPE left",
+                "sample_id": 2,
+                "site_id": null
+            },
+            {
+                "id": 58,
+                "rule": "photo_missing_label",
+                "level": "warning",
+                "field": "photos",
+                "message": "The plan asks for a photo of this kind: label.",
+                "reason": null,
+                "sample_id": 2,
+                "site_id": null
+            },
+            {
+                "id": 59,
+                "rule": "position_not_gps",
+                "level": "warning",
+                "field": "latitude",
+                "message": "The position was typed by hand, not measured by GPS.",
+                "reason": null,
+                "sample_id": 3,
+                "site_id": null
+            },
+            {
+                "id": 60,
+                "rule": "photo_missing_label",
+                "level": "warning",
+                "field": "photos",
+                "message": "The plan asks for a photo of this kind: label.",
+                "reason": null,
+                "sample_id": 3,
+                "site_id": null
+            },
+            {
+                "id": 61,
+                "rule": "photo_missing_equipment",
+                "level": "warning",
+                "field": "photos",
+                "message": "The plan asks for a photo of this kind: equipment.",
+                "reason": null,
+                "sample_id": null,
+                "site_id": null
+            },
+            {
+                "id": 62,
+                "rule": "qc_missing_field_blank",
+                "level": "warning",
+                "field": null,
+                "message": "Field blank: 0 of 1 collected.",
+                "reason": null,
+                "sample_id": null,
+                "site_id": null
+            }
+        ],
+        "options": {
+            "types": [
+                {
+                    "value": "drinking_water",
+                    "label": "Drinking Water",
+                    "code": "DW",
+                    "offered": false,
+                    "group": "water",
+                    "water": true,
+                    "fields": [],
+                    "depth_references": [
+                        "ground",
+                        "water",
+                        "bed"
+                    ],
+                    "needs_depth": false
+                },
+                {
+                    "value": "surface_water",
+                    "label": "Surface Water",
+                    "code": "SW",
+                    "offered": true,
+                    "group": "water",
+                    "water": true,
+                    "fields": [
+                        {
+                            "key": "water_body",
+                            "label": "Water body",
+                            "kind": "choice",
+                            "options": [
+                                "river",
+                                "canal",
+                                "lake",
+                                "pond",
+                                "reservoir",
+                                "wetland",
+                                "coastal",
+                                "drain",
+                                "other"
+                            ]
+                        },
+                        {
+                            "key": "flow_condition",
+                            "label": "Flow condition",
+                            "kind": "choice",
+                            "options": [
+                                "still",
+                                "slow",
+                                "moderate",
+                                "fast",
+                                "flood"
+                            ]
+                        },
+                        {
+                            "key": "bank_distance_m",
+                            "label": "Distance from the bank",
+                            "kind": "number",
+                            "unit": "m",
+                            "max": 100000
+                        }
+                    ],
+                    "depth_references": [
+                        "water"
+                    ],
+                    "needs_depth": true
+                },
+                {
+                    "value": "groundwater",
+                    "label": "Groundwater",
+                    "code": "GW",
+                    "offered": true,
+                    "group": "water",
+                    "water": true,
+                    "fields": [
+                        {
+                            "key": "well_type",
+                            "label": "Well type",
+                            "kind": "choice",
+                            "options": [
+                                "tube_well",
+                                "dug_well",
+                                "monitoring_well",
+                                "spring",
+                                "other"
+                            ]
+                        },
+                        {
+                            "key": "well_depth_m",
+                            "label": "Well depth",
+                            "kind": "number",
+                            "unit": "m",
+                            "max": 5000
+                        },
+                        {
+                            "key": "water_level_m",
+                            "label": "Water level below ground",
+                            "kind": "number",
+                            "unit": "m",
+                            "max": 5000
+                        },
+                        {
+                            "key": "purged",
+                            "label": "Well purged",
+                            "kind": "yes_no"
+                        },
+                        {
+                            "key": "purge_minutes",
+                            "label": "Purging time",
+                            "kind": "number",
+                            "unit": "min",
+                            "max": 100000,
+                            "needs": "purged"
+                        },
+                        {
+                            "key": "purge_volume_l",
+                            "label": "Purged volume",
+                            "kind": "number",
+                            "unit": "L",
+                            "max": 1000000,
+                            "needs": "purged"
+                        },
+                        {
+                            "key": "lifting_device",
+                            "label": "Pump or bailer",
+                            "kind": "choice",
+                            "options": [
+                                "pump",
+                                "bailer",
+                                "other"
+                            ]
+                        }
+                    ],
+                    "depth_references": [
+                        "ground",
+                        "water"
+                    ],
+                    "needs_depth": false
+                },
+                {
+                    "value": "wastewater",
+                    "label": "Wastewater",
+                    "code": "WW",
+                    "offered": false,
+                    "group": "water",
+                    "water": true,
+                    "fields": [],
+                    "depth_references": [
+                        "ground",
+                        "water",
+                        "bed"
+                    ],
+                    "needs_depth": false
+                },
+                {
+                    "value": "soil",
+                    "label": "Soil",
+                    "code": "SO",
+                    "offered": true,
+                    "group": "soil",
+                    "water": false,
+                    "fields": [
+                        {
+                            "key": "layer",
+                            "label": "Horizon or layer",
+                            "kind": "text"
+                        },
+                        {
+                            "key": "texture",
+                            "label": "Texture",
+                            "kind": "choice",
+                            "options": [
+                                "sand",
+                                "loamy_sand",
+                                "sandy_loam",
+                                "loam",
+                                "silt_loam",
+                                "silt",
+                                "sandy_clay_loam",
+                                "clay_loam",
+                                "silty_clay_loam",
+                                "sandy_clay",
+                                "silty_clay",
+                                "clay"
+                            ]
+                        },
+                        {
+                            "key": "colour",
+                            "label": "Colour",
+                            "kind": "text"
+                        },
+                        {
+                            "key": "moisture",
+                            "label": "Moisture",
+                            "kind": "choice",
+                            "options": [
+                                "dry",
+                                "moist",
+                                "wet",
+                                "saturated"
+                            ]
+                        },
+                        {
+                            "key": "land_use",
+                            "label": "Land use",
+                            "kind": "text"
+                        },
+                        {
+                            "key": "tool",
+                            "label": "Tool",
+                            "kind": "choice",
+                            "options": [
+                                "auger",
+                                "corer",
+                                "spade",
+                                "trowel",
+                                "other"
+                            ]
+                        }
+                    ],
+                    "depth_references": [
+                        "ground"
+                    ],
+                    "needs_depth": true
+                },
+                {
+                    "value": "sediment",
+                    "label": "Sediment",
+                    "code": "SD",
+                    "offered": true,
+                    "group": "sediment",
+                    "water": false,
+                    "fields": [
+                        {
+                            "key": "water_depth_m",
+                            "label": "Water depth above",
+                            "kind": "number",
+                            "unit": "m",
+                            "max": 12000
+                        },
+                        {
+                            "key": "layer",
+                            "label": "Layer",
+                            "kind": "text"
+                        },
+                        {
+                            "key": "texture",
+                            "label": "Texture",
+                            "kind": "choice",
+                            "options": [
+                                "sand",
+                                "loamy_sand",
+                                "sandy_loam",
+                                "loam",
+                                "silt_loam",
+                                "silt",
+                                "sandy_clay_loam",
+                                "clay_loam",
+                                "silty_clay_loam",
+                                "sandy_clay",
+                                "silty_clay",
+                                "clay"
+                            ]
+                        },
+                        {
+                            "key": "sampler_type",
+                            "label": "Sampler",
+                            "kind": "choice",
+                            "options": [
+                                "grab",
+                                "core"
+                            ]
+                        }
+                    ],
+                    "depth_references": [
+                        "bed",
+                        "water"
+                    ],
+                    "needs_depth": true
+                },
+                {
+                    "value": "other",
+                    "label": "Other",
+                    "code": "OT",
+                    "offered": false,
+                    "group": "other",
+                    "water": false,
+                    "fields": [],
+                    "depth_references": [
+                        "ground",
+                        "water",
+                        "bed"
+                    ],
+                    "needs_depth": false
+                }
+            ],
+            "statuses": [
+                {
+                    "value": "planned",
+                    "label": "Planned",
+                    "by_hand": true,
+                    "needs_reason": false,
+                    "next": [
+                        "collected",
+                        "cancelled"
+                    ]
+                },
+                {
+                    "value": "collected",
+                    "label": "Collected",
+                    "by_hand": true,
+                    "needs_reason": false,
+                    "next": [
+                        "stored",
+                        "lost",
+                        "damaged",
+                        "cancelled"
+                    ]
+                },
+                {
+                    "value": "stored",
+                    "label": "Stored",
+                    "by_hand": true,
+                    "needs_reason": false,
+                    "next": [
+                        "lost",
+                        "damaged",
+                        "cancelled"
+                    ]
+                },
+                {
+                    "value": "sent_to_laboratory",
+                    "label": "Sent to Laboratory",
+                    "by_hand": false,
+                    "needs_reason": false,
+                    "next": [
+                        "lost",
+                        "damaged"
+                    ]
+                },
+                {
+                    "value": "received",
+                    "label": "Received",
+                    "by_hand": false,
+                    "needs_reason": false,
+                    "next": [
+                        "lost",
+                        "damaged"
+                    ]
+                },
+                {
+                    "value": "in_analysis",
+                    "label": "In Analysis",
+                    "by_hand": false,
+                    "needs_reason": false,
+                    "next": [
+                        "lost",
+                        "damaged"
+                    ]
+                },
+                {
+                    "value": "completed",
+                    "label": "Completed",
+                    "by_hand": false,
+                    "needs_reason": false,
+                    "next": []
+                },
+                {
+                    "value": "rejected",
+                    "label": "Rejected",
+                    "by_hand": false,
+                    "needs_reason": true,
+                    "next": []
+                },
+                {
+                    "value": "lost",
+                    "label": "Lost",
+                    "by_hand": true,
+                    "needs_reason": true,
+                    "next": []
+                },
+                {
+                    "value": "damaged",
+                    "label": "Damaged",
+                    "by_hand": true,
+                    "needs_reason": true,
+                    "next": []
+                },
+                {
+                    "value": "cancelled",
+                    "label": "Cancelled",
+                    "by_hand": true,
+                    "needs_reason": true,
+                    "next": []
+                },
+                {
+                    "value": "disposed",
+                    "label": "Disposed",
+                    "by_hand": false,
+                    "needs_reason": true,
+                    "next": []
+                }
+            ],
+            "qc_kinds": [
+                {
+                    "value": "normal",
+                    "label": "Normal",
+                    "blank": false
+                },
+                {
+                    "value": "field_duplicate",
+                    "label": "Field duplicate",
+                    "blank": false
+                },
+                {
+                    "value": "field_blank",
+                    "label": "Field blank",
+                    "blank": true
+                },
+                {
+                    "value": "trip_blank",
+                    "label": "Trip blank",
+                    "blank": true
+                },
+                {
+                    "value": "equipment_blank",
+                    "label": "Equipment blank",
+                    "blank": true
+                }
+            ],
+            "readings": [
+                {
+                    "value": "ph",
+                    "label": "pH",
+                    "units": {
+                        "pH": {
+                            "possible": [
+                                0,
+                                14
+                            ],
+                            "likely": [
+                                4,
+                                10
+                            ]
+                        }
+                    }
+                },
+                {
+                    "value": "temperature",
+                    "label": "Temperature",
+                    "units": {
+                        "°C": {
+                            "possible": [
+                                -5,
+                                100
+                            ],
+                            "likely": [
+                                0,
+                                45
+                            ]
+                        }
+                    }
+                },
+                {
+                    "value": "conductivity",
+                    "label": "Conductivity",
+                    "units": {
+                        "µS/cm": {
+                            "possible": [
+                                0,
+                                500000
+                            ],
+                            "likely": [
+                                5,
+                                60000
+                            ]
+                        },
+                        "mS/cm": {
+                            "possible": [
+                                0,
+                                500
+                            ],
+                            "likely": [
+                                0.005,
+                                60
+                            ]
+                        }
+                    }
+                },
+                {
+                    "value": "dissolved_oxygen",
+                    "label": "Dissolved oxygen",
+                    "units": {
+                        "mg/L": {
+                            "possible": [
+                                0,
+                                60
+                            ],
+                            "likely": [
+                                0,
+                                20
+                            ]
+                        },
+                        "%": {
+                            "possible": [
+                                0,
+                                600
+                            ],
+                            "likely": [
+                                0,
+                                200
+                            ]
+                        }
+                    }
+                },
+                {
+                    "value": "redox",
+                    "label": "Redox potential",
+                    "units": {
+                        "mV": {
+                            "possible": [
+                                -2000,
+                                2000
+                            ],
+                            "likely": [
+                                -500,
+                                900
+                            ]
+                        }
+                    }
+                },
+                {
+                    "value": "turbidity",
+                    "label": "Turbidity",
+                    "units": {
+                        "NTU": {
+                            "possible": [
+                                0,
+                                100000
+                            ],
+                            "likely": [
+                                0,
+                                4000
+                            ]
+                        }
+                    }
+                }
+            ],
+            "depth_references": [
+                {
+                    "value": "ground",
+                    "label": "Ground"
+                },
+                {
+                    "value": "water",
+                    "label": "Water"
+                },
+                {
+                    "value": "bed",
+                    "label": "Bed"
+                }
+            ],
+            "containers": [
+                "hdpe_bottle",
+                "ldpe_bottle",
+                "pp_bottle",
+                "ptfe_bottle",
+                "glass_bottle",
+                "amber_glass_bottle",
+                "glass_jar",
+                "plastic_bag",
+                "core_liner",
+                "other"
+            ],
+            "units": [
+                "mL",
+                "L",
+                "g",
+                "kg"
+            ],
+            "conditions": [
+                "good",
+                "leaking",
+                "broken",
+                "contaminated"
+            ],
+            "preservations": [
+                "none",
+                "cooled",
+                "frozen",
+                "acidified",
+                "air_dried",
+                "other"
+            ],
+            "filtered_where": [
+                "field",
+                "laboratory"
+            ],
+            "max_containers": 20,
+            "timezone": "Asia/Dhaka",
+            "holding_warning_hours": 48,
+            "safety_procedure_url": null,
+            "project": {
+                "id": 1,
+                "name": "River Test",
+                "project_code": "PRJ-08241"
+            },
+            "sites": [
+                {
+                    "id": 2,
+                    "site_code": "PRJ-08241-S001",
+                    "site_name": "North bridge",
+                    "environment": "water",
+                    "latitude": 23.7,
+                    "longitude": 90.4,
+                    "planned_depths": "0-1 m water"
+                },
+                {
+                    "id": 3,
+                    "site_code": "PRJ-08241-S002",
+                    "site_name": "দক্ষিণ ঘাট",
+                    "environment": "water",
+                    "latitude": 23.8,
+                    "longitude": 90.5,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 4,
+                    "site_code": "PRJ-08241-S003",
+                    "site_name": "Baseline P003",
+                    "environment": "water",
+                    "latitude": 23.7034885,
+                    "longitude": 90.3403707,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 5,
+                    "site_code": "PRJ-08241-S004",
+                    "site_name": "Baseline P004",
+                    "environment": "water",
+                    "latitude": 23.7180509,
+                    "longitude": 90.3731858,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 6,
+                    "site_code": "PRJ-08241-S005",
+                    "site_name": "Baseline P005",
+                    "environment": "water",
+                    "latitude": 23.7960296,
+                    "longitude": 90.345142,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 7,
+                    "site_code": "PRJ-08241-S006",
+                    "site_name": "Baseline P006",
+                    "environment": "water",
+                    "latitude": 23.7418971,
+                    "longitude": 90.3466258,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 8,
+                    "site_code": "PRJ-08241-S007",
+                    "site_name": "Baseline P007",
+                    "environment": "water",
+                    "latitude": 23.7044608,
+                    "longitude": 90.3171426,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 9,
+                    "site_code": "PRJ-08241-S008",
+                    "site_name": "Baseline P008",
+                    "environment": "water",
+                    "latitude": 23.7555873,
+                    "longitude": 90.3281077,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 10,
+                    "site_code": "PRJ-08241-S009",
+                    "site_name": "Baseline P009",
+                    "environment": "water",
+                    "latitude": 23.7709586,
+                    "longitude": 90.3040917,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 11,
+                    "site_code": "PRJ-08241-S010",
+                    "site_name": "Baseline P010",
+                    "environment": "water",
+                    "latitude": 23.7391909,
+                    "longitude": 90.3479738,
+                    "planned_depths": ""
+                },
+                {
+                    "id": 1,
+                    "site_code": "S-08725",
+                    "site_name": "Gulgowski Mills monitoring point",
+                    "environment": "water",
+                    "latitude": 23.75,
+                    "longitude": 90.35,
+                    "planned_depths": ""
+                }
+            ],
+            "members": [
+                {
+                    "id": 4,
+                    "name": "Alayna Smitham MD"
+                },
+                {
+                    "id": 7,
+                    "name": "Amari Hodkiewicz"
+                },
+                {
+                    "id": 3,
+                    "name": "Charles Ferry"
+                },
+                {
+                    "id": 6,
+                    "name": "Lafayette Nader"
+                },
+                {
+                    "id": 5,
+                    "name": "Madonna McKenzie"
+                }
+            ],
+            "originals": [
+                {
+                    "id": 2,
+                    "sample_code": "PRJ-08241-SW-0001",
+                    "field_code": "F-VISIT",
+                    "sample_type": "surface_water"
+                },
+                {
+                    "id": 1,
+                    "sample_code": "PRJ-08241-GW-0001",
+                    "field_code": "F-PROJECT",
+                    "sample_type": "groundwater"
+                }
+            ],
+            "rules": {
+                "groundwater": [],
+                "surface_water": [
+                    {
+                        "id": 1,
+                        "series": "9837f493-d707-3e3e-85a7-4534efef4bc3",
+                        "version": 1,
+                        "is_active": true,
+                        "containers": [
+                            "hdpe_bottle"
+                        ],
+                        "preservation_method": "acidified",
+                        "preservation_chemical": null,
+                        "holding_hours": 4320,
+                        "source": "Test rule",
+                        "source_url": null,
+                        "heavy_metal_id": null,
+                        "sample_type": "surface_water",
+                        "metal": null,
+                        "max_ph": 2,
+                        "max_temperature": null
+                    }
+                ],
+                "soil": [],
+                "sediment": []
+            },
+            "holding_not_set": {
+                "groundwater": [],
+                "surface_water": [],
+                "soil": [],
+                "sediment": []
+            }
+        },
+        "project": {
+            "id": 1,
+            "name": "River Test",
+            "project_code": "PRJ-08241",
+            "start_date": "2026-01-01",
+            "end_date": "2026-12-31",
+            "study_area": null
+        },
+        "settings": {
+            "timezone": "Asia/Dhaka",
+            "gps_warning_m": 100,
+            "gps_accuracy_m": 10,
+            "reading_limits": {
+                "ph": {
+                    "pH": [
+                        5,
+                        9
+                    ]
+                },
+                "temperature": {
+                    "°C": [
+                        0,
+                        45
+                    ]
+                },
+                "conductivity": {
+                    "µS/cm": [
+                        5,
+                        60000
+                    ],
+                    "mS/cm": [
+                        0.005,
+                        60
+                    ]
+                },
+                "dissolved_oxygen": {
+                    "mg/L": [
+                        0,
+                        20
+                    ],
+                    "%": [
+                        0,
+                        200
+                    ]
+                },
+                "redox": {
+                    "mV": [
+                        -500,
+                        900
+                    ]
+                },
+                "turbidity": {
+                    "NTU": [
+                        0,
+                        4000
+                    ]
+                }
+            },
+            "limits_source": null,
+            "keep_days": 7,
+            "second_signature": "required",
+            "clock_s": 300
+        },
+        "site_types": [
+            {
+                "value": "river",
+                "label": "River",
+                "environment": "water"
+            },
+            {
+                "value": "canal",
+                "label": "Canal",
+                "environment": "water"
+            },
+            {
+                "value": "lake",
+                "label": "Lake",
+                "environment": "water"
+            },
+            {
+                "value": "pond",
+                "label": "Pond",
+                "environment": "water"
+            },
+            {
+                "value": "wetland",
+                "label": "Wetland",
+                "environment": "water"
+            },
+            {
+                "value": "coastal",
+                "label": "Coastal",
+                "environment": "water"
+            },
+            {
+                "value": "tube_well",
+                "label": "Tube well",
+                "environment": "water"
+            },
+            {
+                "value": "dug_well",
+                "label": "Dug well",
+                "environment": "water"
+            },
+            {
+                "value": "agricultural_field",
+                "label": "Agricultural soil",
+                "environment": "soil"
+            },
+            {
+                "value": "industrial_area",
+                "label": "Industrial soil",
+                "environment": "soil"
+            },
+            {
+                "value": "urban_area",
+                "label": "Urban soil",
+                "environment": "soil"
+            },
+            {
+                "value": "roadside",
+                "label": "Roadside soil",
+                "environment": "soil"
+            },
+            {
+                "value": "landfill",
+                "label": "Landfill soil",
+                "environment": "soil"
+            },
+            {
+                "value": "riverbed",
+                "label": "Riverbed sediment",
+                "environment": "sediment"
+            },
+            {
+                "value": "lakebed",
+                "label": "Lakebed sediment",
+                "environment": "sediment"
+            },
+            {
+                "value": "other",
+                "label": "Other",
+                "environment": null
+            }
+        ],
+        "photo_categories": [
+            {
+                "value": "site_overview",
+                "label": "Site overview"
+            },
+            {
+                "value": "sampling_point",
+                "label": "Sampling point"
+            },
+            {
+                "value": "sample",
+                "label": "Sample and container"
+            },
+            {
+                "value": "label",
+                "label": "Label"
+            },
+            {
+                "value": "equipment",
+                "label": "Equipment"
+            },
+            {
+                "value": "problem",
+                "label": "Problem"
+            }
+        ],
+        "note_choices": {
+            "weather": [
+                "sunny",
+                "cloudy",
+                "rain",
+                "heavy_rain",
+                "wind",
+                "fog"
+            ],
+            "smell": [
+                "none",
+                "sewage",
+                "chemical",
+                "rotten_eggs",
+                "oil",
+                "other"
+            ],
+            "colour": [
+                "clear",
+                "brown",
+                "green",
+                "black",
+                "red",
+                "milky",
+                "other"
+            ],
+            "water_flow": [
+                "still",
+                "slow",
+                "fast",
+                "flood",
+                "dry"
+            ],
+            "pollution_source": [
+                "none_seen",
+                "industry",
+                "tannery",
+                "waste_dump",
+                "farm",
+                "traffic",
+                "sewage_pipe",
+                "other"
+            ],
+            "problem": [
+                "no_access",
+                "broken_equipment",
+                "spill",
+                "not_enough_water",
+                "safety",
+                "other"
+            ]
+        },
+        "field_codes": {
+            "F-PROJECT": "PRJ-08241-GW-0001"
+        },
+        "free_codes": [],
+        "server_time": "2026-06-15T10:00:00+00:00",
+        "device_id": 1
+    },
+    "record": "metalindex-field-record/1\n[\"visit\",\"1\",\"1\",\"2026-06-14\",\"2026-06-16\",\"2026-06-15T09:00:00Z\",null,null]\n[\"team\",\"4\"]\n[\"proposed_site\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000b1\",\"New bend\",\"river\",\"23.71\",\"90.41\",\"4.5\",\"Bridge closed\"]\n[\"site\",\"#2\",\"done\",null]\n[\"site\",\"#3\",\"skipped\",\"বন্যা\"]\n[\"site\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000b1\",\"in_progress\",null]\n[\"sample\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",\"collected\",\"#2\",\"surface_water\",\"normal\",null,\"F-VISIT\",null,\"2026-06-15\",\"15:30\",\"Asia/Dhaka\",null,\"4\",\"[\\\"3\\\"]\",\"50\",\"100\",\"cm\",\"water\",\"23.7001\",\"90.4000004\",\"12.5\",\"7.25\",\"gps\",\"2026-06-15T09:30:00Z\",\"grab\",null,null,\"yes\",\"field\",\"0.45\",null,\"Rain / বৃষ্টি\",\"Two lines\\nand a \\\"quote\\\"\",\"{\\\"bank_distance_m\\\":\\\"2.5\\\",\\\"water_body\\\":\\\"river\\\"}\",\"{\\\"poor_accuracy\\\":\\\"Under trees\\\"}\"]\n[\"sample\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a2\",\"collected\",\"#2\",\"surface_water\",\"field_duplicate\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",null,null,\"2026-06-15\",null,\"Asia/Dhaka\",\"Watch stopped\",\"4\",null,\"0.5\",null,\"m\",\"water\",\"23.7\",\"90.4\",null,null,\"manual\",null,\"composite\",null,\"[\\\"left\\\",\\\"right\\\"]\",\"no\",null,null,null,null,null,null,null]\n[\"container\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000c1\",\"hdpe_bottle\",\"500\",\"mL\",null,null,null,\"acidified\",\"HNO3\",null,\"1.8\",null,\"2026-06-15T09:40:00Z\",\"4\",null]\n[\"container\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000c2\",\"glass_bottle\",null,null,null,null,null,null,null,null,null,null,null,null,\"No HDPE left\"]\n[\"container\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a2\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000c3\",\"hdpe_bottle\",null,null,null,null,null,\"acidified\",null,null,null,null,null,null,null]\n[\"reading\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",\"ph\",\"9.4\",\"pH\",\"Meter 3\",null]\n[\"reading\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",\"temperature\",\"27.5\",\"°C\",null,\"2026-06-15T09:31:00Z\"]\n[\"note\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000d1\",\"sample aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1\",\"4\",\"2026-06-15T10:00:00Z\",\"problem\",\"{\\\"smell\\\":[\\\"sewage\\\"],\\\"weather\\\":[\\\"rain\\\",\\\"wind\\\"]}\",\"নদীর পানি কালো\"]\n[\"note\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000d2\",\"site aaaaaaaa-aaaa-4aaa-8aaa-0000000000b1\",\"4\",\"2026-06-15T10:00:00Z\",null,\"{\\\"colour\\\":[\\\"brown\\\"]}\",null]\n[\"note\",\"aaaaaaaa-aaaa-4aaa-8aaa-0000000000d3\",\"visit\",\"4\",\"2026-06-15T10:00:00Z\",null,null,\"Slash / and \\\\ and <b>\"]",
+    "problems": [
+        {
+            "rule": "photo_missing_site_overview",
+            "level": "warning",
+            "field": "photos",
+            "reason": null,
+            "sample_id": null,
+            "sampling_site_id": 2
+        },
+        {
+            "rule": "site_open",
+            "level": "error",
+            "field": null,
+            "reason": null,
+            "sample_id": null,
+            "sampling_site_id": 12
+        },
+        {
+            "rule": "site_proposed",
+            "level": "info",
+            "field": null,
+            "reason": null,
+            "sample_id": null,
+            "sampling_site_id": 12
+        },
+        {
+            "rule": "poor_accuracy",
+            "level": "warning",
+            "field": "gps_accuracy",
+            "reason": "Under trees",
+            "sample_id": 2,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "other_depth",
+            "level": "warning",
+            "field": "depth_top",
+            "reason": null,
+            "sample_id": 2,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "unusual_ph",
+            "level": "warning",
+            "field": "readings.ph",
+            "reason": null,
+            "sample_id": 2,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "wrong_container_2",
+            "level": "warning",
+            "field": "containers.1.exception_reason",
+            "reason": "No HDPE left",
+            "sample_id": 2,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "photo_missing_label",
+            "level": "warning",
+            "field": "photos",
+            "reason": null,
+            "sample_id": 2,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "position_not_gps",
+            "level": "warning",
+            "field": "latitude",
+            "reason": null,
+            "sample_id": 3,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "photo_missing_label",
+            "level": "warning",
+            "field": "photos",
+            "reason": null,
+            "sample_id": 3,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "photo_missing_equipment",
+            "level": "warning",
+            "field": "photos",
+            "reason": null,
+            "sample_id": null,
+            "sampling_site_id": null
+        },
+        {
+            "rule": "qc_missing_field_blank",
+            "level": "warning",
+            "field": null,
+            "reason": null,
+            "sample_id": null,
+            "sampling_site_id": null
+        }
+    ]
+}

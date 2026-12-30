@@ -14,10 +14,10 @@ const GRID = 'grid gap-4 sm:grid-cols-2'
 const Refused = ({ children }) => (children ? <p role="alert" className="text-[13px] text-red-700">{children}</p> : null)
 
 /** Large buttons for a few choices. */
-export function Choice({ legend, hint, value, options, onChange, error, required }) {
+export function Choice({ legend, hint, value, options, onChange, error, required, field }) {
   const name = useId()
   return (
-    <fieldset aria-invalid={!!error}>
+    <fieldset aria-invalid={!!error} data-field={field}>
       <legend className="mb-1 text-[12.5px] font-semibold text-ink">{legend}{required && <span className="text-red-500"> *</span>}</legend>
       <div className="grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))]">
         {options.map(([key, label]) => (
@@ -45,7 +45,8 @@ function LongSelect({ rows, empty, label, ...props }) {
   )
 }
 
-export function SiteTypeFields({ form, options, sample, original }) {
+/** options.visits is missing in Field Mode: the visit is known there. */
+export function SiteTypeFields({ form, options, sample, original, details = true }) {
   const { values, errors, bind, set } = form
   const type = options.types.find((t) => t.value === values.sample_type)
   const offered = options.types.filter((t) => t.offered || t.value === original)
@@ -58,25 +59,15 @@ export function SiteTypeFields({ form, options, sample, original }) {
   }
   const originals = options.originals.filter((o) => o.sample_type === values.sample_type && o.id !== sample?.id)
   const site = options.sites.find((s) => String(s.id) === values.sampling_site_id)
-  const detail = (field) => {
-    if (field.needs && values.details[field.needs] !== 'yes') return null
-    const key = `details.${field.key}`
-    const props = { value: values.details[field.key] ?? '', onChange: (e) => set('details', { ...values.details, [field.key]: e.target.value }), className: INPUT, 'aria-invalid': !!errors[key] }
-    return (
-      <Field key={field.key} label={field.unit ? `${field.label} (${field.unit})` : field.label} error={errors[key]}>
-        {field.kind === 'number' ? <NumberInput max={field.max} {...props} /> : field.kind === 'text' ? <input maxLength={255} {...props} /> : <select {...props}><option value="">Not said</option><Options list={field.kind === 'yes_no' ? [['yes', 'Yes'], ['no', 'No']] : choices(field.options)} /></select>}
-      </Field>
-    )
-  }
   return (
     <div className="space-y-5">
       <div className={GRID}>
         <Field label="Sampling site" required error={errors.sampling_site_id} hint={options.sites.length === 0 ? 'This project has no sites yet. Register one first.' : site?.planned_depths ? `Planned depth at this site: ${site.planned_depths}` : undefined}>
           <LongSelect label="Sampling site" rows={options.sites.map((s) => [String(s.id), `${s.site_name} (${s.site_code})`])} empty="Choose" {...bind('sampling_site_id')} />
         </Field>
-        <Field label="Planned visit" error={errors.sampling_visit_id}><LongSelect label="Planned visit" rows={options.visits.map((v) => [String(v.id), `${v.start_date}${v.end_date !== v.start_date ? ` to ${v.end_date}` : ''}, ${v.plan}`])} empty="No visit" {...bind('sampling_visit_id')} /></Field>
+        {options.visits && <Field label="Planned visit" error={errors.sampling_visit_id}><LongSelect label="Planned visit" rows={options.visits.map((v) => [String(v.id), `${v.start_date}${v.end_date !== v.start_date ? ` to ${v.end_date}` : ''}, ${v.plan}`])} empty="No visit" {...bind('sampling_visit_id')} /></Field>}
       </div>
-      <Choice legend="What was sampled" required value={isWater ? 'water' : values.sample_type} options={[['water', 'Water'], ...offered.filter((t) => !t.water).map((t) => [t.value, t.label])]} onChange={chooseGroup} error={!isWater && errors.sample_type} hint={sample ? undefined : 'The sample ID is made when you save, from the project and this type. It never changes and is never used again, even if the type is corrected or the sample is cancelled.'} />
+      <Choice legend="What was sampled" required value={isWater ? 'water' : values.sample_type} options={[['water', 'Water'], ...offered.filter((t) => !t.water).map((t) => [t.value, t.label])]} onChange={chooseGroup} field="sample_type" error={!isWater && errors.sample_type} hint={sample ? undefined : 'The sample ID is made when you save, from the project and this type. It never changes and is never used again, even if the type is corrected or the sample is cancelled.'} />
       {isWater && <Choice legend="Kind of water" required value={values.sample_type} options={waters.map((t) => [t.value, t.label])} onChange={(value) => set('sample_type', value)} error={errors.sample_type} />}
       <div className={GRID}>
         <Field label="Field ID" error={errors.field_code} hint="The number on the bottle, if it has one."><input maxLength={50} autoComplete="off" {...bind('field_code')} /></Field>
@@ -87,11 +78,31 @@ export function SiteTypeFields({ form, options, sample, original }) {
           </Field>
         )}
       </div>
+      {details && <DetailFields form={form} type={type} />}
+    </div>
+  )
+}
+
+/** What only this type has, and how the water was treated. */
+export function DetailFields({ form, type }) {
+  const { values, errors, bind, set } = form
+  const detail = (field) => {
+    if (field.needs && values.details[field.needs] !== 'yes') return null
+    const key = `details.${field.key}`
+    const props = { value: values.details[field.key] ?? '', onChange: (e) => set('details', { ...values.details, [field.key]: e.target.value }), className: INPUT, 'aria-invalid': !!errors[key], name: key }
+    return (
+      <Field key={field.key} label={field.unit ? `${field.label} (${field.unit})` : field.label} error={errors[key]}>
+        {field.kind === 'number' ? <NumberInput max={field.max} {...props} /> : field.kind === 'text' ? <input maxLength={255} {...props} /> : <select {...props}><option value="">Not said</option><Options list={field.kind === 'yes_no' ? [['yes', 'Yes'], ['no', 'No']] : choices(field.options)} /></select>}
+      </Field>
+    )
+  }
+  return (
+    <>
       {type?.fields.length > 0 && <div className={`${GRID} border-t border-ink/10 pt-4`}>{type.fields.map(detail)}</div>}
       {errors.details && <Refused>{errors.details}</Refused>}
       {type?.water && (
         <div className={`${GRID} border-t border-ink/10 pt-4`}>
-          <div className="sm:col-span-2"><Choice legend="Was the water filtered?" value={values.is_filtered} options={[['yes', 'Yes: dissolved metal'], ['no', 'No: total metal']]} onChange={(value) => set('is_filtered', value)} error={errors.is_filtered} hint="Dissolved and total metal are never mixed in the results." /></div>
+          <div className="sm:col-span-2"><Choice field="is_filtered" legend="Was the water filtered?" value={values.is_filtered} options={[['yes', 'Yes: dissolved metal'], ['no', 'No: total metal']]} onChange={(value) => set('is_filtered', value)} error={errors.is_filtered} hint="Dissolved and total metal are never mixed in the results." /></div>
           {values.is_filtered === 'yes' && (
             <>
               <Field label="Filtered where" error={errors.filtered_where}><select {...bind('filtered_where')}><option value="">Not said</option><Options list={[['field', 'In the field'], ['laboratory', 'In the laboratory']]} /></select></Field>
@@ -100,13 +111,12 @@ export function SiteTypeFields({ form, options, sample, original }) {
           )}
         </div>
       )}
-    </div>
+    </>
   )
 }
 
-export function CollectionFields({ form, options, choosesStatus }) {
+export function TakenAt({ form }) {
   const { values, errors, bind, set } = form
-  const planned = values.status === 'planned'
   const zone = values.collected_timezone
   const now = () => {
     const [day, time] = toZoned(new Date().toISOString(), zone).split('T')
@@ -114,7 +124,60 @@ export function CollectionFields({ form, options, choosesStatus }) {
     set('collection_time', time)
     set('time_unknown', false)
   }
-  const members = options.members.map((m) => [String(m.id), m.name])
+  return (
+    <fieldset className="space-y-4 rounded-xl border border-ink/12 p-4">
+      <legend className="px-1 text-[12.5px] font-semibold text-ink">When it was taken</legend>
+      <button type="button" className={`${BTN_GHOST} max-sm:w-full`} onClick={now}><Clock className="h-4 w-4" aria-hidden="true" /> Now</button>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Date" required error={errors.collection_date}><input type="date" {...bind('collection_date')} /></Field>
+        {values.time_unknown
+          ? <Field label="Why the time is unknown" required error={errors.time_unknown_reason}><input maxLength={255} {...bind('time_unknown_reason')} /></Field>
+          : <Field label="Time" required error={errors.collection_time}><input type="time" {...bind('collection_time')} /></Field>}
+        <Field label="Time zone of the place" error={errors.collected_timezone}><select {...bind('collected_timezone')}>{!zone && <option value="">Not known</option>}<Options list={TIMEZONES} /></select></Field>
+      </div>
+      <label className="flex items-center gap-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={values.time_unknown} onChange={(e) => set('time_unknown', e.target.checked)} /> The exact time is not known</label>
+    </fieldset>
+  )
+}
+
+export function Collector({ form: { values, errors, bind }, options }) {
+  const planned = values.status === 'planned'
+  return <Field label={planned ? 'Who takes it' : 'Collector'} required={!planned} error={errors.collected_by}><LongSelect label="Collector" rows={options.members.map((m) => [String(m.id), m.name])} empty={planned ? 'Not decided' : 'Choose'} {...bind('collected_by')} /></Field>
+}
+
+export function Team({ form: { values, errors, set }, options }) {
+  if (options.members.length < 2) return null
+  return (
+    <fieldset>
+      <legend className="mb-1 text-[12.5px] font-semibold text-ink">Other people of the team</legend>
+      <div className="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+        {options.members.filter((m) => String(m.id) !== values.collected_by).map((m) => (
+          <label key={m.id} className="flex min-h-9 items-center gap-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={values.team.includes(m.id)} onChange={(e) => set('team', e.target.checked ? [...values.team, m.id] : values.team.filter((id) => id !== m.id))} /> {m.name}</label>
+        ))}
+      </div>
+      <Refused>{errors.team}</Refused>
+    </fieldset>
+  )
+}
+
+/** Taken once, or mixed from several places. */
+export function Grab({ form: { values, errors, bind, set } }) {
+  return (
+    <>
+      <Choice legend="How it was collected" value={values.collection_kind} options={[['grab', 'Grab: once, at one place'], ['composite', 'Composite: mixed from several']]} onChange={(value) => set('collection_kind', value)} error={errors.collection_kind} />
+      {values.collection_kind === 'composite' && (
+        <div className={GRID}>
+          <Field label="Number of sub-samples" error={errors.composite_count}><input type="number" min={2} max={1000} step={1} inputMode="numeric" {...bind('composite_count')} /></Field>
+          <Field label="Or list them, one in each line" error={errors.composite_parts}><textarea rows={3} {...bind('composite_parts')} /></Field>
+        </div>
+      )}
+    </>
+  )
+}
+
+export function CollectionFields({ form, options, choosesStatus }) {
+  const { values, errors, bind, set } = form
+  const planned = values.status === 'planned'
   const place = (found) => { set('latitude', found.latitude); set('longitude', found.longitude); set('gps_accuracy', found.coordinate_accuracy) }
   return (
     <div className="space-y-5">
@@ -123,43 +186,14 @@ export function CollectionFields({ form, options, choosesStatus }) {
         <Field label="Planned day" error={errors.planned_date}><input type="date" {...bind('planned_date')} /></Field>
         <Field label="Planned time" error={errors.planned_time}><input type="time" {...bind('planned_time')} /></Field>
       </div>
-      {!planned && (
-        <fieldset className="space-y-4 rounded-xl border border-ink/12 p-4">
-          <legend className="px-1 text-[12.5px] font-semibold text-ink">When it was taken</legend>
-          <button type="button" className={`${BTN_GHOST} max-sm:w-full`} onClick={now}><Clock className="h-4 w-4" aria-hidden="true" /> Now</button>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Date" required error={errors.collection_date}><input type="date" {...bind('collection_date')} /></Field>
-            {values.time_unknown
-              ? <Field label="Why the time is unknown" required error={errors.time_unknown_reason}><input maxLength={255} {...bind('time_unknown_reason')} /></Field>
-              : <Field label="Time" required error={errors.collection_time}><input type="time" {...bind('collection_time')} /></Field>}
-            <Field label="Time zone of the place" error={errors.collected_timezone}><select {...bind('collected_timezone')}>{!zone && <option value="">Not known</option>}<Options list={TIMEZONES} /></select></Field>
-          </div>
-          <label className="flex items-center gap-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={values.time_unknown} onChange={(e) => set('time_unknown', e.target.checked)} /> The exact time is not known</label>
-        </fieldset>
-      )}
+      {!planned && <TakenAt form={form} />}
       <div className={GRID}>
-        <Field label={planned ? 'Who takes it' : 'Collector'} required={!planned} error={errors.collected_by}><LongSelect label="Collector" rows={members} empty={planned ? 'Not decided' : 'Choose'} {...bind('collected_by')} /></Field>
+        <Collector form={form} options={options} />
         <Field label="Collection method" error={errors.collection_method}><input maxLength={255} {...bind('collection_method')} /></Field>
         <Field label="Weather" error={errors.weather}><input maxLength={255} {...bind('weather')} /></Field>
       </div>
-      {members.length > 1 && (
-        <fieldset>
-          <legend className="mb-1 text-[12.5px] font-semibold text-ink">Other people of the team</legend>
-          <div className="grid max-h-48 gap-1 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
-            {options.members.filter((m) => String(m.id) !== values.collected_by).map((m) => (
-              <label key={m.id} className="flex min-h-9 items-center gap-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={values.team.includes(m.id)} onChange={(e) => set('team', e.target.checked ? [...values.team, m.id] : values.team.filter((id) => id !== m.id))} /> {m.name}</label>
-            ))}
-          </div>
-          <Refused>{errors.team}</Refused>
-        </fieldset>
-      )}
-      <Choice legend="How it was collected" value={values.collection_kind} options={[['grab', 'Grab: once, at one place'], ['composite', 'Composite: mixed from several']]} onChange={(value) => set('collection_kind', value)} error={errors.collection_kind} />
-      {values.collection_kind === 'composite' && (
-        <div className={GRID}>
-          <Field label="Number of sub-samples" error={errors.composite_count}><input type="number" min={2} max={1000} step={1} inputMode="numeric" {...bind('composite_count')} /></Field>
-          <Field label="Or list them, one in each line" error={errors.composite_parts}><textarea rows={3} {...bind('composite_parts')} /></Field>
-        </div>
-      )}
+      <Team form={form} options={options} />
+      <Grab form={form} />
       {!planned && (
         <fieldset className="space-y-3 rounded-xl border border-ink/12 p-4">
           <legend className="px-1 text-[12.5px] font-semibold text-ink">Where it was really taken (optional)</legend>
@@ -207,9 +241,9 @@ export function DepthFields({ form, options }) {
 }
 
 /** One container. errors: of its fields; differs: it does not follow the preservation rule. */
-export function ContainerFields({ value, onChange, errors, options, differs = false }) {
+export function ContainerFields({ value, onChange, errors, options, differs = false, name = '' }) {
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value })
-  const props = (key) => ({ value: value[key], onChange: set(key), className: INPUT, 'aria-invalid': !!errors[key] })
+  const props = (key) => ({ value: value[key], onChange: set(key), className: INPUT, 'aria-invalid': !!errors[key], name: `${name}${key}` })
   const treated = value.preservation_method && value.preservation_method !== 'none'
   return (
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -257,20 +291,21 @@ export function RuleList({ rules, notSet }) {
   return <>{missing}<ul className="space-y-1 rounded-xl bg-mint/60 px-4 py-3 text-[13px] text-ink">{rules.map((rule) => <li key={rule.id}><strong>{ruleMetal(rule.metal)}</strong>: {ruleText(rule)} ({rule.source}, version {rule.version})</li>)}</ul></>
 }
 
-export function ContainerList({ form, options, saved = 0, warnings = [] }) {
+/** extra(): what every new container gets, e.g. the name a phone gives it. */
+export function ContainerList({ form, options, saved = 0, warnings = [], extra = () => ({}) }) {
   const { values: { containers, sample_type: type }, errors, set } = form
   const change = (i, next) => set('containers', containers.map((c, n) => (n === i ? next : c)))
   const errorsOf = (i) => Object.fromEntries(Object.entries(errors).filter(([key]) => key.startsWith(`containers.${i}.`)).map(([key, message]) => [key.split('.')[2], message]))
   const nested = Object.keys(errors).some((key) => key.startsWith('containers.'))
-  const add = () => set('containers', [...containers, containers.length ? { ...containers.at(-1), exception_reason: '' } : { ...EMPTY_CONTAINER, unit: ['soil', 'sediment'].includes(type) ? 'g' : 'mL' }])
+  const add = () => set('containers', [...containers, { ...(containers.length ? { ...containers.at(-1), exception_reason: '' } : { ...EMPTY_CONTAINER, unit: ['soil', 'sediment'].includes(type) ? 'g' : 'mL' }), ...extra() }])
   return (
     <div className="space-y-4">
       <RuleList rules={options.rules[type]} notSet={options.holding_not_set?.[type]} />
       {saved > 0 && <p className="text-[13px] text-ink">This sample has {saved} {saved === 1 ? 'container' : 'containers'}. They are changed on the page of the sample. Here you can add more.</p>}
       {containers.map((container, i) => (
-        <fieldset key={i} className="rounded-xl border border-ink/12 p-4">
+        <fieldset key={container.ref ?? i} className="rounded-xl border border-ink/12 p-4">
           <legend className="px-1 text-[12.5px] font-semibold text-ink">Container {saved + i + 1}</legend>
-          <ContainerFields value={container} onChange={(next) => change(i, next)} errors={errorsOf(i)} options={options} differs={warnings.some((w) => w.field === `containers.${i}.exception_reason`)} />
+          <ContainerFields value={container} onChange={(next) => change(i, next)} errors={errorsOf(i)} options={options} name={`containers.${i}.`} differs={warnings.some((w) => w.field === `containers.${i}.exception_reason`)} />
           <button type="button" className={`${BTN_GHOST} mt-3`} aria-label={`Remove container ${saved + i + 1}`} onClick={() => set('containers', containers.filter((_, n) => n !== i))}><Trash2 className="h-4 w-4" aria-hidden="true" /> Remove</button>
         </fieldset>
       ))}
@@ -299,7 +334,7 @@ export function ReadingFields({ values, onChange, errors, options }) {
         return (
           <fieldset key={key} className="grid gap-3 rounded-xl border border-ink/12 p-4 sm:grid-cols-4">
             <legend className="px-1 text-[12.5px] font-semibold text-ink">{label}</legend>
-            <Field label="Value" error={of.value} hint={limits && `Usually ${limits[0]} to ${limits[1]}`}><input type="number" step="any" inputMode="decimal" {...props('value')} aria-label={`${label}: value`} /></Field>
+            <Field label="Value" error={of.value} hint={limits && `Usually ${limits[0]} to ${limits[1]}`}><input type="number" step="any" inputMode="decimal" {...props('value')} name={`readings.${key}`} aria-label={`${label}: value`} /></Field>
             <Field label="Unit" error={of.unit}><select {...props('unit')} value={unit} disabled={units.length < 2} aria-label={`${label}: unit`}>{units.map(([name]) => <option key={name}>{name}</option>)}</select></Field>
             <Field label="Instrument" error={of.instrument}><input maxLength={100} {...props('instrument')} aria-label={`${label}: instrument`} /></Field>
             <Field label="Time" error={of.measured_at}><input type="datetime-local" {...props('measured_at')} aria-label={`${label}: time`} /></Field>

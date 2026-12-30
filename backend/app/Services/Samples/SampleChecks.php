@@ -13,6 +13,7 @@ use App\Models\SampleContainer;
 use App\Models\SamplingSite;
 use App\Models\SiteDepth;
 use App\Services\Organizations\OrganizationSettingsService;
+use App\Services\Projects\ProjectTransaction;
 use App\Services\Sites\SiteService;
 use App\Support\Sites\Coordinate;
 use App\Support\Sites\SiteRules;
@@ -49,6 +50,11 @@ class SampleChecks
         return $this->known === null ? $answer() : $this->known[$question] ??= $answer();
     }
 
+    private function setting(string $key): mixed
+    {
+        return $this->ask('settings', fn () => $this->settings->all(TenantContext::current()->organization()))[$key];
+    }
+
     /** What follows from other fields: the moment in UTC, metres, the distance to the site, and nothing that does not belong to the type. */
     public function complete(Sample $sample): void
     {
@@ -74,6 +80,12 @@ class SampleChecks
         $sample->collection_kind === 'composite' || $sample->composite_count = $sample->composite_parts = null;
         $sample->qc_kind === QcKind::FieldDuplicate || $sample->original_sample_id = null;
 
+        // Somebody typed another place over that of the phone: it is not from its GPS any more.
+        if ($sample->exists && $sample->isDirty(['latitude', 'longitude']) && $sample->gps_source !== null && ! $sample->isDirty(['gps_source', 'gps_captured_at'])) {
+            $sample->fill(['gps_source' => 'manual', 'gps_altitude' => null, 'gps_captured_at' => null]);
+        }
+        $sample->latitude === null && $sample->fill(['gps_source' => null, 'gps_altitude' => null, 'gps_captured_at' => null]);
+
         $place = $sample->latitude === null || $sample->longitude === null ? null : $sample->samplingSite()->withTrashed()->first(['id', 'organization_id', 'latitude', 'longitude']);
         $sample->site_distance_m = $place === null ? null : (int) round(Coordinate::metres($sample->latitude, $sample->longitude, $place->latitude, $place->longitude));
         $place === null && $sample->gps_accuracy = null;
@@ -92,18 +104,23 @@ class SampleChecks
         if ($sample->isDirty('sampling_site_id')) {
             $site = $this->ask("site {$sample->sampling_site_id}", fn () => SamplingSite::query()->where('project_id', $project->id)->find($sample->sampling_site_id));
             $errors['sampling_site_id'] = match (true) {
-                $site === null => 'This site is not in the project.', $site->site_status === SiteStatus::Archived => 'This site is archived. Restore it before you take samples there.', default => null,
+                $site === null => 'This site is not in the project.', $site->site_status === SiteStatus::Archived => 'This site is archived. Restore it before you take samples there.',
+                $site->site_status === SiteStatus::Proposed && $sample->sampling_visit_id === null => 'This site waits for the approval of a Project Manager.', default => null,
             };
         }
         if ($sample->isDirty('sampling_visit_id') && $sample->sampling_visit_id !== null && $sample->visit()->first()?->projectId() !== $project->id) {
             $errors['sampling_visit_id'] = 'This visit is not in the project.';
         }
-        $people = array_filter(['collected_by' => $sample->isDirty('collected_by') ? [$sample->collected_by] : [], 'team' => $sample->isDirty('team_member_ids') ? $sample->team_member_ids ?? [] : []]);
+        // A manager accepts the record of somebody who left the project: the collector stays who it was.
+        $people = ProjectTransaction::isOnBehalf() ? [] : array_filter(['collected_by' => $sample->isDirty('collected_by') ? [$sample->collected_by] : [], 'team' => $sample->isDirty('team_member_ids') ? $sample->team_member_ids ?? [] : []]);
         foreach ($people as $field => $ids) {
             $ids = array_filter($ids);
             $ids === [] || $this->ask('members '.implode(',', $ids), fn () => $project->members()->whereKey($ids)->count()) === count($ids) || $errors[$field] = 'Choose members of this project.';
         }
 
+        if ($sample->isDirty(['latitude', 'longitude']) && $sample->latitude !== null && (float) $sample->latitude === 0.0 && (float) $sample->longitude === 0.0) {
+            $errors['latitude'] = '0, 0 is not the place of a sample. Capture the position again, or type it.';
+        }
         if (($details['purged'] ?? false) && ! isset($details['purge_minutes']) && ! isset($details['purge_volume_l'])) {
             $errors['details.purge_minutes'] = 'Enter the purging time or the purged volume.';
         }
@@ -201,46 +218,51 @@ class SampleChecks
     /**
      * @param  list<array<string, mixed>>  $readings
      * @param  iterable<SampleContainer>  $containers
-     * @return list<array{field: string, message: string}>
+     * @return list<array{rule: string, field: string, message: string}>
      */
     public function warnings(Sample $sample, Project $project, array $readings, iterable $containers): array
     {
         $warnings = [];
-        $warn = function (string $field, string $message) use (&$warnings) {
-            $warnings[] = ['field' => $field, 'message' => $message];
+        $warn = function (string $rule, string $field, string $message) use (&$warnings) {
+            $warnings[] = ['rule' => $rule, 'field' => $field, 'message' => $message];
         };
 
         if (($sample->field_code ?? '') !== '') {
-            $used = Sample::query()->where('project_id', $project->id)->when($sample->exists, fn ($q) => $q->whereKeyNot($sample->getKey()));
+            $used = Sample::query()->where('project_id', $project->id);
             $other = $this->known === null
-                ? $used->where('field_code', $sample->field_code)->value('sample_code')
-                : $this->ask('field codes', fn () => $used->whereNotNull('field_code')->pluck('sample_code', 'field_code')->mapWithKeys(fn (string $code, $field) => [mb_strtolower((string) $field) => $code])->all())[mb_strtolower($sample->field_code)] ?? null;
-            $other === null || $warn('field_code', "The field ID {$sample->field_code} is already used by {$other}.");
+                ? $used->when($sample->exists, fn ($q) => $q->whereKeyNot($sample->getKey()))->whereRaw('lower(field_code) = ?', [mb_strtolower($sample->field_code)])->value('sample_code')
+                : $this->ask('field codes', fn () => $used->whereNotNull('field_code')->toBase()->get(['id', 'sample_code', 'field_code'])->groupBy(fn ($row) => mb_strtolower($row->field_code)))
+                    ->get(mb_strtolower($sample->field_code))?->firstWhere('id', '!=', $sample->getKey())?->sample_code;
+            $other === null || $warn('duplicate_field_code', 'field_code', "The field ID {$sample->field_code} is already used by {$other}.");
         }
         $day = $sample->collection_date?->toDateString();
-        if ($day !== null && $sample->sampling_visit_id !== null && ($visit = $sample->visit()->first()) !== null && ($day < $visit->start_date->toDateString() || $day > $visit->end_date->toDateString())) {
-            $warn('collection_date', "The visit is from {$visit->start_date->toDateString()} to {$visit->end_date->toDateString()}.");
+        if ($day !== null && $sample->sampling_visit_id !== null && ($visit = $sample->relationLoaded('visit') ? $sample->visit : $sample->visit()->first()) !== null && ($day < $visit->start_date->toDateString() || $day > $visit->end_date->toDateString())) {
+            $warn('outside_visit', 'collection_date', "The day of the sample is outside the visit ({$visit->start_date->toDateString()} to {$visit->end_date->toDateString()}).");
         }
         if ($day !== null && (($project->start_date !== null && $day < $project->start_date->toDateString()) || ($project->end_date !== null && $day > $project->end_date->toDateString()))) {
-            $warn('collection_date', 'This day is outside the time of the project.');
+            $warn('outside_project', 'collection_date', 'This day is outside the time of the project.');
         }
-        if ($sample->site_distance_m !== null && $sample->site_distance_m > (int) $this->ask('settings', fn () => $this->settings->all(TenantContext::current()->organization()))['sample_gps_warning_m']) {
-            $warn('latitude', "This place is {$sample->site_distance_m} m from the site. The site is not moved.");
+        if ($sample->site_distance_m !== null && $sample->site_distance_m > (int) $this->setting('sample_gps_warning_m')) {
+            $warn('far_from_site', 'latitude', "This place is {$sample->site_distance_m} m from the site. The site is not moved.");
+        }
+        $needed = $sample->gps_accuracy === null ? null : $this->setting('field_gps_accuracy_m');
+        if ($needed !== null && (float) $sample->gps_accuracy > $needed) {
+            $warn('poor_accuracy', 'gps_accuracy', 'The accuracy is '.round((float) $sample->gps_accuracy)." m. Your organization asks for {$needed} m or better.");
         }
         if ($sample->sample_depth !== null && $sample->sampling_site_id !== null) {
             $planned = $this->ask("depths {$sample->sampling_site_id}", fn () => SiteDepth::query()->where('sampling_site_id', $sample->sampling_site_id)->get());
-            $planned->isEmpty() || $planned->contains(fn (SiteDepth $depth) => $this->fits($sample, $depth)) || $warn('depth_top', 'The site plans another depth: '.SiteService::depthText($planned).'.');
+            $planned->isEmpty() || $planned->contains(fn (SiteDepth $depth) => $this->fits($sample, $depth)) || $warn('other_depth', 'depth_top', 'The site plans another depth: '.SiteService::depthText($planned).'.');
         }
         if (! $sample->isPlanned() && $sample->sample_type->isWater() && $sample->is_filtered === null) {
-            $warn('is_filtered', 'Say whether the water was filtered. Without it nobody knows if a result is dissolved or total metal.');
+            $warn('filter_unknown', 'is_filtered', 'Say whether the water was filtered. Without it nobody knows if a result is dissolved or total metal.');
         }
         foreach ($readings as $i => $reading) {
             $parameter = FieldReading::from($reading['parameter']);
-            [$low, $high] = $parameter->units()[$reading['unit']]['likely'];
-            $reading['value'] < $low || $reading['value'] > $high ? $warn("readings.{$i}.value", "{$parameter->label()} ".FieldReading::text($reading['value'], $reading['unit']).' is unusual. Check it again.') : null;
+            [$low, $high] = $this->setting('field_reading_limits')[$parameter->value][$reading['unit']] ?? $parameter->units()[$reading['unit']]['likely'] ?? [-INF, INF]; // a wrong unit is an error already
+            $reading['value'] < $low || $reading['value'] > $high ? $warn("unusual_{$parameter->value}", "readings.{$i}.value", "{$parameter->label()} ".FieldReading::text($reading['value'], $reading['unit']).' is unusual. Check it again.') : null;
         }
         foreach ($containers as $i => $container) {
-            ($problem = $this->holding->mismatch($sample, $container)) === null || $warn("containers.{$i}.exception_reason", $problem);
+            ($problem = $this->holding->mismatch($sample, $container)) === null || $warn('wrong_container_'.($i + 1), "containers.{$i}.exception_reason", $problem);
         }
 
         return $warnings;

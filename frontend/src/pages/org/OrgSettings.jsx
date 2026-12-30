@@ -1,14 +1,15 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, TestTube, Trash2, UserCheck } from 'lucide-react'
+import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, Smartphone, TestTube, Trash2, UserCheck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
-import { BTN, BTN_DANGER, BTN_GHOST, Field, PageHeader } from '../../components/dashboard/ui.jsx'
+import { BTN, BTN_DANGER, BTN_GHOST, Field, INPUT, PageHeader } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Notice, PasswordField, Section } from '../../components/access/ui.jsx'
 import { FormDialog, MemberField, Options, OrganizationLogo, useForm } from '../../components/organization/parts.jsx'
 import OrganizationFields, { organizationBody, organizationValues } from '../../components/organization/OrganizationFields.jsx'
-import { DATE_FORMATS, INVITE_ROLES, LANGUAGES, NUMBER_FORMATS, orgCan, runsOrganization, SOIL_UNITS, TIMEZONES, WATER_UNITS } from '../../lib/organizations.js'
+import { DATE_FORMATS, INVITE_ROLES, LANGUAGES, managesField, NUMBER_FORMATS, orgCan, runsOrganization, SOIL_UNITS, TIMEZONES, WATER_UNITS } from '../../lib/organizations.js'
 import { fmtSize } from '../../lib/research.js'
+import { READINGS } from '../../lib/samples.js'
 import AccessDenied from '../dash/AccessDenied.jsx'
 
 function Usage({ org }) {
@@ -108,11 +109,11 @@ function General({ org, disabled, onSaved }) {
 }
 
 /** Saves only its own keys, so two people in different groups do not overwrite each other. */
-function SettingsGroup({ org, icon, title, keys, settings, disabled, toBody = (v) => v, onSaved, children }) {
+function SettingsGroup({ org, path = '', icon, title, keys, settings, disabled, toBody = (v) => v, onSaved, children }) {
   const [saved, setSaved] = useState('')
   const form = useForm(Object.fromEntries(keys.map((key) => [key, settings[key]])), (values) => {
     setSaved('')
-    return api.put(`/organizations/${org.id}/settings`, toBody(values))
+    return api.put(`/organizations/${org.id}/settings${path}`, toBody(values))
   }, ({ message }) => {
     setSaved(message)
     onSaved()
@@ -123,6 +124,25 @@ function SettingsGroup({ org, icon, title, keys, settings, disabled, toBody = (v
 const select = ({ bind, errors }, key, label, list, hint) => (
   <Field label={label} error={errors[key]} hint={hint}><select {...bind(key)}><Options list={list} /></select></Field>
 )
+
+/** Outside of these numbers a person in the field is asked to look again. value: { parameter: { unit: [low, high] } } */
+function ReadingLimits({ value, onChange, error }) {
+  const change = (parameter, unit, side, text) => onChange({ ...value, [parameter]: { ...value[parameter], [unit]: value[parameter][unit].map((n, i) => (i === side ? text : n)) } })
+  return (
+    <fieldset className="space-y-2">
+      <legend className="mb-1 text-[12.5px] font-semibold text-ink">Usual readings</legend>
+      <div className="grid gap-x-6 gap-y-2 2xl:grid-cols-2">
+        {READINGS.flatMap(([parameter, label]) => Object.entries(value[parameter] ?? {}).map(([unit, pair]) => (
+          <div key={`${parameter}-${unit}`} className="grid grid-cols-[minmax(0,1fr)_5rem_5rem] items-center gap-2 text-[13px] text-ink">
+            <span>{label}{unit !== 'pH' && ` (${unit})`}</span>
+            {pair.map((n, i) => <input key={i} type="number" step="any" aria-label={`${label}${unit === 'pH' ? '' : ` in ${unit}`}, ${i ? 'highest' : 'lowest'}`} className={INPUT} value={n} onChange={(e) => change(parameter, unit, i, e.target.value)} />)}
+          </div>
+        )))}
+      </div>
+      {error && <p role="alert" className="text-[12.5px] text-red-600">{error}</p>}
+    </fieldset>
+  )
+}
 
 function DangerZone({ org, onTransferred }) {
   const [dialog, setDialog] = useState(null)
@@ -169,6 +189,39 @@ function DangerZone({ org, onTransferred }) {
         />
       )}
     </Section>
+  )
+}
+
+/** Who runs the organization and its Project Managers change these. */
+function FieldWork({ settings, ...group }) {
+  return (
+    <SettingsGroup
+      {...group} path="/field" settings={{ ...settings, field_gps_accuracy_m: settings.field_gps_accuracy_m ?? '', field_limits_source: settings.field_limits_source ?? '' }} icon={Smartphone} title="Field work" keys={['field_gps_accuracy_m', 'field_keep_days', 'field_second_signature', 'field_reading_limits', 'field_limits_source']}
+      toBody={(v) => ({ ...v, field_gps_accuracy_m: v.field_gps_accuracy_m === '' ? null : Number(v.field_gps_accuracy_m), field_keep_days: Number(v.field_keep_days), field_limits_source: v.field_limits_source || null })}
+    >
+      {(form) => (
+        <>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <Field label="Required GPS accuracy (m)" error={form.errors.field_gps_accuracy_m} hint="Empty: not set. A worse position then gives no warning."><input type="number" min={1} max={10000} {...form.bind('field_gps_accuracy_m')} /></Field>
+            <Field label="Keep a visit on the phone (days)" error={form.errors.field_keep_days} hint="After its last sync. Work that was not sent stays."><input type="number" min={1} max={90} {...form.bind('field_keep_days')} /></Field>
+            {select(form, 'field_second_signature', 'Second signature', [['off', 'Not used'], ['optional', 'Possible'], ['required', 'Required']], 'By a team leader or a witness, after the collector.')}
+          </div>
+          <ReadingLimits value={form.values.field_reading_limits} onChange={(limits) => form.set('field_reading_limits', limits)} error={Object.entries(form.errors).find(([key]) => key.startsWith('field_reading_limits'))?.[1]} />
+          <Field label="Source of these limits" error={form.errors.field_limits_source} hint="For example your method or a publication. Empty: no source recorded."><textarea rows={2} maxLength={500} {...form.bind('field_limits_source')} /></Field>
+        </>
+      )}
+    </SettingsGroup>
+  )
+}
+
+function FieldSettingsPage({ org }) {
+  const { reloadOrg } = useOutletContext()
+  const request = useApi(`/organizations/${org.id}/settings/field`)
+  return (
+    <div className="space-y-5 p-4 sm:p-6">
+      <PageHeader icon={Settings} title="Settings" desc="Rules for field work. Whoever runs the organization changes the other settings." />
+      <Loadable request={request}>{({ settings }) => <FieldWork org={org} settings={settings} disabled={org.status !== 'active'} onSaved={reloadOrg} />}</Loadable>
+    </div>
   )
 }
 
@@ -249,6 +302,7 @@ function SettingsPage({ org }) {
                   </>
                 )}
               </SettingsGroup>
+              <FieldWork {...group} />
               {orgCan(org, 'organization.transfer') && <DangerZone org={org} onTransferred={(text) => { setMessage(text); refresh() }} />}
             </div>
           )
@@ -259,6 +313,7 @@ function SettingsPage({ org }) {
 }
 
 export default function OrgSettings() {
-  const { org } = useOutletContext()
-  return runsOrganization(org) ? <SettingsPage org={org} /> : <AccessDenied />
+  const { org, user } = useOutletContext()
+  if (runsOrganization(org)) return <SettingsPage org={org} />
+  return managesField(org, user) ? <FieldSettingsPage org={org} /> : <AccessDenied />
 }

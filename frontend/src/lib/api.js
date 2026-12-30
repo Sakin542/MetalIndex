@@ -64,10 +64,11 @@ export function onOrganizationProblem(fn) {
 
 api.interceptors.request.use(async (config) => {
   // The pages of one organization name it in the address; the API wants the same one in the header.
-  const organization = /^\/organizations\/(\d+)/.exec(config.url ?? '')?.[1] ?? currentOrganization()
+  // Field work belongs to the organization in which it was collected, whatever this tab shows.
+  const organization = config.organizationId ?? /^\/organizations\/(\d+)/.exec(config.url ?? '')?.[1] ?? currentOrganization()
   if (organization) config.headers['X-Organization-Id'] = String(organization)
   // Requests about the own account go on when the organization changes, all others are cancelled.
-  if (!config.url?.startsWith('/auth/')) config.signal = config.signal ? AbortSignal.any([config.signal, workspaceSignal()]) : workspaceSignal()
+  if (!config.url?.startsWith('/auth/') && !config.organizationId) config.signal = config.signal ? AbortSignal.any([config.signal, workspaceSignal()]) : workspaceSignal()
 
   const method = (config.method || 'get').toLowerCase()
   if (!['get', 'head', 'options'].includes(method)) await ensureCsrfCookie()

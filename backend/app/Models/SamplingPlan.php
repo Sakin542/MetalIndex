@@ -23,7 +23,7 @@ class SamplingPlan extends Model
 
     protected $fillable = [
         'project_id', 'name', 'objective', 'sample_environment', 'method', 'area_source', 'area', 'line', 'settings', 'seasons',
-        'target_points', 'target_density', 'target_density_source', 'assumptions',
+        'target_points', 'target_density', 'target_density_source', 'assumptions', 'field_requirements',
     ];
 
     protected $attributes = ['status' => 'draft', 'version_number' => 1, 'version' => 1, 'settings' => '{}'];
@@ -32,7 +32,7 @@ class SamplingPlan extends Model
     {
         return [
             'sample_environment' => EnvironmentalMedium::class, 'method' => SamplingMethod::class, 'status' => SamplingPlanStatus::class, 'status_before_archive' => SamplingPlanStatus::class,
-            'area' => 'array', 'line' => 'array', 'settings' => 'array', 'seasons' => 'array', 'target_density' => 'float', 'target_points' => 'integer',
+            'area' => 'array', 'line' => 'array', 'settings' => 'array', 'seasons' => 'array', 'field_requirements' => 'array', 'target_density' => 'float', 'target_points' => 'integer',
             'approved_at' => 'datetime', 'version' => 'integer', 'version_number' => 'integer',
         ];
     }

@@ -10,6 +10,7 @@ use App\Enums\SiteType;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\BelongsToProject;
 use App\Models\Concerns\HasVersion;
+use App\Support\Projects\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -91,6 +92,7 @@ class SamplingSite extends Model
             'coordinate_source' => CoordinateSource::class,
             'coordinate_accuracy' => 'decimal:2',
             'coordinates_captured_at' => 'datetime',
+            'proposal_decided_at' => 'datetime',
             'version' => 'integer',
         ];
     }
@@ -155,10 +157,19 @@ class SamplingSite extends Model
         return $this->morphOne(Attachment::class, 'attachable')->where('is_cover', true);
     }
 
-    /** Without the archived ones. @param  Builder<self>  $query */
+    /** Without the archived ones and those that wait for an approval. @param  Builder<self>  $query */
     public function scopeCurrent(Builder $query): void
     {
-        $query->whereNot('site_status', SiteStatus::Archived);
+        $query->whereNotIn('site_status', [SiteStatus::Archived, SiteStatus::Proposed]);
+    }
+
+    /** A proposed site is only for the people who work in the project. @param  Builder<self>  $query */
+    public function scopeVisibleTo(Builder $query, User $user): void
+    {
+        $access = ProjectAccess::for($user);
+        $access->limitRecords($query);
+        $internal = $access->internalProjects();
+        $internal === null || $query->where(fn (Builder $q) => $q->whereNot($q->qualifyColumn('site_status'), SiteStatus::Proposed)->orWhereIn($q->qualifyColumn('project_id'), $internal));
     }
 
     /**
@@ -173,6 +184,6 @@ class SamplingSite extends Model
 
     protected function tenantParents(): array
     {
-        return ['project_id' => Project::class];
+        return ['project_id' => Project::class, 'proposed_in_visit_id' => SamplingVisit::class];
     }
 }

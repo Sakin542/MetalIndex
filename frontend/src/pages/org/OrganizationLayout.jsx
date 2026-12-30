@@ -6,7 +6,7 @@ import { BTN, PANEL } from '../../components/dashboard/ui.jsx'
 import { StatusBadge } from '../../components/access/ui.jsx'
 import WorkspaceGate, { LostAccess } from '../../components/organization/WorkspaceGate.jsx'
 import { OrganizationLogo, RoleBadge } from '../../components/organization/parts.jsx'
-import { ORG_STATUS, runsOrganization, supervises } from '../../lib/organizations.js'
+import { managesField, ORG_STATUS, runsOrganization, supervises } from '../../lib/organizations.js'
 
 const TABS = [
   ['Overview', ''],
@@ -14,7 +14,7 @@ const TABS = [
   ['Invitations', 'invitations', supervises],
   ['Departments', 'departments'],
   ['Teams', 'teams'],
-  ['Settings', 'settings', runsOrganization],
+  ['Settings', 'settings', (org, user) => runsOrganization(org) || managesField(org, user)],
   ['Roles & Permissions', 'roles'],
 ]
 

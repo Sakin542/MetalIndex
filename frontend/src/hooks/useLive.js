@@ -6,6 +6,7 @@ import { currentOrganization } from '../lib/workspace.js'
 export const CHECK_MS = 30000
 /** shortcut: every project is one signed channel. The others follow with the 20 seconds of useApi; sign several at once when people have more projects. */
 const MAX_PROJECTS = 30
+const ANSWERS = ['pusher:subscription_succeeded', 'pusher:subscription_error']
 
 let connection = null // { echo, users, channels } for all parts of all pages
 
@@ -29,11 +30,20 @@ function join() {
   mine.users += 1
   return {
     ready: mine.echo,
-    /** Several parts of a page can listen to one channel. Returns how to stop. */
-    listen: (echo, name, event, fn) => {
+    /**
+     * Several parts of a page can listen to one channel. Returns how to stop.
+     * joined(missed): the API signed the channel, or refused it; missed: messages before this moment did not arrive.
+     */
+    listen: (echo, name, event, fn, joined) => {
       mine.channels[name] = (mine.channels[name] ?? 0) + 1
-      echo.private(name).listen(event, fn)
+      const channel = echo.private(name)
+      const socket = channel.subscription
+      const answer = () => joined(true)
+      ANSWERS.forEach((answered) => socket.bind(answered, answer))
+      channel.listen(event, fn)
+      if (socket.subscribed) joined(false)
       return () => {
+        ANSWERS.forEach((answered) => socket.unbind(answered, answer))
         mine.channels[name] -= 1
         if (mine.channels[name]) echo.private(name).stopListening(event, fn)
         else echo.leave(name)
@@ -53,8 +63,8 @@ function join() {
 
 /**
  * Live messages about some projects. event: 'spatial' or 'samples'.
- * onChange(message or null): null after a lost connection came back, and at every check without one; then load the newest.
- * Returns { state, at }. state: 'live' (WebSocket), 'checking' (there is none: asks every 30 seconds), 'reconnecting' (it was lost: the same)
+ * onChange(message or null): null when the channels were joined, also again after a lost connection, and at every check without one; then load the newest.
+ * Returns { state, at }. state: 'live' (WebSocket, every channel joined), 'checking' (there is none: asks every 30 seconds), 'reconnecting' (it was lost: the same)
  * or 'offline' (the API does not answer). at: when the page was last sure to be up to date.
  */
 export function useLive(projects, userId, event, onChange) {
@@ -70,6 +80,8 @@ export function useLive(projects, userId, event, onChange) {
     let lost = false
     let echo = null
     let stops = []
+    let behind = false // messages were missed
+    let waiting = new Set() // channels that are not joined yet
     const { ready, listen, leave } = join()
     const names = list.split(',').map((project) => `project.${currentOrganization()}.${project}.${userId}`)
     const tell = (message) => {
@@ -88,14 +100,19 @@ export function useLive(projects, userId, event, onChange) {
         if (!gone && !err.response) setStatus((s) => ({ ...s, state: 'offline' }))
       }
     }
+    const live = () => {
+      if (gone || !connected || waiting.size) return
+      lost = false
+      setStatus({ state: 'live', at: Date.now() })
+      if (behind) change.current(null)
+      behind = false
+    }
     const follow = ({ current }) => {
       connected = current === 'connected'
-      if (connected) {
-        setStatus({ state: 'live', at: Date.now() })
-        if (lost) change.current(null) // what was missed in between
-        lost = false
-      } else if (['unavailable', 'failed', 'disconnected'].includes(current) || (current === 'connecting' && stops.length > 0)) {
+      if (connected) live()
+      else if (['unavailable', 'failed', 'disconnected'].includes(current) || (current === 'connecting' && stops.length > 0)) {
         lost = true
+        waiting = new Set(names)
         setStatus((s) => (s.state === 'live' ? { ...s, state: 'reconnecting' } : s))
       }
     }
@@ -103,8 +120,13 @@ export function useLive(projects, userId, event, onChange) {
       if (gone || !made) return
       echo = made
       echo.connector.pusher.connection.bind('state_change', follow)
+      waiting = new Set(names)
       follow({ current: echo.connector.pusher.connection.state })
-      stops = names.map((name) => listen(echo, name, `.${event}.changed`, tell))
+      stops = names.map((name) => listen(echo, name, `.${event}.changed`, tell, (missed) => {
+        waiting.delete(name)
+        behind ||= missed
+        live()
+      }))
     })
     const timer = setInterval(check, CHECK_MS)
     const offline = () => { connected = false; lost = true; setStatus((s) => ({ ...s, state: 'offline' })) }

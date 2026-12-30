@@ -15,7 +15,7 @@ export const TYPE_GROUPS = [
 export const SITE_TYPES = TYPE_GROUPS.flatMap(([, types]) => types)
 const groupOf = (type) => TYPE_GROUPS.find(([, types]) => types.some(([value]) => value === type))?.[0]
 
-export const SITE_STATUS = list('planned active inactive archived')
+export const SITE_STATUS = list('planned active inactive proposed archived')
 export const PURPOSES = [['impact', 'Impact'], ['upstream', 'Upstream'], ['downstream', 'Downstream'], ['background', 'Background or control'], ['reference', 'Reference']]
 export const ENVIRONMENTS = list('water soil sediment other')
 export const SOURCES = [['gps', 'GPS device'], ['phone', 'This phone or computer'], ['map', 'Chosen on the map'], ['imported', 'Imported'], ['manual', 'Typed in']]

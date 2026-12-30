@@ -95,9 +95,9 @@ export function missingOf(values, type, savedContainers = 0) {
 
 export const needsReason = (values, base) => !!base && base.status !== 'planned' && PROTECTED.some((key) => values[key] !== base[key])
 
-const NESTED = ['details', 'readings']
+const NESTED = ['details', 'readings', 'field_reasons']
 const flat = (values) => Object.fromEntries(Object.entries(values).flatMap(([key, value]) => (['containers', 'reason'].includes(key) ? [] : NESTED.includes(key) ? Object.entries(value).map(([name, v]) => [`${key}.${name}`, v]) : [[key, value]])))
-const read = (values, path) => {
+export const read = (values, path) => {
   const [key, name] = path.split('.')
   return name ? values[key][name] : values[key]
 }

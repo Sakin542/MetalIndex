@@ -38,6 +38,7 @@ export function bodyOf({ project_id: _project, note_category: _category, note_bo
   const fields = detailsOf(values.site_type).map((f) => f.key)
   return {
     ...toBody(values),
+    ...(site?.site_status === 'proposed' ? { site_status: undefined } : {}), // decided on the page of the visit
     details: Object.fromEntries(fields.filter((key) => values.details[key] !== '').map((key) => [key, values.details[key]])),
     type_description: values.site_type === 'other' ? values.type_description || null : null,
     sampling_environment: values.site_type === 'other' ? values.sampling_environment || null : null,
@@ -85,7 +86,7 @@ function Basics({ form, site, project, onProject }) {
         </>
       )}
       {extra.map(detail)}
-      <Field label="Status" error={errors.site_status}><select {...bind('site_status')}><Options list={SITE_STATUS.filter(([v]) => v !== 'archived')} /></select></Field>
+      <Field label="Status" error={errors.site_status} hint={values.site_status === 'proposed' ? 'A Project Manager decides about it in the field record of the visit.' : undefined}><select {...bind('site_status')} disabled={values.site_status === 'proposed'}><Options list={SITE_STATUS.filter(([v]) => v !== 'archived' && (v !== 'proposed' || values.site_status === v))} /></select></Field>
       <Field label="Field code" error={errors.field_code} hint="The label your team uses, if it has one."><input maxLength={50} {...bind('field_code')} /></Field>
       <Field label="Land use" error={errors.land_use}><input list={list} maxLength={100} {...bind('land_use')} /></Field>
       <datalist id={list}>{LAND_USE.map((use) => <option key={use} value={use} />)}</datalist>

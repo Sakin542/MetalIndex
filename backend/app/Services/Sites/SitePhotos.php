@@ -25,15 +25,15 @@ class SitePhotos
 
     public function __construct(private readonly ProjectHistory $history) {}
 
-    /** @param  array<string, mixed>  $values  caption, direction, taken_on */
-    public function add(User $actor, SamplingSite $site, UploadedFile $upload, array $values): Attachment
+    /** @param  array<string, mixed>  $values  caption, direction, taken_on  @param  array<string, mixed>  $field  More columns of a photo from the field */
+    public function add(User $actor, SamplingSite $site, UploadedFile $upload, array $values, array $field = [], ?PhotoFile $photo = null): Attachment
     {
-        $photo = PhotoFile::from($upload); // before the lock: this takes a moment
+        $photo ??= PhotoFile::from($upload); // before the lock: this takes a moment
         $path = TenantFiles::put($photo->image, 'site-photos', $photo->extension);
         $thumbnail = TenantFiles::put($photo->thumbnail, 'site-photos', 'jpg');
 
         try {
-            return ProjectTransaction::run($actor, $site->project, 'update', function (Project $project, SamplingSite $site) use ($actor, $upload, $values, $photo, $path, $thumbnail) {
+            return ProjectTransaction::run($actor, $site->project, 'update', function (Project $project, SamplingSite $site) use ($actor, $upload, $values, $photo, $path, $thumbnail, $field) {
                 SiteService::requireNotArchived($site);
                 $count = $site->photos()->count();
                 $count < self::MAX || throw ApiException::conflict('A site can have '.self::MAX.' photos. Remove one first.');
@@ -45,6 +45,7 @@ class SitePhotos
                     'description' => $values['caption'] ?? null, 'direction' => $values['direction'] ?? null, 'taken_on' => $values['taken_on'] ?? $photo->takenOn,
                     'is_cover' => $count === 0 || $site->cover()->doesntExist(),
                     'distance_m' => $photo->place === null ? null : min(4_000_000_000, (int) round(Coordinate::metres($photo->place[0], $photo->place[1], $site->latitude, $site->longitude))),
+                    ...$field,
                 ]);
                 $this->history->add($site, 'site_photo_added', "Added a photo to {$site->site_code}", null, $this->readable($file));
 
@@ -62,7 +63,8 @@ class SitePhotos
     {
         return ProjectTransaction::run($actor, $site->project, 'update', function (Project $project, SamplingSite $site) use ($photo, $values) {
             SiteService::requireNotArchived($site);
-            $photo = $site->photos()->findOrFail($photo->getKey());
+            $photo = $site->photos()->with('visit')->findOrFail($photo->getKey());
+            $photo->visit?->requireUnlocked();
             $before = $this->readable($photo);
             array_key_exists('caption', $values) && $photo->description = $values['caption'];
             $photo->fill(array_intersect_key($values, ['direction' => 0, 'taken_on' => 0]));
@@ -86,7 +88,8 @@ class SitePhotos
     {
         ProjectTransaction::run($actor, $site->project, $photo->user_id === $actor->getKey() ? 'update' : 'delete', function (Project $project, SamplingSite $site) use ($photo) {
             SiteService::requireNotArchived($site);
-            $photo = $site->photos()->findOrFail($photo->getKey());
+            $photo = $site->photos()->with('visit')->findOrFail($photo->getKey());
+            $photo->visit?->requireUnlocked();
             $photo->delete();
             $photo->is_cover && $site->photos()->first()?->update(['is_cover' => true]);
             $this->history->add($site, 'site_photo_removed', "Removed a photo of {$site->site_code}", $this->readable($photo));

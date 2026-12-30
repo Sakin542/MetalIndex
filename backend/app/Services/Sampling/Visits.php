@@ -155,6 +155,7 @@ class Visits
     private function change(User $actor, SamplingVisit $visit, string $ability, \Closure $change): mixed
     {
         return ProjectTransaction::run($actor, $visit->plan->project, $ability, function (Project $project, SamplingVisit $visit) use ($change) {
+            $visit->requireUnlocked();
             $plan = $visit->plan;
             $plan->status !== SamplingPlanStatus::Archived || throw ApiException::conflict('This plan is archived. Restore it before you change its visits.');
 

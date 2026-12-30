@@ -295,6 +295,9 @@ Visits outside the dates of the project, and people with two visits on the same 
 **Schedule** in the sidebar shows the visits of all your projects as a calendar or a list. Visits are whole days, so a
 time zone never shifts them.
 
+A visit is carried out in **Field Mode** on a phone: [FIELD.md](FIELD.md). In the plan, **Required in each visit** sets the
+blanks, duplicates and photos that the review of a visit asks for.
+
 ## 14. Export
 
 | File | Content |

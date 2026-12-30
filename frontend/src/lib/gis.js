@@ -25,6 +25,7 @@ const LETTERS = {
 const STATUS_MARK = {
   active: { fill: '#2f7d1f', stroke: '#ffffff', ink: '#ffffff', width: 2 }, planned: { fill: '#ffffff', stroke: '#1f5fb4', ink: '#1f5fb4', width: 2, dash: [3, 2] },
   inactive: { fill: '#b5480a', stroke: '#2b1203', ink: '#ffffff', width: 3 }, archived: { fill: '#e6e9eb', stroke: '#59636b', ink: '#3f484f', width: 1.5 },
+  proposed: { fill: '#fff3c4', stroke: '#7a4b00', ink: '#5c3900', width: 2, dash: [1, 2] },
 }
 const groupOf = (type) => TYPE_GROUPS.find(([, types]) => types.some(([value]) => value === type))?.[0] ?? 'Other'
 

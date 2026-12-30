@@ -21,7 +21,7 @@ class SampleContainer extends Model
 
     protected $fillable = [
         'sample_id', 'number', 'type', 'amount', 'unit', 'purpose', 'condition', 'storage_place', 'preservation_method', 'preservation_chemical',
-        'preservation_amount', 'preservation_ph', 'storage_temperature', 'preserved_at', 'preserved_by', 'exception_reason',
+        'preservation_amount', 'preservation_ph', 'storage_temperature', 'preserved_at', 'preserved_by', 'exception_reason', 'field_uuid',
     ];
 
     /** Changing one of these after the collection needs a reason. */

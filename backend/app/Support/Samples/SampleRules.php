@@ -7,6 +7,7 @@ use App\Enums\FieldReading;
 use App\Enums\QcKind;
 use App\Enums\SampleType;
 use App\Support\Sites\Coordinate;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /** What may be written in each field of a sample: the same for the form and a CSV file. What belongs together is checked by SampleChecks. */
@@ -46,6 +47,10 @@ final class SampleRules
             'depth_unit' => ['nullable', Rule::in(['cm', 'm'])], 'depth_reference' => ['nullable', Rule::enum(DepthReference::class)],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'], 'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'],
             'gps_accuracy' => ['nullable', 'numeric', 'between:0,100000'],
+            // How a position was found, and why somebody went on although something looked wrong. See STEP 16.
+            'gps_source' => ['sometimes', 'nullable', Rule::in(['gps', 'manual', 'map'])], 'gps_altitude' => ['sometimes', 'nullable', 'numeric', 'between:-500,9000'],
+            'gps_captured_at' => ['sometimes', 'nullable', 'date', 'before_or_equal:+5 minutes'], 'unplanned_reason' => ['sometimes', ...$text(500)],
+            'field_reasons' => ['sometimes', 'nullable', 'array', 'max:40'], 'field_reasons.*' => ['string', 'max:500'],
             ...self::nested('containers.*.', self::container()), 'containers' => ['nullable', 'array', 'list', 'max:'.SampleLists::MAX_CONTAINERS],
             ...self::readings(),
         ];
@@ -133,7 +138,8 @@ final class SampleRules
         foreach (['collection_time', 'planned_time'] as $time) {
             ($columns[$time] ?? null) === null || $columns[$time] .= ':00'; // the way the database gives it back
         }
-        foreach (['composite_parts', 'team_member_ids'] as $list) {
+        isset($columns['gps_captured_at']) && $columns['gps_captured_at'] = Carbon::parse($columns['gps_captured_at'])->utc();
+        foreach (['composite_parts', 'team_member_ids', 'field_reasons'] as $list) {
             array_key_exists($list, $columns) && $columns[$list] = $columns[$list] ?: null;
         }
         foreach (['collection_kind' => 'grab', 'qc_kind' => QcKind::Normal->value] as $key => $default) {

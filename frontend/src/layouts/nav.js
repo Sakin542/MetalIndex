@@ -1,9 +1,9 @@
 import {
   Activity, AlertTriangle, Barcode, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, ListChecks, ListTodo, Lock,
-  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Radar, Ruler, ScanLine, Search, ShieldCheck, Snowflake, SquareKanban, StickyNote, TestTube, TrendingUp, UserRound, Users, Waypoints,
+  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Radar, Radio, Ruler, ScanLine, Search, ShieldCheck, Smartphone, Snowflake, SquareKanban, StickyNote, TestTube, TrendingUp, UserRound, Users, Waypoints,
 } from 'lucide-react'
 
-/** Section -> [label, icon, path, permissions (any of them)]. App.jsx guards the research pages with the same permissions. */
+/** Section -> [label, icon, path below /dashboard or one that starts with /, permissions (any of them)]. App.jsx guards the research pages with the same permissions. */
 export const NAV = [
   [null, [
     ['Dashboard', Home, ''],
@@ -15,6 +15,8 @@ export const NAV = [
     ['Tasks', ClipboardList, 'tasks', ['projects.view']],
     ['Sampling plans', Grid3x3, 'sampling-plans', ['sampling_plans.view']],
     ['Schedule', CalendarDays, 'schedule', ['sampling_plans.view']],
+    ['Field Mode', Smartphone, '/field', ['field.collect']],
+    ['Field monitor', Radio, 'field', ['field.manage']],
     ['Sampling sites', MapPin, 'sampling-sites', ['sampling_sites.view']],
     ['Samples', TestTube, 'samples', ['samples.view']],
     ['Status board', SquareKanban, 'sample-board', ['samples.view']],
