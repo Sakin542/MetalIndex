@@ -4,8 +4,9 @@ import { ArrowLeft, ArrowRight, Check, CheckCheck, Grid3x3, MapPin } from 'lucid
 import { useApi } from '../../hooks/useApi.js'
 import { api } from '../../lib/api.js'
 import { labelOf } from '../../lib/research.js'
+import { QC_KINDS } from '../../lib/samples.js'
 import { ENVIRONMENTS, METHODS, PLANS_HOME, versionName } from '../../lib/sampling.js'
-import { BTN, BTN_GHOST, Field, PageHeader } from '../../components/dashboard/ui.jsx'
+import { BTN, BTN_GHOST, Field, INPUT, PageHeader } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Notice, Section } from '../../components/access/ui.jsx'
 import { Options } from '../../components/organization/parts.jsx'
 import SavedForm from '../../components/project/SavedForm.jsx'
@@ -42,6 +43,26 @@ function StepNav({ open, plan }) {
   )
 }
 
+const PHOTOS = [['site_overview', 'Site overview'], ['sampling_point', 'Sampling point'], ['sample', 'Sample and container'], ['label', 'Label'], ['equipment', 'Equipment']]
+/** What each visit has to bring back. The review of a visit in Field Mode asks for it. value: { qc: { kind: number }, photos: [category] } */
+function FieldNeeds({ value, onChange, errors }) {
+  const { qc = {}, photos = [] } = value ?? {}
+  const problem = Object.entries(errors).find(([key]) => key.startsWith('field_requirements'))?.[1]
+  return (
+    <fieldset className="space-y-3 rounded-xl border border-ink/12 p-4 sm:col-span-2">
+      <legend className="px-1 text-[13px] font-semibold text-ink">Required in each visit</legend>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {QC_KINDS.slice(1).map(([kind, label]) => <Field key={kind} label={`${label}s`}><input type="number" min="0" max="100" className={INPUT} value={qc[kind] ?? ''} onChange={(e) => onChange({ photos, qc: { ...qc, [kind]: e.target.value === '' ? null : Number(e.target.value) } })} /></Field>)}
+      </div>
+      <div role="group" aria-label="Required photos" className="flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-ink">
+        <span className="font-semibold">Photos:</span>
+        {PHOTOS.map(([category, label]) => <label key={category} className="flex items-center gap-2"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={photos.includes(category)} onChange={(e) => onChange({ qc, photos: e.target.checked ? [...photos, category] : photos.filter((c) => c !== category) })} /> {label}</label>)}
+      </div>
+      {problem && <p role="alert" className="text-[12.5px] text-red-600">{problem}</p>}
+    </fieldset>
+  )
+}
+
 function DetailsFields({ values, errors, bind, set, projects }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
@@ -55,10 +76,11 @@ function DetailsFields({ values, errors, bind, set, projects }) {
       <Field label="Objective" error={errors.objective} hint="The question that the samples must answer." className="sm:col-span-2"><textarea rows={3} maxLength={5000} {...bind('objective')} /></Field>
       <Field label="Assumptions" error={errors.assumptions} hint="What you take for granted, for example: the wind blows from the south." className="sm:col-span-2"><textarea rows={3} maxLength={5000} {...bind('assumptions')} /></Field>
       <Field label="Target number of points" error={errors.target_points} hint="Optional, at most 5,000. For example what the budget allows."><input type="number" min="1" max="5000" {...bind('target_points')} /></Field>
+      <FieldNeeds value={values.field_requirements} errors={errors} onChange={(needs) => set('field_requirements', needs)} />
     </div>
   )
 }
-const detailsOf = (plan) => Object.fromEntries(['name', 'sample_environment', 'objective', 'assumptions', 'target_points'].map((key) => [key, plan?.[key] ?? '']))
+const detailsOf = (plan) => ({ ...Object.fromEntries(['name', 'sample_environment', 'objective', 'assumptions', 'target_points'].map((key) => [key, plan?.[key] ?? ''])), field_requirements: { qc: {}, photos: [], ...plan?.field_requirements } })
 
 function AreaForm({ plan, form }) {
   const project = useApi(`/projects/${plan.project.id}`, {}, null, { live: false })

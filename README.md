@@ -109,7 +109,7 @@ flowchart TB
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
-| 06 | User and role management: 5 roles, 108 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 06 | User and role management: 5 roles, 110 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
@@ -119,7 +119,8 @@ flowchart TB
 | 13 | Advanced spatial analysis with live updates: distribution, heatmaps, hotspots, buffers, distance, interpolation, contours, pollution zones, versions, snapshots, exports ([docs](SPATIAL.md)) | **Done** |
 | 14 | Sample management: safe IDs, field record per type, containers, holding times, status workflow and board, live updates, CSV import and export ([docs](SAMPLES.md)) | **Done** |
 | 15 | QR and barcode tracking: codes per container, labels, scanning, custody tracking, timeline, check lists, tracking board, live updates ([docs](TRACKING.md)) | **Done** |
-| 16+ | Offline field entry, transfer with signatures, management of standards and indices, AI/ML | Planned |
+| 16 | Field data collection: installable Field Mode for phones that also works offline, GPS, photos, notes, sync without duplicates, field record signature, live field monitor, PDF ([docs](FIELD.md)) | **Done** |
+| 17+ | Transfer between people with signatures, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -143,7 +144,8 @@ What works today:
 - Dashboard pages refresh themselves: a change by somebody else appears within about 20 seconds.
 - Spatial analyses that follow the approved results by themselves: a newly approved result redraws the open maps and the dashboard map within seconds, without a refresh. Each map names its data, method, limits and uncertainty.
 - Samples with an ID that is never used twice, a field record for each type, containers with holding times, and a status history that nobody can edit. Open pages show the change of somebody else within about a second.
-- 943 automated backend tests, 366 frontend tests and 30 tests of the Python calculations.
+- A sampling visit on a phone, with or without internet: position, containers, readings, labels, photos, notes and signature. Nothing is lost or saved twice, and the team follows it live.
+- Tests: 1,074 for the API, 516 for the website, 17 in a real browser for Field Mode, and 30 for the spatial calculations.
 
 ---
 
@@ -1638,6 +1640,7 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/sampling-plans`, `/sampling-plans/{id}/generate`, `/points`, `/approve`, `/versions`, `/create-sites`, `/visits`, `/export`, `/sampling-visits` | People of the project, by project role ([SAMPLING.md](SAMPLING.md)) |
 | `*` | `/samples`, `/projects/{id}/samples`, `/visits/{id}/samples`, `/samples/{id}/status`, `/containers`, `/readings`, `/photos`, `/history`, `/samples/import`, `/preservation-rules` | People of the project, by project role ([SAMPLES.md](SAMPLES.md#14-api-reference)) |
 | `*` | `/scan/{code}`, `/samples/{id}/timeline`, `/containers/{id}/codes`, `/custody-events`, `/projects/{id}/labels`, `/label-batches`, `/check-lists`, `/tracking-board` | People of the project, by project role ([TRACKING.md](TRACKING.md#14-api-reference)) |
+| `*` | `/visits/{id}/offline-package`, `/start`, `/finish`, `/reopen`, `/notes`, `/signatures`, `/validation`, `/field-record`, `/sync/batch`, `/sync/status`, `/sync/photos`, `/projects/{id}/field-monitor` | People of the project, by project role ([FIELD.md](FIELD.md#17-api-reference)) |
 | `*` | `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
@@ -2015,6 +2018,9 @@ The Vite dev server forwards `/api` and `/sanctum` to Laravel, so login cookies 
 **GPS of a phone:** browsers give the position only on HTTPS or localhost. On a phone that opens
 `http://<your computer>:5173`, type the coordinates or use the map ([SITES.md](SITES.md#3-coordinates)).
 
+**Field Mode on a phone:** open `/field`. Offline use needs a build and HTTPS or a USB cable; the steps for Android and iPhone
+are in [FIELD.md](FIELD.md#2-testing-on-a-real-phone-https).
+
 **Camera for scanning:** the same rule. Without HTTPS, type the code or use a USB or Bluetooth scanner
 ([TRACKING.md](TRACKING.md#5-scanning)).
 
@@ -2045,7 +2051,7 @@ MAIL_FROM_ADDRESS="you@gmail.com"
 
 </div>
 
-Terminal 4 is for spatial analyses and long imports, 5 and 6 are for live updates. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses and labels also need Python: [SPATIAL.md](SPATIAL.md#1-setup), [TRACKING.md](TRACKING.md#1-setup).
+Terminal 4 is for spatial analyses, long imports and PDF field records, 5 and 6 are for live updates. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses and labels also need Python: [SPATIAL.md](SPATIAL.md#1-setup), [TRACKING.md](TRACKING.md#1-setup).
 Later steps add the Python analytics service (`uvicorn main:app --port 8001`) and Laravel Horizon.
 
 ---
@@ -2891,8 +2897,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 15 (see [Current Progress](#current-progress)) |
-| Next | STEP 16 |
+| Completed | STEP 01 to STEP 16 (see [Current Progress](#current-progress)) |
+| Next | STEP 17 |
 | Development | Active |
 
 </div>
@@ -2913,8 +2919,7 @@ Advanced Spatial Modeling
 Automated Literature Analysis
 Research Recommendation Engine
 Digital Laboratory Integration
-Mobile Field Application
-Offline Synchronization
+Native Mobile Applications
 Advanced Environmental Risk Modeling
 Open Research Data Portal
 ```

@@ -47,7 +47,7 @@ class PlanService
             // Read again when it is chosen again: the study area may have changed.
             array_key_exists('area_source', $values) && $this->useStudyArea($project, $plan);
             // MySQL keeps the keys of JSON in its own order, which is no change.
-            foreach (['area', 'line', 'settings', 'seasons'] as $key) {
+            foreach (['area', 'line', 'settings', 'seasons', 'field_requirements'] as $key) {
                 $plan->isDirty($key) && $plan->getAttribute($key) == $plan->getOriginal($key) && $plan->setRawAttributes([...$plan->getAttributes(), $key => $plan->getRawOriginal($key)]);
             }
             if ($plan->isDirty('method') && $plan->points()->exists()) {

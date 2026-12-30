@@ -36,7 +36,7 @@ final class SiteRules
             'type_description' => [Rule::requiredIf($type === SiteType::Other), 'nullable', 'string', 'max:255'],
             'sampling_environment' => ['nullable', Rule::enum(EnvironmentalMedium::class)->except([EnvironmentalMedium::Solid])],
             'purpose' => ['nullable', Rule::enum(SitePurpose::class)],
-            'site_status' => ['nullable', Rule::enum(SiteStatus::class)->except([SiteStatus::Archived])],
+            'site_status' => ['nullable', Rule::enum(SiteStatus::class)->except([SiteStatus::Archived, SiteStatus::Proposed])],
             'description' => $text(5000), 'access_directions' => $text(5000), 'pollution_sources' => $text(5000), 'land_use' => $text(100),
             'details' => ['nullable', $fields === [] ? 'array' : 'array:'.implode(',', array_keys($fields)), ...($type !== null && $fields === [] ? ['max:0'] : [])],
             ...collect($fields)->mapWithKeys(fn (array $rules, string $key) => ["details.{$key}" => ['nullable', ...$rules]])->all(),

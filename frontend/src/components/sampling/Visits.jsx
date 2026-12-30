@@ -7,6 +7,7 @@ import { fmtDay, labelOf } from '../../lib/research.js'
 import { EVERY, monthDays, PLANS_HOME, SEASONS, shiftMonth, versionName, VISIT_STATUS } from '../../lib/sampling.js'
 import { BTN, BTN_GHOST, Empty, Field, ICON_BTN, INPUT, Modal, today } from '../dashboard/ui.jsx'
 import { Loadable, Notice, Pagination, Section } from '../access/ui.jsx'
+import { recordPath } from '../field/desk.jsx'
 import { FormDialog, Options } from '../organization/parts.jsx'
 import { LeaveGuard } from '../project/SavedForm.jsx'
 import { LINK, Status } from '../research/RecordPage.jsx'
@@ -180,6 +181,7 @@ export function VisitList({ visits, withPlan = false, onEdit, onReport }) {
             {v.notes && <p className="whitespace-pre-line text-ink/80">{v.notes}</p>}
             <Warnings rows={v.warnings} />
             <PrepareSamples visit={v} />
+            {v.status !== 'planned' && <p><Link to={recordPath(v.id)} className={LINK}>Field record</Link></p>}
           </div>
           {(onEdit || onReport) && (
             <span className="flex gap-1">

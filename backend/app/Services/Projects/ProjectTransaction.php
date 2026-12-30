@@ -17,6 +17,28 @@ use Illuminate\Support\Facades\Gate;
  */
 final class ProjectTransaction
 {
+    /** Who answers for what somebody else wrote down, see onBehalf(). */
+    private static ?User $manager = null;
+
+    /**
+     * A Project Manager accepts what a person collected before they lost access. The records
+     * keep the name of that person; whether they may be saved is asked for the manager.
+     */
+    public static function onBehalf(User $manager, Closure $work): mixed
+    {
+        self::$manager = $manager;
+        try {
+            return $work();
+        } finally {
+            self::$manager = null;
+        }
+    }
+
+    public static function isOnBehalf(): bool
+    {
+        return self::$manager !== null;
+    }
+
     /**
      * @template T
      *
@@ -29,7 +51,7 @@ final class ProjectTransaction
             // Must stay the first query: MySQL fixes what a transaction sees at its first plain read.
             $locked = Project::query()->lockForUpdate()->findOrFail($project->getKey());
             $record = $record?->exists ? $record->newQuery()->findOrFail($record->getKey()) : $record;
-            Gate::forUser($actor)->authorize($ability, $record ?? $locked);
+            Gate::forUser(self::$manager ?? $actor)->authorize($ability, $record ?? $locked);
 
             return $change($locked, $record);
         });

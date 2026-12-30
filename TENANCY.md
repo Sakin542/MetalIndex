@@ -274,6 +274,7 @@ Other research endpoints:
 | `/projects/{id}/objectives`, `/study-area`, `/milestones`, `/activity`, `/status`, `/archive`, `/restore`, `/duplicate` (all methods) | Projects: `test_people_outside_the_project_get_404_for_everything` |
 | `/sites...`, `/projects/{id}/sites...` (all methods) | Research: `test_records_of_others_...` and `SiteAccessTest::test_nobody_outside_the_project_or_the_organization_finds_anything` |
 | `/samples...`, `/projects/{id}/samples...`, `/visits/{id}/samples`, `/preservation-rules` (all methods) | Samples: `SampleAccessTest::test_others_do_not_learn_that_it_exists` and `test_another_organization_finds_nothing` |
+| `/sync/*`, `/visits/{id}/*` of field work, `/projects/{id}/field-monitor`, `/held-records`, `/field/devices` | Field work: `FieldAccessTest`, `HeldRecordsTest` |
 | `/scan`, `/containers`, `/codes`, `/custody-events`, `/label-batches`, `/check-lists`, `/samples/{id}/timeline`, `/projects/{id}/labels`, `/tracking-board` | Tracking: `TrackingAccessTest` |
 | `/projects/{id}/objectives/{objective}`, `/milestones/{milestone}` | Projects: `test_objectives_and_milestones_of_another_project_are_not_found` |
 | `/sample-transfers/{id}/receive`, `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
@@ -290,7 +291,7 @@ Organization endpoints (`/organizations/{id}` + path):
 
 | Endpoints | Test |
 |---|---|
-| Profile, `/overview`, `/activity`, `/roles`, `/usage`, `/settings`, `/logo`, `/leave`, `/transfer-ownership`, `/archive`, `/suspend`, `/restore`, `/owner`, `/support-access` | Organization: `test_every_route_of_another_organization_answers_404` |
+| Profile, `/overview`, `/activity`, `/roles`, `/usage`, `/settings`, `/settings/field`, `/logo`, `/leave`, `/transfer-ownership`, `/archive`, `/suspend`, `/restore`, `/owner`, `/support-access` | Organization: `test_every_route_of_another_organization_answers_404` |
 | `/members...`, `/invitations...`, `/departments...`, `/teams...` (all methods) | Organization: `test_every_route_of_another_organization_answers_404`, `test_ids_of_another_organization_in_the_body_are_refused` |
 | `/activity` content | Organization: `test_the_activity_list_shows_only_the_own_organization` |
 

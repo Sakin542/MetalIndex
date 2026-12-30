@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Broadcast;
 class LiveChannels
 {
     /** Any of these lets a person listen in a project. What they get is decided for each message. */
-    private const PERMISSIONS = ['gis.view', 'samples.view'];
+    private const PERMISSIONS = ['gis.view', 'samples.view', 'sampling_plans.view'];
 
     public static function prefix(int $projectId): string
     {

@@ -44,7 +44,7 @@ class PlanResource extends JsonResource
 
         return [
             ...(new self($plan))->resolve($request), 'version_note' => $plan->version_note, 'objective' => $plan->objective, 'assumptions' => $plan->assumptions,
-            'area_source' => $plan->area_source, 'area' => $plan->area, 'line' => $plan->line, 'settings' => (object) $plan->settings, 'seasons' => $plan->seasons,
+            'area_source' => $plan->area_source, 'area' => $plan->area, 'line' => $plan->line, 'settings' => (object) $plan->settings, 'seasons' => $plan->seasons, 'field_requirements' => (object) ($plan->field_requirements ?? []),
             'target_density' => $plan->target_density, 'target_density_source' => $plan->target_density_source, 'approved_by' => $plan->approver?->name,
             'strata' => $plan->strata->map->only(['id', 'name', 'weight', 'geometry'])->all(), 'exclusions' => $plan->exclusions->map->only(['id', 'name', 'reason', 'geometry'])->all(),
             'run' => self::run($plan->latestRun), 'generated' => self::run($plan->pointsRun), 'outdated' => PlanGeneration::outdated($plan),

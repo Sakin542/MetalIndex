@@ -3,6 +3,8 @@
 namespace App\Http\Requests\Sampling;
 
 use App\Enums\EnvironmentalMedium;
+use App\Enums\FieldPhotoCategory;
+use App\Enums\QcKind;
 use App\Enums\SamplingMethod;
 use App\Http\Requests\ApiRequest;
 use App\Models\SamplingPlan;
@@ -48,6 +50,10 @@ class SavePlanRequest extends ApiRequest
             'target_density' => ['sometimes', 'nullable', 'numeric', 'between:0.0001,1000000'],
             'target_density_source' => ['nullable', 'required_with:target_density', 'string', 'max:500'],
             'assumptions' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            // What the field work of each visit has to bring back.
+            'field_requirements' => ['sometimes', 'nullable', 'array:qc,photos'],
+            'field_requirements.qc' => ['nullable', 'array:'.implode(',', array_diff(QcKind::values(), [QcKind::Normal->value]))], 'field_requirements.qc.*' => ['nullable', 'integer', 'between:0,100'],
+            'field_requirements.photos' => ['nullable', 'array', 'list'], 'field_requirements.photos.*' => [Rule::enum(FieldPhotoCategory::class), 'distinct'],
             ...($plan === null ? [] : ['version' => ['required', 'integer'], 'remove_points' => ['sometimes', 'boolean']]),
         ];
     }
@@ -70,6 +76,10 @@ class SavePlanRequest extends ApiRequest
         isset($values['area']) && $values['area'] = Shapes::area($this->input('area'));
         isset($values['line']) && $values['line'] = Shapes::line($this->input('line'));
         $this->has('settings') && $values['settings'] = PlanSettings::clean($this->plannedMethod(), $values['settings'] ?? []);
+        if (array_key_exists('field_requirements', $values)) {
+            $needs = $values['field_requirements'] ?? [];
+            $values['field_requirements'] = array_filter(['qc' => array_map(intval(...), array_filter($needs['qc'] ?? [])), 'photos' => $needs['photos'] ?? []]) ?: null;
+        }
         // Settings of another method mean nothing.
         isset($values['method']) && ! isset($values['settings']) && $this->route('plan')?->method !== $this->plannedMethod() && $values['settings'] = [];
         array_key_exists('target_density', $values) && $values['target_density'] === null && $values['target_density_source'] = null;

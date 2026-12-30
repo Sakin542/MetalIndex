@@ -37,9 +37,9 @@ class OrganizationSettingsService
      * @param  array<string, mixed>  $values  Validated by UpdateSettingsRequest.
      * @return array<string, mixed>
      */
-    public function update(User $actor, Organization $organization, array $values): array
+    public function update(User $actor, Organization $organization, array $values, string $ability = 'manageSettings'): array
     {
-        return OrganizationTransaction::authorized('manageSettings', $actor, $organization, function (Organization $organization, User $actor) use ($values) {
+        return OrganizationTransaction::authorized($ability, $actor, $organization, function (Organization $organization, User $actor) use ($values) {
             $current = $this->all($organization);
             $changed = array_filter($values, fn ($value, $key) => $value !== $current[$key], ARRAY_FILTER_USE_BOTH);
 

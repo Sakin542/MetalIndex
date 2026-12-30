@@ -42,6 +42,8 @@ class RecordPolicy
     /** Drafts are written by researchers; what binds the project is up to its managers, see managePlan(). */
     private const PLAN = ['sampling_plans.view', 'sampling_plans.create', 'sampling_plans.create', 'sampling_plans.manage'];
 
+    private const FIELD_WORK = ['sampling_plans.view', 'field.collect', 'field.collect', 'field.manage'];
+
     /** Read-only in a project on hold, not only in a closed one. */
     private const STOPS_ON_HOLD = [
         Models\SamplingSite::class, Models\SiteDepth::class, Models\SiteNote::class, Models\SamplingPlan::class, Models\SamplingPlanZone::class,
@@ -50,6 +52,7 @@ class RecordPolicy
         Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleTransfer::class, Models\SampleImport::class,
         // Custody events and check lists go on: samples may still be on their way.
         Models\TrackingCode::class, Models\LabelBatch::class,
+        Models\FieldNote::class,
     ];
 
     private const FIELD_RECORD = [Models\TrackingCode::class, Models\Sample::class, Models\SampleContainer::class, Models\SampleReading::class, Models\SampleStatusChange::class, Models\SampleImport::class];
@@ -78,6 +81,13 @@ class RecordPolicy
         Models\LabelBatch::class => ['samples.print_labels', 'samples.print_labels', 'samples.print_labels', 'samples.manage_codes'],
         Models\CustodyEvent::class => ['samples.view', 'samples.track', 'samples.track', 'samples.track'],
         Models\CheckList::class => ['samples.view', 'samples.track', 'samples.track', 'samples.track'],
+        // The field record; its services ask for the visit itself, see collect().
+        Models\FieldNote::class => self::FIELD_WORK,
+        Models\FieldSession::class => self::FIELD_WORK,
+        Models\FieldVisitSite::class => self::FIELD_WORK,
+        Models\FieldSignature::class => self::FIELD_WORK,
+        Models\FieldSyncRecord::class => self::FIELD_WORK,
+        Models\FieldValidationResult::class => self::FIELD_WORK,
         Models\Measurement::class => ['measurements.view', 'measurements.create', 'measurements.update', 'measurements.update'],
         Models\QAQCRecord::class => ['qaqc.view', 'qaqc.create', 'qaqc.create', 'qaqc.create'],
         Models\Dataset::class => ['datasets.view', 'datasets.upload', 'datasets.manage', 'datasets.manage'],
@@ -270,6 +280,52 @@ class RecordPolicy
         return $inTeam ? $this->inOpenProject($access, $visit, true) : $this->managePlanVisible($access, $visit);
     }
 
+    /** Field work of a visit: its team, and the managers. */
+    public function collect(User $user, SamplingVisit $visit): Response
+    {
+        return $this->isVisible($user, $visit) ? $this->collectVisible(ProjectAccess::for($user), $visit) : Response::denyAsNotFound();
+    }
+
+    public function collectVisible(ProjectAccess $access, SamplingVisit $visit): Response
+    {
+        $assigned = $access->worksIn($visit->projectId()) && ($access->manages($visit->projectId()) || $visit->team->contains('user_id', $access->user->getKey()));
+
+        return $this->inOpenProject($access, $visit, $assigned && $access->may('field.collect'));
+    }
+
+    /** Reopen a visit, approve sites, decide about held records. */
+    public function manageField(User $user, SamplingVisit|Project $record): Response
+    {
+        if (! $this->isVisible($user, $record)) {
+            return Response::denyAsNotFound();
+        }
+        $access = ProjectAccess::for($user);
+
+        return $this->inOpenProject($access, $record, $access->manages($record->projectId()) && $access->may('field.manage'));
+    }
+
+    /** The field monitor. It is only read, so also of a project on hold: held records can wait there. */
+    public function monitorField(User $user, Project $project): Response
+    {
+        $access = ProjectAccess::for($user);
+
+        return $this->isVisible($user, $project) ? $this->allowIf(self::monitors($access, $project->id)) : Response::denyAsNotFound();
+    }
+
+    public static function monitors(ProjectAccess $access, int $projectId): bool
+    {
+        return $access->organization->support !== null || (($access->runsOrganization() || $access->leads($projectId)) && $access->may('field.manage'));
+    }
+
+    /** Whoever does not work in the project, e.g. a viewer, reads finished visits only. */
+    public function viewField(User $user, SamplingVisit $visit): Response
+    {
+        $access = ProjectAccess::for($user);
+
+        return $this->isVisible($user, $visit) && ($visit->finished_at !== null || $access->seesInternal($visit->projectId()))
+            ? $this->allowIf($access->organization->support !== null || $access->may('sampling_plans.view')) : Response::denyAsNotFound();
+    }
+
     /** A copy that stays as it is: whoever may analyse, also of the analyses of others. */
     public function snapshot(User $user, SpatialAnalysis $analysis): Response
     {
@@ -306,7 +362,7 @@ class RecordPolicy
     private function stopped(ProjectAccess $access, Model $record): ?ProjectStatus
     {
         $ofSite = in_array($record::class, self::STOPS_ON_HOLD, true)
-            || ($record instanceof Attachment && in_array($record->attachable_type, ['sampling_site', 'sample'], true));
+            || ($record instanceof Attachment && in_array($record->attachable_type, ['sampling_site', 'sample', 'sampling_visit'], true));
 
         return $ofSite ? $access->stoppedAs($record->projectId()) : $access->closedAs($record->projectId());
     }

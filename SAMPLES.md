@@ -301,6 +301,8 @@ are read-only: 409.
 | Report a custody gap after ([TRACKING.md](TRACKING.md#6-custody-events)) | 24 hours |
 | Address of the safety procedure | empty |
 
+The settings for work on the phone (required GPS accuracy, usual readings) are in [FIELD.md](FIELD.md#14-settings).
+
 ## 14. API reference
 
 All paths start with `/api/v1` and need the header `X-Organization-Id`.

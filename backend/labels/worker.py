@@ -1,5 +1,5 @@
 """
-Draws labels, QR codes, barcodes and the history of a sample: JSON in on stdin, JSON out on
+Draws labels, QR codes, barcodes, the history of a sample and field records: JSON in on stdin, JSON out on
 stdout, progress ("P 40") on stderr. Started by App\\Services\\Spatial\\Worker. It opens no
 port, no database and no address, so no code ever leaves the server.
 
@@ -260,12 +260,16 @@ def symbol(job):
 
 
 def timeline(job):
-    """A4 table with the history of a sample. Rows are as high as their longest cell."""
+    """A4 table with the history of a sample."""
+    return document({**job, "blocks": [{"type": "table", "columns": job["columns"], "rows": job["rows"]}]})
+
+
+def document(job):
+    """A4 pages: a title, then blocks one below the other. Rows are as high as their longest cell."""
     pdf = Document(format="A4")
     pdf.set_title(job["title"])
     left, right, bottom, size = 12, 198, 283, 7.5
     step = size * LINE * MM_PER_POINT
-    columns = job["columns"]  # [name, width]
     state = {"y": 0.0}
 
     def wrap(text, width):
@@ -290,42 +294,85 @@ def timeline(job):
 
     def page():
         pdf.add_page()
-        y = 12
-        if pdf.page_no() == 1:
-            pdf.write_at(left, y, pdf.shorten(job["title"], 14, right - left, True), 14, True)
-            y += 8
-            for line in job["about"]:
-                for row in wrap(line, right - left):
-                    pdf.write_at(left, y, row, size)
-                    y += step
-            y += 2
-        x = left
-        for name, width in columns:
-            pdf.write_at(x, y, name, size, True)
-            x += width
-        y += step + 0.6
-        pdf.set_line_width(0.2)
-        pdf.line(left, y, right, y)
-        state["y"] = y + 1
-        pdf.write_at(left, 287, job["footer"], 6)
+        state["y"] = 12
+        pdf.write_at(left, 287, pdf.shorten(job["footer"], 6, right - left - 15), 6)
         pdf.write_at(right - 10, 287, str(pdf.page_no()), 6)
 
-    page()
-    for i, cells in enumerate(job["rows"], 1):
-        wrapped = [wrap(text, width - 2) for text, (_, width) in zip(cells, columns)]
-        for at in range(max(map(len, wrapped))):
-            if state["y"] + step > bottom:
-                page()
+    def text(lines):
+        for line in lines:
+            for row in wrap(line, right - left):
+                state["y"] + step <= bottom or page()
+                pdf.write_at(left, state["y"], row, size)
+                state["y"] += step
+
+    def heading(block):
+        state["y"] + 20 <= bottom or page()
+        state["y"] += 4
+        pdf.write_at(left, state["y"], pdf.shorten(block["text"], 10, right - left, True), 10, True)
+        state["y"] += 6
+
+    def table(block):
+        columns = block["columns"]  # [name, width]
+
+        def head():
             x = left
-            for rows, (_, width) in zip(wrapped, columns):
-                if at < len(rows):
-                    pdf.write_at(x, state["y"], rows[at], size)
+            for name, width in columns:
+                pdf.write_at(x, state["y"], name, size, True)
                 x += width
-            state["y"] += step
-        pdf.set_line_width(0.05)
-        pdf.line(left, state["y"] + 0.4, right, state["y"] + 0.4)
-        state["y"] += 1.2
-        i % 50 or progress(5 + 85 * i // len(job["rows"]))
+            state["y"] += step + 0.6
+            pdf.set_line_width(0.2)
+            pdf.line(left, state["y"], right, state["y"])
+            state["y"] += 1
+
+        state["y"] + 3 * step <= bottom or page()
+        head()
+        for cells in block["rows"]:
+            wrapped = [wrap(cell, width - 2) for cell, (_, width) in zip(cells, columns)]
+            for at in range(max(map(len, wrapped))):
+                if state["y"] + step > bottom:
+                    page()
+                    head()
+                x = left
+                for rows, (_, width) in zip(wrapped, columns):
+                    if at < len(rows):
+                        pdf.write_at(x, state["y"], rows[at], size)
+                    x += width
+                state["y"] += step
+            pdf.set_line_width(0.05)
+            pdf.line(left, state["y"] + 0.4, right, state["y"] + 0.4)
+            state["y"] += 1.2
+            worked()
+
+    def pictures(block):
+        """Three beside each other, each with its text below it."""
+        wide, high = (right - left - 8) / 3, block["height"]
+        for i in range(0, len(block["items"]), 3):
+            some = block["items"][i:i + 3]
+            texts = [[row for line in item["lines"] for row in wrap(line, wide)] for item in some]
+            tall = high + 1 + max(map(len, texts)) * step + 3
+            state["y"] + tall <= bottom or page()
+            for column, (item, rows) in enumerate(zip(some, texts)):
+                x = left + column * (wide + 4)
+                pdf.image(io.BytesIO(base64.b64decode(item["image"])), x, state["y"], wide, high, keep_aspect_ratio=True)
+                for n, row in enumerate(rows):
+                    pdf.write_at(x, state["y"] + high + 1 + n * step, row, size)
+                worked()
+            state["y"] += tall
+
+    total = sum(len(b.get("rows", b.get("items", []))) for b in job["blocks"])
+    done = {"n": 0}
+
+    def worked():
+        done["n"] += 1
+        done["n"] % 50 or progress(5 + 85 * done["n"] // total)
+
+    page()
+    pdf.write_at(left, state["y"], pdf.shorten(job["title"], 14, right - left, True), 14, True)
+    state["y"] += 8
+    text(job["about"])
+    state["y"] += 2
+    for block in job["blocks"]:
+        {"heading": heading, "text": lambda b: text(b["lines"]), "table": table, "pictures": pictures}[block["type"]](block)
     return bytes(pdf.output())
 
 
@@ -333,7 +380,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8")
     job = json.load(sys.stdin)
     progress(3)
-    made = {"labels": labels, "test_page": test_page, "symbol": symbol, "timeline": timeline}[job["task"]](job)
+    made = {"labels": labels, "test_page": test_page, "symbol": symbol, "timeline": timeline, "document": document}[job["task"]](job)
     json.dump({"file": base64.b64encode(made).decode()}, sys.stdout)
 
 

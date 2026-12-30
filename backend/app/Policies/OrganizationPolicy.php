@@ -62,6 +62,21 @@ class OrganizationPolicy
         return $this->check($user, $organization, Permission::ManageSettings);
     }
 
+    /** The settings of field work also belong to the Project Managers of the organization. */
+    public function viewFieldSettings(User $user, Organization $organization): Response
+    {
+        $access = OrganizationAccess::for($user, $organization);
+
+        return $access->membership !== null && $user->hasPermission('field.manage') ? Response::allow() : $this->viewSettings($user, $organization);
+    }
+
+    public function manageFieldSettings(User $user, Organization $organization): Response
+    {
+        $access = OrganizationAccess::for($user, $organization);
+
+        return $access->membership !== null && $user->hasPermission('field.manage') ? $access->allowUnlessReadOnly() : $access->check(Permission::ManageSettings);
+    }
+
     public function leave(User $user, Organization $organization): Response
     {
         $access = OrganizationAccess::for($user, $organization);

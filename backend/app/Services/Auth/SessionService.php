@@ -122,6 +122,15 @@ class SessionService
         $this->dropRememberCookies($request, $user);
     }
 
+    /** Ends one session of a person, known by its publicId(), whoever asks for it. */
+    public function endSession(User $user, string $publicId): void
+    {
+        $this->requireDatabaseSessions();
+        $ids = $this->table()->where('user_id', $user->getKey())->pluck('id')->filter(fn (string $id) => hash_equals($this->publicId($id), $publicId));
+        $this->table()->whereIn('id', $ids)->delete();
+        $this->rotateRememberToken($user);
+    }
+
     /** Signs every device out except the one making the request. */
     public function endOtherDevices(Request $request, User $user): void
     {
@@ -160,7 +169,7 @@ class SessionService
         $user->forceFill(['remember_token' => Str::random(60)])->save();
     }
 
-    private function publicId(string $sessionId): string
+    public function publicId(string $sessionId): string
     {
         return hash_hmac('sha256', $sessionId, (string) config('app.key'));
     }

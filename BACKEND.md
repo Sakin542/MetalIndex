@@ -37,6 +37,8 @@ Built so far:
   **[SAMPLES.md](SAMPLES.md)**. Live updates need a worker for the queue `live`.
 - **STEP 15:** tracking codes, labels, scanning, custody events, check lists and the tracking board. See
   **[TRACKING.md](TRACKING.md)**. Labels need the Python packages in `labels/requirements.txt`.
+- **STEP 16:** field data collection: offline visits, sync, field notes, signatures, checks, field monitor and PDF. See
+  **[FIELD.md](FIELD.md)**. The PDF needs a worker for the queue `default`.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -393,7 +395,7 @@ All paths need the header `X-Organization-Id` ([TENANCY.md](TENANCY.md#2-how-a-r
 other organizations and of projects the person is not in answer 404.
 
 Sampling sites, sampling plans, samples and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
-[SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [SAMPLES.md, section 14](SAMPLES.md#14-api-reference), [TRACKING.md, section 14](TRACKING.md#14-api-reference),
+[SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [SAMPLES.md, section 14](SAMPLES.md#14-api-reference), [TRACKING.md, section 14](TRACKING.md#14-api-reference), [FIELD.md, section 17](FIELD.md#17-api-reference),
 [MAPS.md, section 10](MAPS.md#10-api-reference) and [SPATIAL.md, section 10](SPATIAL.md#10-api-reference). The other 14
 modules share the same six:
 
@@ -569,6 +571,7 @@ backend/
     ├── Feature/Organizations/      Organization roles, members, invitations, departments, teams, settings, migration
     ├── Feature/Tenancy/            Isolation: scope, requests, people, files, cache, jobs, visits, migration, guard
     ├── Feature/Samples/            IDs, field record, status, holding time, roles, live messages, CSV
+    ├── Feature/Field/              Sync, photos, signatures, held records, roles, monitor, PDF, shared rules, load
     ├── Feature/Research/           Isolation of every research endpoint, workflows, rules
     ├── Feature/Api/V1/             Endpoints, errors, CORS, database outage
     ├── Feature/Database/           Transactions, constraints, seeders

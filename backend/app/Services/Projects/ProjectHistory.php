@@ -17,12 +17,12 @@ use Illuminate\Database\Eloquent\Model;
 /** The change history of a project, a sampling site, a sampling plan or a sample: who, what, when, old value and new value. */
 class ProjectHistory
 {
-    private const HIDDEN = ['id', 'organization_id', 'project_id', 'version', 'created_at', 'updated_at', 'position', 'project_manager_id', 'import_key', 'status_before_archive', 'sampling_site_id', 'created_by', 'root_plan_id', 'version_number'];
+    private const HIDDEN = ['id', 'organization_id', 'project_id', 'version', 'created_at', 'updated_at', 'position', 'project_manager_id', 'import_key', 'status_before_archive', 'field_uuid', 'proposed_in_visit_id', 'sampling_site_id', 'created_by', 'root_plan_id', 'version_number'];
 
     /** Of a sample. What is worked out from other fields is left out, and so is the status: it has a history of its own. */
     private const HIDDEN_OF_SAMPLE = [
         'id', 'organization_id', 'project_id', 'version', 'created_at', 'updated_at', 'created_by', 'status', 'sample_code', 'collected_at', 'entered_at', 'depth_top_m', 'depth_bottom_m',
-        'site_distance_m', 'holding_ends_at', 'request_key', 'import_key', 'prepared_key', 'sampling_plan_point_id', 'received_at_lab_at',
+        'site_distance_m', 'holding_ends_at', 'request_key', 'import_key', 'prepared_key', 'sampling_plan_point_id', 'received_at_lab_at', 'field_uuid', 'field_reasons',
     ];
 
     /** Column of a sample => what people call it */
@@ -93,6 +93,7 @@ class ProjectHistory
                 $key === 'boundary' && $record instanceof ProjectStudyArea => $this->points($value).' points',
                 in_array($key, ['area', 'line'], true) && $record instanceof SamplingPlan => $this->countPoints($value['coordinates']).' points',
                 $key === 'seasons' => implode(', ', array_map(fn (array $s) => "{$s['name']} {$s['from']} to {$s['to']}", $value)),
+                $key === 'field_requirements' => implode(', ', [...array_map(fn ($n, $kind) => str_replace('_', ' ', $kind).": {$n}", $value['qc'] ?? [], array_keys($value['qc'] ?? [])), ...array_map(fn (string $c) => 'photo: '.str_replace('_', ' ', $c), $value['photos'] ?? [])]),
                 $key === 'settings' => implode(', ', array_map(fn ($v, $k) => str_replace('_', ' ', $k).': '.(is_array($v) ? implode(' ', $v) : $v), $value, array_keys($value))),
                 $value instanceof BackedEnum => $value->value,
                 $key === 'coordinates_captured_at' => $value->format('Y-m-d H:i'),

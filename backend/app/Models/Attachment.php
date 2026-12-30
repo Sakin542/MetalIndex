@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\UtcDateTime;
 use App\Enums\AttachmentCategory;
+use App\Enums\FieldPhotoCategory;
 use App\Enums\PhotoDirection;
 use App\Models\Concerns\BelongsToOrganization;
 use App\Models\Concerns\BelongsToProject;
@@ -39,6 +41,7 @@ class Attachment extends Model
         'taken_on',
         'is_cover',
         'distance_m',
+        'field_uuid', 'sampling_visit_id', 'field_category', 'photo_source', 'captured_at', 'latitude', 'longitude', 'gps_accuracy', 'original_sha256',
     ];
 
     protected static function booted(): void
@@ -83,6 +86,9 @@ class Attachment extends Model
             'taken_on' => 'date',
             'is_cover' => 'boolean',
             'distance_m' => 'integer',
+            'field_category' => FieldPhotoCategory::class,
+            'captured_at' => UtcDateTime::class,
+            'latitude' => 'decimal:7', 'longitude' => 'decimal:7', 'gps_accuracy' => 'decimal:2',
         ];
     }
 
@@ -96,6 +102,12 @@ class Attachment extends Model
     public function project(): BelongsTo
     {
         return $this->belongsTo(Project::class);
+    }
+
+    /** The field work it was taken during. @return BelongsTo<SamplingVisit, $this> */
+    public function visit(): BelongsTo
+    {
+        return $this->belongsTo(SamplingVisit::class, 'sampling_visit_id');
     }
 
     /** @return MorphTo<Model, $this> */
@@ -117,6 +129,6 @@ class Attachment extends Model
         $model = $type === null ? null : Relation::getMorphedModel($type);
         $isTenantModel = $model !== null && in_array(BelongsToOrganization::class, class_uses_recursive($model), true);
 
-        return ['project_id' => Project::class, 'attachable_id' => $isTenantModel ? $model : null];
+        return ['project_id' => Project::class, 'attachable_id' => $isTenantModel ? $model : null, 'sampling_visit_id' => SamplingVisit::class];
     }
 }

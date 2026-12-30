@@ -36,6 +36,7 @@ import { permissionsOf } from './layouts/nav.js'
 // Loaded on demand: the map library and its borders are large.
 const MapPage = lazy(() => import('./pages/MapPage.jsx'))
 const PhotoCreditsPage = lazy(() => import('./pages/PhotoCreditsPage.jsx'))
+const FieldLayout = lazy(() => import('./layouts/FieldLayout.jsx'))
 const page = (load, name = 'default') => lazy(() => load().then((module) => ({ default: module[name] })))
 const ListPage = page(() => import('./pages/research/ListPages.jsx'), 'ListPage')
 const inbox = () => import('./pages/research/InboxPages.jsx')
@@ -66,17 +67,26 @@ const UploadLayer = page(mapLayers, 'UploadLayer')
 const spatialBuilder = () => import('./pages/spatial/SpatialBuilder.jsx')
 const NewSpatial = page(spatialBuilder, 'NewSpatial')
 const EditSpatial = page(spatialBuilder, 'EditSpatial')
+/** Field Mode: its own app for phones, which also works offline. */
+const FIELD = Object.entries({
+  'visits/:id': page(() => import('./pages/field/Visit.jsx')), 'visits/:id/sites/new': page(() => import('./pages/field/NewSite.jsx')), 'visits/:id/sites/:ref': page(() => import('./pages/field/Site.jsx')),
+  'visits/:id/samples/:ref': page(() => import('./pages/field/Sample.jsx')), 'visits/:id/map': page(() => import('./pages/field/VisitMap.jsx')), 'visits/:id/review': page(() => import('./pages/field/Review.jsx')),
+  scan: page(() => import('./pages/field/Scan.jsx')), sync: page(() => import('./pages/field/Sync.jsx')), phone: page(() => import('./pages/field/Phone.jsx')),
+})
+const FieldToday = page(() => import('./pages/field/Today.jsx'))
 const PROJECT_SECTIONS = Object.entries({
   objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
 }).map(([path, name]) => [path, page(sections, name)])
 
 /** Page in the sidebar -> { its address: component }. Who may open it stands in layouts/nav.js. */
+const FieldRecord = page(() => import('./pages/fieldwork/RecordPage.jsx'))
 const RESEARCH = {
   ...Object.fromEntries(['tasks', 'measurements', 'qaqc', 'research-notes', 'citations', 'datasets'].map((path) => [path, { [path]: () => <ListPage page={path} /> }])),
   'sampling-plans': {
     'sampling-plans': page(() => import('./pages/sampling/PlansPage.jsx')), 'sampling-plans/compare': page(() => import('./pages/sampling/ComparePlans.jsx')), 'sampling-plans/:id': page(() => import('./pages/sampling/PlanPage.jsx')),
     'sampling-plans/:id/edit': page(planBuilder, 'EditPlan'), 'sampling-plans/:id/sheet': page(() => import('./pages/sampling/FieldSheet.jsx')),
   },
+  field: { field: page(() => import('./pages/fieldwork/MonitorPage.jsx')) },
   schedule: { schedule: page(() => import('./pages/sampling/SchedulePage.jsx')) },
   'sampling-sites': {
     'sampling-sites': page(() => import('./pages/sites/SitesPage.jsx')), 'sampling-sites/:id': page(() => import('./pages/sites/SiteDetails.jsx')), 'sampling-sites/:id/edit': page(siteForms, 'EditSite'),
@@ -134,6 +144,11 @@ export default function App() {
         <Route path="verify-email" element={<AuthPage mode="verify" />} />
         <Route path="accept-invitation" element={<AuthPage mode="invite" />} />
         <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route path="field" element={<Suspense fallback={<p className="grid min-h-dvh place-items-center" role="status">Opening Field Mode…</p>}><FieldLayout /></Suspense>}>
+        <Route index element={<FieldToday />} />
+        {FIELD.map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}
+        <Route path="*" element={<Navigate to="/field" replace />} />
       </Route>
       <Route path="dashboard" element={<DashboardLayout />}>
         <Route index element={<Overview />} />
@@ -198,6 +213,9 @@ export default function App() {
             </Route>
           </Route>
         ))}
+        <Route element={<RequirePermission any={['sampling_plans.view']} />}>
+          <Route element={<WorkspaceGate />}><Route path="field/visits/:id" element={<FieldRecord />} /></Route>
+        </Route>
         <Route element={<RequirePermission any={['samples.create']} />}>
           <Route element={<WorkspaceGate />}><Route path="samples/new" element={<NewSample />} /></Route>
         </Route>

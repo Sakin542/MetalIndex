@@ -17,11 +17,12 @@ vi.mock('laravel-echo', () => ({
       this.options = options
       this.channels = {}
       this.left = []
+      this.joins = new Set() // the channels are joined again with each connection
       this.state = null
-      this.connector = { pusher: { connection: { state: 'connecting', bind: (_, fn) => { this.state = fn }, unbind: () => { this.state = null } } } }
+      this.connector = { pusher: { connection: { state: 'connecting', bind: (_, fn) => { this.state = (change) => { fn(change); if (change.current === 'connected') this.joins.forEach((joined) => joined()) } }, unbind: () => { this.state = null } } } }
       socket.made.push(this)
     }
-    private(name) { return { listen: (event, fn) => { this.channels[name] = [event, fn] }, stopListening: () => {} } }
+    private(name) { return { subscription: { subscribed: false, bind: (_, fn) => this.joins.add(fn), unbind: (_, fn) => this.joins.delete(fn) }, listen: (event, fn) => { this.channels[name] = [event, fn] }, stopListening: () => {} } }
     leave(name) { this.left.push(name); delete this.channels[name] }
     disconnect() {}
   },
@@ -185,6 +186,7 @@ describe('live updates', () => {
   })
   test('messages about other analyses load nothing', async () => {
     const { app, echo } = await connected()
+    await waitFor(() => expect(asked(app, 'GET /spatial-analyses/5')).toHaveLength(2)) // the page, and once more when the channel was joined
     const before = asked(app, 'GET /spatial-analyses/5').length
     act(() => echo.channels['project.1.1.1'][1]({ id: 99, version: 2, status: 'ready', outdated: false }))
     await new Promise((r) => { setTimeout(r, 50) })

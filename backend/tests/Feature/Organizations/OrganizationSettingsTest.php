@@ -3,6 +3,8 @@
 namespace Tests\Feature\Organizations;
 
 use App\Enums\OrganizationRole;
+use App\Enums\UserRole;
+use App\Models\Organization;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class OrganizationSettingsTest extends OrganizationTestCase
@@ -15,6 +17,11 @@ class OrganizationSettingsTest extends OrganizationTestCase
             'water_unit' => 'mg/L', 'soil_sediment_unit' => 'mg/kg',
             'allowed_email_domains' => [], 'invitation_expiry_days' => 7, 'default_member_role' => 'member',
             'sample_id_format' => '{project}-{type}-{number}', 'sample_gps_warning_m' => 100, 'holding_warning_hours' => 48, 'custody_gap_hours' => 24, 'safety_procedure_url' => null,
+            // The limits of STEP 14, which can be changed now; nobody gave a source for them.
+            'field_gps_accuracy_m' => null, 'field_keep_days' => 7, 'field_second_signature' => 'optional', 'field_reading_limits' => [
+                'ph' => ['pH' => [4, 10]], 'temperature' => ['°C' => [0, 45]], 'conductivity' => ['µS/cm' => [5, 60000], 'mS/cm' => [0.005, 60]],
+                'dissolved_oxygen' => ['mg/L' => [0, 20], '%' => [0, 200]], 'redox' => ['mV' => [-500, 900]], 'turbidity' => ['NTU' => [0, 4000]],
+            ], 'field_limits_source' => null,
         ]);
 
         $this->putJson($this->url('/settings'), ['language' => 'bn', 'timezone' => 'Asia/Dhaka', 'water_unit' => 'ug/L', 'soil_sediment_unit' => 'ug/kg', 'date_format' => 'DD/MM/YYYY'])
@@ -64,6 +71,24 @@ class OrganizationSettingsTest extends OrganizationTestCase
         $this->as($role);
         $this->getJson($this->url('/settings'))->assertForbidden();
         $this->putJson($this->url('/settings'), ['language' => 'bn'])->assertForbidden();
+    }
+
+    /** A Project Manager runs the field work, not the organization. */
+    public function test_a_project_manager_changes_only_the_field_settings(): void
+    {
+        $this->actAs($this->member(user: $this->user(UserRole::ProjectManager)));
+        $this->getJson($this->url('/settings'))->assertForbidden();
+        $this->assertSame(['field_gps_accuracy_m', 'field_keep_days', 'field_second_signature', 'field_reading_limits', 'field_limits_source'], array_keys($this->getJson($this->url('/settings/field'))->assertOk()->json('data.settings')));
+        $this->putJson($this->url('/settings/field'), ['field_gps_accuracy_m' => 15])->assertOk()->assertJsonPath('data.settings.field_gps_accuracy_m', 15)->assertJsonMissingPath('data.settings.language');
+        $this->putJson($this->url('/settings/field'), ['language' => 'bn'])->assertUnprocessable()->assertJsonValidationErrors('language');
+
+        // A researcher does not, and neither does a manager of another organization.
+        $this->actAs($this->member(user: $this->user(UserRole::Researcher)));
+        $this->getJson($this->url('/settings/field'))->assertForbidden();
+        $this->putJson($this->url('/settings/field'), ['field_keep_days' => 3])->assertForbidden();
+        $this->actAs($this->member(organization: Organization::factory()->create(), user: $this->user(UserRole::ProjectManager)));
+        $this->putJson($this->url('/settings/field'), ['field_keep_days' => 3])->assertNotFound();
+        $this->assertDatabaseCount('organization_settings', 1);
     }
 
     public static function readers(): array

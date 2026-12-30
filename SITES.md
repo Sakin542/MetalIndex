@@ -134,6 +134,9 @@ example is never a photo of the site:
 - The API does not know them, so they are never in the photo list, the cover, the count, an export or a report.
 - They keep their own Creative Commons licenses. The page `/photo-credits` lists all of them.
 
+A site that a researcher proposes during a visit has the status *proposed* until a Project Manager approves or refuses it
+([FIELD.md](FIELD.md#4-a-visit-from-start-to-signature)).
+
 ## 8. Notes
 
 A note has a category: General, Access, Safety, Pollution source, Weather or Observation. Notes can be

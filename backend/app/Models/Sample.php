@@ -37,7 +37,7 @@ class Sample extends Model
         'field_code', 'sampling_visit_id', 'collection_kind', 'composite_count', 'composite_parts', 'qc_kind', 'original_sample_id', 'collection_method',
         'planned_date', 'planned_time', 'collected_at', 'collected_timezone', 'time_unknown_reason', 'weather', 'team_member_ids', 'type_details',
         'is_filtered', 'filtered_where', 'filter_pore_um', 'depth_reference', 'depth_bottom', 'depth_top_m', 'depth_bottom_m',
-        'latitude', 'longitude', 'gps_accuracy', 'site_distance_m',
+        'latitude', 'longitude', 'gps_accuracy', 'site_distance_m', 'gps_source', 'gps_altitude', 'gps_captured_at', 'unplanned_reason', 'field_reasons',
     ];
 
     /**
@@ -79,7 +79,7 @@ class Sample extends Model
             'composite_count' => 'integer',
             'composite_parts' => 'array',
             'team_member_ids' => 'array',
-            'type_details' => 'array',
+            'type_details' => 'array', 'field_reasons' => 'array', 'gps_altitude' => 'decimal:2', 'gps_captured_at' => UtcDateTime::class,
             'is_filtered' => 'boolean',
             'version' => 'integer',
         ];

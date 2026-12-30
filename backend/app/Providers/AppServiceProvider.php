@@ -14,6 +14,7 @@ use App\Services\Samples\HoldingTimes;
 use App\Services\Samples\SampleLive;
 use App\Services\Spatial\LiveUpdates;
 use App\Services\Tracking\TrackingCodes;
+use App\Services\Field\FieldLive;
 use App\Services\Tracking\TrackingLive;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
@@ -41,6 +42,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(LiveUpdates::class);
         $this->app->scoped(SampleLive::class);
         $this->app->scoped(TrackingLive::class);
+        $this->app->scoped(FieldLive::class);
 
         // Another place search: write a class for it and choose it here.
         $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
@@ -145,6 +147,8 @@ class AppServiceProvider extends ServiceProvider
             'label_batch' => Models\LabelBatch::class,
             'custody_event' => Models\CustodyEvent::class,
             'check_list' => Models\CheckList::class,
+            'field_note' => Models\FieldNote::class,
+            'field_signature' => Models\FieldSignature::class,
             'preservation_rule' => Models\PreservationRule::class,
             'saved_filter' => Models\SavedFilter::class,
             'measurement' => Models\Measurement::class,

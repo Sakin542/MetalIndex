@@ -660,6 +660,21 @@ permissions. Nothing is deleted ([TRACKING.md](TRACKING.md#19-upgrading-from-ste
 | `check_lists`, `check_list_items` | Batch lists and check lists; each container once per list |
 | `sample_containers` | New: holder, last location, condition and event, taken from the newest custody event. Removed containers stay hidden |
 
+STEP 16 adds 2 migrations (`2027_01_02_000001` and `000002`): 7 tables, two permissions, and new columns. Nothing is deleted
+or changed ([FIELD.md](FIELD.md#22-upgrading-from-step-15)).
+
+| Table | Content |
+|---|---|
+| `field_devices` | One browser of one person, its last sync, and whether it is blocked |
+| `field_sessions` | A visit prepared on a device: when, last sync, and what waited then |
+| `field_visit_sites` | Each site of a visit: not started, in progress, done or skipped with a reason |
+| `field_notes` | Notes, corrections and comments. A correction names the note it corrects |
+| `field_signatures` | Role, name, account, both times, fingerprint, signed text and the private picture. Never deleted |
+| `field_sync_records` | One row per key that a phone sent, with the answer. It stops duplicates and keeps held records |
+| `field_validation_results` | Open problems of a visit, with the reason that was given |
+| `sampling_visits`, `sampling_plans` | New: start, pause, finish, lock, revision, PDF; what each visit needs |
+| `samples`, `sample_containers`, `sampling_sites`, `custody_events`, `attachments` | New: UUID of the phone; source, altitude and time of a position; proposal; category, source and capture time of a photo |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash

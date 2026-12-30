@@ -61,7 +61,7 @@ final class SiteColumns
         $errors = [];
         // The export puts an apostrophe in front of text that a spreadsheet would run.
         $row = array_map(fn (?string $text) => $text === null ? null : preg_replace("/^'(?=\\s*[=+\\-@\\t\\r])/", '', $text), $row);
-        $enums = ['site_type' => SiteType::cases(), 'purpose' => SitePurpose::cases(), 'site_status' => SiteStatus::cases(), 'sampling_environment' => EnvironmentalMedium::cases()];
+        $enums = ['site_type' => SiteType::cases(), 'purpose' => SitePurpose::cases(), 'site_status' => array_filter(SiteStatus::cases(), fn (SiteStatus $s) => $s !== SiteStatus::Proposed), 'sampling_environment' => EnvironmentalMedium::cases()];
         foreach ($enums as $field => $cases) {
             if (($row[$field] ?? null) !== null) {
                 $row[$field] = self::match($row[$field], $cases);

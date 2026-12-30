@@ -42,6 +42,9 @@ export const isPlatformAdmin = (user) => can(user, 'organizations.view')
 /** Owner and Organization Admin; it stays true while the organization is read-only. */
 export const runsOrganization = (org) => ['owner', 'admin'].includes(org.my_role)
 
+/** A Project Manager of the organization changes the settings of field work, and no others. */
+export const managesField = (org, user) => Boolean(org.my_role) && can(user, 'field.manage')
+
 /** Who sees invitations, activity and the contact details of members. */
 export const supervises = (org, user) => runsOrganization(org) || isPlatformAdmin(user)
 

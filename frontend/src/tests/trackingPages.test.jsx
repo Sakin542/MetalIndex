@@ -9,7 +9,7 @@ vi.mock('pusher-js', () => ({ default: class {} }))
 vi.mock('laravel-echo', () => ({
   default: class {
     connector = { pusher: { connection: { state: 'connected', bind: (_name, fn) => { wires.state = fn }, unbind: () => {} } } }
-    private(name) { return { listen: (event, fn) => wires.list.push({ name, event, fn }), stopListening: (event, fn) => { wires.list = wires.list.filter((w) => w.fn !== fn) } } }
+    private(name) { return { subscription: { subscribed: true, bind: () => {}, unbind: () => {} }, listen: (event, fn) => wires.list.push({ name, event, fn }), stopListening: (event, fn) => { wires.list = wires.list.filter((w) => w.fn !== fn) } } }
     leave(name) { wires.list = wires.list.filter((w) => w.name !== name) }
     disconnect() {}
   },

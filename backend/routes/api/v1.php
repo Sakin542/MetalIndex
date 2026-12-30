@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\V1\Auth\AccountController;
 use App\Http\Controllers\Api\V1\Auth\AuthController;
 use App\Http\Controllers\Api\V1\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\V1\Auth\PasswordResetController;
+use App\Http\Controllers\Api\V1\Field\FieldSyncController;
+use App\Http\Controllers\Api\V1\Field\FieldVisitController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\Map\MapController;
 use App\Http\Controllers\Api\V1\Map\MapLayerController;
@@ -265,6 +267,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified'])->prefix('organizations
         Route::controller(OrganizationSettingController::class)->prefix('settings')->name('settings.')->group(function () {
             Route::get('/', 'show')->middleware('can:viewSettings,organization')->name('show');
             Route::put('/', 'update')->middleware('can:manageSettings,organization')->name('update');
+            Route::get('field', 'showField')->middleware('can:viewFieldSettings,organization')->name('field.show');
+            Route::put('field', 'updateField')->middleware('can:manageFieldSettings,organization')->name('field.update');
         });
 
         Route::controller(MemberController::class)->prefix('members')->name('members.')->group(function () {
@@ -630,6 +634,52 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
                 });
             });
         });
+    });
+
+    // Field work. Open pages load again after each message, and a phone sends many small batches.
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['project', 'visit', 'site', 'note', 'signature', 'device'])->group(function () {
+        Route::controller(FieldSyncController::class)->group(function () {
+            Route::post('sync/batch', 'batch')->name('sync.batch');
+            Route::post('sync/status', 'status')->name('sync.status');
+            Route::get('field/devices', 'devices')->name('field.devices.index');
+            Route::post('field/devices/{device}/block', 'block')->name('field.devices.block');
+        });
+        Route::controller(FieldVisitController::class)->group(function () {
+            Route::get('projects/{project}/field-monitor', 'monitor')->middleware('can:monitorField,project')->name('projects.field-monitor');
+            Route::post('projects/{project}/held-records', 'decideHeld')->middleware('can:manageField,project')->name('projects.held-records.decide');
+            Route::prefix('visits/{visit}')->name('visits.')->group(function () {
+                Route::get('offline-package', 'package')->middleware('can:collect,visit')->name('offline-package');
+                Route::middleware('can:viewField,visit')->group(function () {
+                    Route::get('field-record', 'show')->name('field-record');
+                    Route::get('notes', 'notes')->name('notes.index');
+                    Route::get('signatures', 'signatures')->name('signatures.index');
+                    Route::get('signatures/{signature}/image', 'signatureImage')->name('signatures.image');
+                    Route::get('validation', 'validation')->name('validation');
+                    Route::post('field-record/pdf', 'makePdf')->name('field-record.pdf.store');
+                    Route::get('field-record/pdf', 'pdf')->name('field-record.pdf');
+                });
+                Route::middleware('can:collect,visit')->group(function () {
+                    Route::post('start', 'run')->name('start');
+                    Route::post('pause', 'run')->name('pause');
+                    Route::post('resume', 'run')->name('resume');
+                    Route::post('finish', 'finish')->name('finish');
+                    Route::put('sites/{site}/status', 'progress')->name('sites.status');
+                    Route::post('notes', 'saveNote')->name('notes.store');
+                    Route::put('notes/{note}/closed', 'closeNote')->name('notes.close');
+                    Route::post('signatures', 'sign')->name('signatures.store');
+                    Route::delete('photos/{photo}', 'removePhoto')->whereNumber('photo')->name('photos.destroy');
+                });
+                Route::middleware('can:manageField,visit')->group(function () {
+                    Route::post('reopen', 'reopen')->name('reopen');
+                    Route::post('sites/{site}/decision', 'decideSite')->name('sites.decide');
+                });
+            });
+        });
+    });
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:photos')->group(function () {
+        Route::post('sync/photos', [FieldSyncController::class, 'startPhoto'])->name('sync.photos.store');
+        Route::patch('sync/photos/{key}', [FieldSyncController::class, 'appendPhoto'])->whereUuid('key')->name('sync.photos.append');
+        Route::get('visits/{visit}/photos/{photo}/image', [FieldVisitController::class, 'photo'])->whereNumber(['visit', 'photo'])->middleware('can:viewField,visit')->name('visits.photos.image');
     });
 
     // Sampling plans and the schedule. Who may write a draft is said by the policy; the services

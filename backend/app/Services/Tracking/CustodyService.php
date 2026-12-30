@@ -42,20 +42,23 @@ class CustodyService
     /**
      * @param  array<string, mixed>  $values  Validated by CustodyRequest
      * @param  ?int  $seen  Who had the container on the screen of the person
+     * @param  ?Carbon  $done  When it was done on a phone without a connection
      */
-    public function record(User $actor, SampleContainer $container, array $values, ?int $seen, string $key, ?UploadedFile $photo = null): CustodyEvent
+    public function record(User $actor, SampleContainer $container, array $values, ?int $seen, string $key, ?UploadedFile $photo = null, ?Carbon $done = null): CustodyEvent
     {
-        return $this->withPhoto($photo, fn (array $files) => $this->save($actor, $container->sample()->firstOrFail(), $key, function (Sample $sample) use ($actor, $container, $values, $seen, $files) {
+        return $this->withPhoto($photo, fn (array $files) => $this->save($actor, $container->sample()->firstOrFail(), $key, function (Sample $sample) use ($actor, $container, $values, $seen, $files, $done) {
             $container = SampleContainer::query()->with('holder:id,name')->find($container->id) ?? throw ApiException::conflict('This container was removed.');
             $type = CustodyEventType::from($values['type']);
-            $other = $container->holder_id !== null && $container->holder_id !== $actor->id ? $container->holder : null;
+            // Somebody wrote down something newer meanwhile. The late entry belongs to the history, but it does not say who has the container now.
+            $late = $done !== null && $container->last_event_at !== null && ($container->custodyEvents()->reorder()->latest('id')->first(['id', 'device_at', 'occurred_at']))?->happenedAt()->gt($done);
+            $other = ! $late && $container->holder_id !== null && $container->holder_id !== $actor->id ? $container->holder : null;
             if ($other !== null) {
                 $other->id === $seen || throw new ApiException("{$other->name} has this container now. Look at it again and confirm.", 409, errorCode: 'holder_changed');
                 self::filled($values['note'] ?? null) || throw ValidationException::withMessages(['note' => ["{$other->name} has this container. Say why you have it."]]);
             }
             $type->needsLocation() && ! self::filled($values['location'] ?? null) && throw ValidationException::withMessages(['location' => ['Say where it is now.']]);
 
-            return [$container, [...$values, 'occurred_at' => now(), 'previous_holder_id' => $other?->id, ...$files]];
+            return [$container, [...$values, 'occurred_at' => now(), 'previous_holder_id' => $other?->id, 'is_late' => $late, ...$files]];
         }));
     }
 
@@ -147,7 +150,7 @@ class CustodyService
         $events = $newest->corrects_id === null && $container->last_event_id === null ? collect([$newest]) : $container->custodyEvents()->get();
         $corrections = $events->whereNotNull('corrects_id')->keyBy('corrects_id'); // the newest one of each
         $state = ['holder_id' => null, 'last_location' => null, 'last_condition' => null, 'last_event_at' => null];
-        foreach ($events->whereNull('corrects_id') as $event) {
+        foreach ($events->whereNull('corrects_id')->where('is_late', false) as $event) {
             $fix = $corrections[$event->id] ?? null;
             if ($fix?->did_not_happen) {
                 continue;
