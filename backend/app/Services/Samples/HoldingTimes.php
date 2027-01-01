@@ -124,6 +124,16 @@ class HoldingTimes
         return $hours === null ? null : $start->copy()->addHours($hours);
     }
 
+    /** The end for one metal. Chromium VI has a rule of its own or none; the one for all metals is never used for it. */
+    public function endsFor(Sample $sample, HeavyMetal $metal): ?Carbon
+    {
+        $start = $this->start($sample);
+        $hours = $this->active()->filter(fn (PreservationRule $rule) => $rule->sample_type === $sample->sample_type && $rule->holding_hours !== null
+            && ($rule->heavy_metal_id === $metal->id || ($rule->heavy_metal_id === null && $metal->id !== $this->chromiumVi()?->id)))->min('holding_hours');
+
+        return $start === null || $hours === null ? null : $start->copy()->addHours($hours);
+    }
+
     /** What does not fit any rule for this type, in words; NULL when it fits one or there is none. */
     public function mismatch(Sample $sample, SampleContainer $container): ?string
     {

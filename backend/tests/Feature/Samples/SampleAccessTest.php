@@ -60,7 +60,10 @@ class SampleAccessTest extends SampleTestCase
         $none = array_fill_keys(['show', 'history', 'edit', 'status', 'readings', 'container', 'delete'], 404);
         $this->assertEquals([...$none, 'list' => 200, 'create' => 403], $this->tries($this->analyst, $sample));
         $this->ask('GET', "{$this->path}/samples")->assertJsonCount(0, 'data');
-        Sample::query()->whereKey($sample['id'])->update(['status' => 'sent_to_laboratory']);
+        // To another laboratory: still nothing.
+        $this->sentTo($this->inLaboratory(), $sample['id']);
+        $this->assertEquals([...$none, 'list' => 200, 'create' => 403], $this->tries($this->analyst, $sample));
+        $this->sentTo($this->inLaboratory($this->analyst), $sample['id']);
         $this->assertEquals([...self::READ, ...self::REFUSED], $this->tries($this->analyst, $sample));
     }
 

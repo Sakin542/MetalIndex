@@ -5,7 +5,7 @@ import { SIDE } from './ui.jsx'
 const [W, H] = [1000, 360]
 
 /** Black on white, whatever the theme is. onChange(PNG as a data address, or null when it is empty) */
-export default function SignaturePad({ onChange }) {
+export default function SignaturePad({ onChange, button = SIDE }) {
   const canvas = useRef(null)
   const last = useRef(null)
   const length = useRef(0)
@@ -38,7 +38,7 @@ export default function SignaturePad({ onChange }) {
   return (
     <div className="space-y-2">
       <canvas ref={canvas} width={W} height={H} role="img" aria-label="Sign here with a finger, a pen or the mouse. To write your name instead, choose Type my name." className="block w-full touch-none rounded-xl border-2 border-ink/20 bg-[#fff]" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} />
-      <button type="button" className={SIDE} onClick={clear}><Eraser className="h-5 w-5" aria-hidden="true" /> Clear and sign again</button>
+      <button type="button" className={button} onClick={clear}><Eraser className="h-5 w-5" aria-hidden="true" /> Clear and sign again</button>
     </div>
   )
 }

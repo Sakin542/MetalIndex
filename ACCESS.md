@@ -42,9 +42,9 @@ administrator decides on once the email address is verified. Administrator is no
 | Role | Slug | Can do now | Comes in later steps |
 |---|---|---|---|
 | Administrator | `admin` | Everything, in [every organization](TENANCY.md#7-platform-administrators) and project | Standards and index management, AI administration, backups, settings |
-| Project Manager | `project_manager` | Projects, project members, sites, samples, field work and its settings, labels, custody events, tasks, approval of results and reports, comparison | Approval of analyses, AI |
+| Project Manager | `project_manager` | Projects, project members, sites, samples, field work and its settings, labels, custody events, transfers, storage places, disposal approval, custody records, tasks, approval of results and reports, comparison | Approval of analyses, AI |
 | Researcher | `researcher` | Sites, samples, field work on a phone, transfers, labels, custody events, imports, analyses, indices, maps, notes, citations, datasets, reports, paper search | AI |
-| Laboratory Analyst | `lab_analyst` | Receiving samples, custody events, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
+| Laboratory Analyst | `lab_analyst` | Receiving samples sent to their laboratory, custody events, storage, analysis use, transfers, results, imports, sign-off, laboratories, instruments, methods, QA/QC, unusual results | Reading scanned laboratory reports |
 | Viewer | `viewer` | Approved results, indices, maps, datasets and reports of their projects | AI summaries |
 
 A role opens a feature; the membership in an organization and in a project decides for which records.
@@ -246,7 +246,9 @@ current state. "Step N" means the permission exists, but its feature is built in
 | `samples.print_labels` | Print sample labels; analysts only print again | **Now** | ✓ | ✓ | ✓ | ✓ |  |
 | `samples.track` | Record custody events, use check lists | **Now** | ✓ | ✓ | ✓ | ✓ |  |
 | `samples.manage_codes` | Replace codes, make pre-printed labels, export the timeline | **Now** | ✓ | ✓ |  |  |  |
-| `samples.transfer` | Record transfers | **Now** | ✓ |  | ✓ |  |  |
+| `samples.transfer` | Make and send transfers of the containers they hold | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `custody.manage` | Cancel transfers, explain problems, approve disposals, export custody records | **Now** | ✓ | ✓ |  |  |  |
+| `storage.manage` | Set up storage places, their people and temperature ranges | **Now** | ✓ | ✓ |  | ✓ |  |
 | `samples.review` | Receive samples | **Now** | ✓ |  |  | ✓ |  |
 | `field.collect` | Collect data in the field: prepare, sync and sign assigned visits | **Now** | ✓ | ✓ | ✓ |  |  |
 | `field.manage` | Reopen visits, approve proposed sites, decide about held records, make PDF records, change the field settings | **Now** | ✓ | ✓ |  |  |  |

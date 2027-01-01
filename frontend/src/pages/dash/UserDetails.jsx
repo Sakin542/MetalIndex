@@ -5,7 +5,8 @@ import { useApi } from '../../hooks/useApi.js'
 import { api } from '../../lib/api.js'
 import { can, formatDate, ROLES, roleLabel, USER_STATUS } from '../../lib/access.js'
 import { BTN_DANGER, BTN_GHOST, Field, INPUT, PANEL } from '../../components/dashboard/ui.jsx'
-import { Avatar, ConfirmDialog, Loadable, Notice, Section, StatusBadge } from '../../components/access/ui.jsx'
+import PhotoZoom from '../../components/access/PhotoZoom.jsx'
+import { ConfirmDialog, Loadable, Notice, Section, StatusBadge } from '../../components/access/ui.jsx'
 import { ActivityList, LoginTable } from '../../components/access/logs.jsx'
 import ProfileForm from '../../components/access/ProfileForm.jsx'
 
@@ -128,7 +129,7 @@ function Details({ user, me, onChange }) {
     <div className="space-y-5">
       <section className={`${PANEL} p-4 sm:p-5`}>
         <div className="flex flex-wrap items-start gap-4">
-          <Avatar name={user.name} photoUrl={user.photo_url} className="h-16 w-16 text-[20px]" />
+          <PhotoZoom name={user.name} photoUrl={user.photo_url} className="h-20 w-20 text-[24px]" />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-[24px] font-bold leading-tight text-ink">{user.name}</h1>
             <p className="wrap-anywhere text-[13px] text-ink/65">

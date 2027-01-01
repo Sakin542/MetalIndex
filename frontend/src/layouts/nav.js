@@ -1,6 +1,6 @@
 import {
-  Activity, AlertTriangle, Barcode, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, KeyRound, Landmark, Layers, LineChart, ListChecks, ListTodo, Lock,
-  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, Quote, Radar, Radio, Ruler, ScanLine, Search, ShieldCheck, Smartphone, Snowflake, SquareKanban, StickyNote, TestTube, TrendingUp, UserRound, Users, Waypoints,
+  Activity, AlertTriangle, Barcode, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, Inbox, KeyRound, Landmark, Layers, LayoutDashboard, LineChart, ListChecks, ListTodo, Lock,
+  MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, PackageOpen, PackagePlus, PackageSearch, Quote, Radar, Radio, Ruler, ScanLine, Search, ShieldCheck, Smartphone, Snowflake, SquareKanban, StickyNote, TestTube, Trash2, TrendingUp, Truck, UserRound, Users, UsersRound, Warehouse, Waypoints,
 } from 'lucide-react'
 
 /** Section -> [label, icon, path below /dashboard or one that starts with /, permissions (any of them)]. App.jsx guards the research pages with the same permissions. */
@@ -29,6 +29,17 @@ export const NAV = [
     ['Tracking board', Radar, 'tracking-board', ['samples.view']],
     ['Print labels', Barcode, 'labels', ['samples.print_labels']],
     ['Pre-printed labels', StickyNote, 'preprinted-labels', ['samples.manage_codes']],
+  ]],
+  ['Chain of custody', [
+    ['Custody board', LayoutDashboard, 'custody/board', ['samples.view']],
+    ['My custody', PackageOpen, 'custody/mine', ['samples.view']],
+    ['Transfers', Truck, 'custody/transfers', ['samples.view']],
+    ['New transfer', PackagePlus, 'custody/new-transfer', ['samples.transfer']],
+    ['Laboratory receipt', Inbox, 'custody/receipt', ['samples.review']],
+    ['Storage', Warehouse, 'custody/storage', ['samples.view']],
+    ['Stock check', PackageSearch, 'custody/stock-checks', ['samples.view']],
+    ['Disposal', Trash2, 'custody/disposal', ['samples.view']],
+    ['Laboratories and people', UsersRound, 'custody/laboratories', ['laboratories.view']],
   ]],
   ['Laboratory', [
     ['Laboratories', Microscope, 'laboratories', ['laboratories.view']],
@@ -73,7 +84,7 @@ export const NAV = [
 ]
 
 /** Paths that show data of the current organization. */
-export const RESEARCH_PATHS = NAV.slice(1, 6).flatMap(([, items]) => items.map(([, , path]) => path)).concat('notifications')
+export const RESEARCH_PATHS = NAV.slice(1, 7).flatMap(([, items]) => items.map(([, , path]) => path)).concat('notifications')
 
 /** Any permission that opens the page of a path. */
 export const permissionsOf = (path) => NAV.flatMap(([, items]) => items).find((item) => item[2] === path)?.[3] ?? []

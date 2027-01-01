@@ -3,8 +3,8 @@
 Every bottle and bag has a code of its own. Scan it to see which sample it is, where it was last and who has it now.
 When one person records something, everybody else in the project sees it after about a second.
 
-This is **custody tracking**: a record that the team keeps for itself. It is not a signed chain of custody and makes no
-claim to be legal evidence. The transfer between two people with acceptance and signatures comes in a later step.
+This guide is about codes, labels, scanning and single custody events. Handovers with acceptance and signature, laboratory
+receipt, storage places and disposal are in [CUSTODY.md](CUSTODY.md).
 
 Related: [SAMPLES.md](SAMPLES.md) (samples, containers, status), [ACCESS.md](ACCESS.md) (platform roles),
 [TENANCY.md](TENANCY.md) (how data is kept apart), [DATABASE.md](DATABASE.md) (tables), [SPATIAL.md](SPATIAL.md)
@@ -137,24 +137,24 @@ Looking at a sample is not recorded. Something is written down only when you cho
 | Event | Who has it afterwards |
 |---|---|
 | Taken into custody | You |
-| Moved to location | You, if somebody had it. Nobody, if it was in storage |
-| Placed in storage | Nobody |
+| Moved to location | No change. You, if nobody had it |
+| Placed in storage | The storage place, and its responsible person answers for it |
 | Checked | No change |
 
 Each event can hold a location, GPS position (only after you allow it), condition, temperature, note and photo.
 
 - **Only for yourself.** Nobody can record custody in the name of another person.
-- **Somebody else has it:** you see a warning and must write a note. The previous holder is told live and in the
-  notifications. The conflict stays visible in the timeline.
-- **At the same moment:** the events are saved one after the other. The second person sees who has it now and confirms again.
+- **Somebody else has it:** you cannot take it. They send a transfer, and you accept it ([CUSTODY.md](CUSTODY.md#4-transfers)).
+- **At the same moment:** the events are saved one after the other. The second person sees who has it now.
 - **Damaged, Leaking or Seal broken:** needs a note, and the Project Managers are notified.
 - **Wrong entry:** it is never changed. **Correct** writes a new entry that is linked to it. The person who made the entry
   or a Project Manager can do this.
 - **Time:** the clock of the server counts. If the clock of the device differs by more than a minute, that time is kept too.
-- The status of the sample does not change.
+- **In a sent transfer** the container is locked until the transfer is accepted, refused or cancelled.
+- The status of the sample follows from its containers ([CUSTODY.md](CUSTODY.md#9-sample-status)).
 
-**Custody gap.** A container has a gap when nothing was recorded for longer than the limit in **Organization → Settings →
-Samples** (24 hours at first). Without any event, the time counts from the sampling. Containers in storage count too.
+**Custody gap.** A container that a person has, or nobody, has a gap when nothing was recorded for longer than the limit in **Organization → Settings →
+Samples** (24 hours at first). Without any event, the time counts from the sampling. Containers in a storage place do not count.
 Samples that are Planned, Completed, Rejected, Lost, Cancelled or Disposed do not.
 
 **Last location** is the last one that somebody recorded. It is not a live position, and nobody is followed in the background.
@@ -186,7 +186,8 @@ It is worked out from the sample status each time and is not stored.
 | Lost, Damaged, Cancelled | None. The page shows *Not at a laboratory* and the sample status |
 
 It belongs to the sample. For its containers the page shows only what was recorded, and never says that one container was
-received. The sample list has live counts and a filter for each laboratory status. Receipt and analysis come in later steps.
+received. The sample list has live counts and a filter for each laboratory status. Receipt and analysis use set the sample
+status: [CUSTODY.md](CUSTODY.md#5-laboratory-receipt).
 
 ## 9. Batch scan and check lists
 
@@ -203,6 +204,8 @@ The answer lists every container that failed, and why; the others are saved.
 
 Several people can scan into one list and see each other's scans at once. A scan shows *Sending*, *Saved* or *Failed* with
 **Retry**, and is *Saved* only after the server confirmed it.
+
+A list can also belong to a storage place: that is a [stock check](CUSTODY.md#7-storage-and-stock-checks).
 
 ## 10. Tracking board
 
@@ -226,6 +229,8 @@ The same connection, channels and indicator as in [SAMPLES.md, section 2](SAMPLE
 | `notice` | Only for the people concerned |
 | `bulk` | Empty: several changed. An action for 100 containers sends one message |
 
+More types and the channel of each person for custody: [CUSTODY.md](CUSTODY.md#14-live-updates).
+
 No codes, names, places or notes are sent. The browser asks the API, which checks the permission again. An older version
 never replaces a newer one, and a repeated message does nothing. Messages leave only after the data is saved.
 
@@ -247,7 +252,7 @@ never replaces a newer one, and a repeated message does nothing. Messages leave 
 |---|:---:|:---:|:---:|
 | Active | ✓ | ✓ | ✓ |
 | On Hold | ✓ | ✓ | |
-| Completed, Archived | ✓ | | |
+| Completed, Archived | ✓ | Custody events only, so that custody is never left open | |
 
 The permissions are `samples.track`, `samples.manage_codes` and `samples.print_labels`. The API checks them each time.
 
@@ -297,7 +302,8 @@ page showed as holder. `request_key` is a UUID; the same key never makes a secon
 | Code | Status | Meaning |
 |---|:---:|---|
 | `sample_not_found` | 404 | Unknown code, or not allowed. Deliberately the same |
-| `holder_changed` | 409 | Somebody else took it meanwhile. Look again and confirm |
+| `holder_changed` | 409 | Somebody else has it. They must send a transfer |
+| `custody_not_allowed` | 409 | This event is not possible now ([CUSTODY.md](CUSTODY.md#2-who-has-a-container)) |
 | `code_used` | 409 | The label is linked already |
 | `code_replaced` | 409 | The code was replaced already |
 | `list_closed` | 409 | The check list is closed |
@@ -340,8 +346,7 @@ project. Middle value of several requests. About 155 ms of each request is the s
 
 ## 17. Limits
 
-- Without a connection nothing can be saved. Offline scanning comes in the next step.
-- No transfer with acceptance, no receipt at the laboratory and no signatures yet.
+- Offline scanning works in Field Mode only ([FIELD.md](FIELD.md)).
 - 200 containers per batch, 2,000 per check list, 1,000 labels per file.
 - The camera needs HTTPS or `localhost`.
 - How well a printed label can be read depends on printer, material and scanner. Try the test page with your own.

@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, Smartphone, TestTube, Trash2, UserCheck } from 'lucide-react'
+import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, Smartphone, TestTube, Trash2, Truck, UserCheck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
 import { BTN, BTN_DANGER, BTN_GHOST, Field, INPUT, PageHeader } from '../../components/dashboard/ui.jsx'
@@ -300,6 +300,20 @@ function SettingsPage({ org }) {
                     </div>
                     <Field label="Link to your safety procedure for acids" error={form.errors.safety_procedure_url} hint="Shown where somebody enters an acid."><input type="url" maxLength={500} {...form.bind('safety_procedure_url')} /></Field>
                   </>
+                )}
+              </SettingsGroup>
+              <SettingsGroup
+                {...group} settings={Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, value ?? '']))} icon={Truck} title="Chain of custody" keys={['transfer_reminder_hours', 'transfer_late_hours', 'arrival_temperature_min', 'arrival_temperature_max', 'sample_keep_days']}
+                toBody={(v) => Object.fromEntries(Object.entries(v).map(([key, value]) => [key, value === '' ? null : Number(value)]))}
+              >
+                {(form) => (
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    <Field label="Remind when a transfer is not accepted after (hours)" error={form.errors.transfer_reminder_hours}><input type="number" min={1} max={2000} {...form.bind('transfer_reminder_hours')} /></Field>
+                    <Field label="Late after the planned arrival (hours)" error={form.errors.transfer_late_hours}><input type="number" min={0} max={2000} {...form.bind('transfer_late_hours')} /></Field>
+                    <Field label="Lowest arrival temperature (°C)" error={form.errors.arrival_temperature_min}><input type="number" step="any" {...form.bind('arrival_temperature_min')} /></Field>
+                    <Field label="Highest arrival temperature (°C)" error={form.errors.arrival_temperature_max} hint="Both empty: range not set. A laboratory can set its own."><input type="number" step="any" {...form.bind('arrival_temperature_max')} /></Field>
+                    <Field label="Keep samples for (days)" error={form.errors.sample_keep_days} hint="After the collection. Empty: no date. Nothing is disposed of automatically."><input type="number" min={1} {...form.bind('sample_keep_days')} /></Field>
+                  </div>
                 )}
               </SettingsGroup>
               <FieldWork {...group} />

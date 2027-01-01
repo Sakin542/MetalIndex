@@ -10,7 +10,6 @@ use App\Services\Access\ActivityLogger;
 use App\Services\Research\Concentrations;
 use App\Services\Research\Notifier;
 use App\Services\Research\ReportBuilder;
-use App\Services\Samples\SampleStatuses;
 use App\Support\CommonRules;
 use App\Support\Csv;
 use App\Support\Projects\ProjectAccess;
@@ -25,34 +24,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** The steps of a record after it exists: hand over, sign off, review, submit, publish. */
+/** The steps of a record after it exists: sign off, review, submit, publish. */
 class WorkflowController extends ResearchController
 {
-    public function __construct(ActivityLogger $activity, private readonly Notifier $notifier, private readonly ReportBuilder $reports, private readonly Concentrations $concentrations, private readonly SampleStatuses $statuses)
+    public function __construct(ActivityLogger $activity, private readonly Notifier $notifier, private readonly ReportBuilder $reports, private readonly Concentrations $concentrations)
     {
         parent::__construct($activity);
-    }
-
-    /** POST /sample-transfers/{id}/receive */
-    public function receive(Request $request, int $id): JsonResponse
-    {
-        /** @var Models\SampleTransfer $transfer */
-        $transfer = $this->may('receive', 'sample-transfers', $id);
-        $values = $request->validate(['accepted' => ['required', 'boolean'], 'sample_condition' => ['required', 'string', 'max:255'], 'remarks' => ['nullable', 'string', 'max:5000']]);
-        $accepted = (bool) $values['accepted'];
-
-        DB::transaction(function () use ($transfer, $values, $accepted) {
-            $transfer->update(['received_by' => $this->user()->id, 'sample_condition' => $values['sample_condition'], 'remarks' => $values['remarks'] ?? $transfer->remarks]);
-            $sample = $transfer->sample()->withTrashed()->lockForUpdate()->firstOrFail();
-            $sample->received_at_lab_at = $accepted ? now() : null;
-            $this->statuses->move($sample, $accepted ? Enums\SampleStatus::Received : Enums\SampleStatus::Rejected, $this->user(), $values['sample_condition']);
-            $this->log($transfer, $accepted ? 'received' : 'rejected', new: ['sample' => $sample->sample_code, 'condition' => $values['sample_condition']]);
-        });
-        if (! $accepted && ($sender = $transfer->sender()->first()) !== null) {
-            $this->notifier->send($sender, 'sample_rejected', "Sample {$transfer->sample->sample_code} was rejected", $values['sample_condition'], '/dashboard/samples');
-        }
-
-        return ApiResponse::success($this->reload('sample-transfers', $transfer), $accepted ? 'Sample received.' : 'Sample rejected.');
     }
 
     /** POST /measurements/{id}/sign-off */

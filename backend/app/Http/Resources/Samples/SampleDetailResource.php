@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Samples;
 
+use App\Enums\LaboratoryStatus;
 use App\Enums\QcKind;
 use App\Enums\SampleStatus;
 use App\Models\Sample;
@@ -57,6 +58,16 @@ class SampleDetailResource extends SampleResource
                 'next' => $row['can']['update'] ? array_values(array_map(fn (SampleStatus $s) => $s->value, array_filter($this->status->next(), fn (SampleStatus $s) => in_array($s, SampleStatus::BY_HAND, true)))) : [],
                 'back' => $row['can']['update'] && $manages && in_array($before, SampleStatus::BY_HAND, true) ? $before->value : null,
             ],
+        ];
+    }
+
+    /** For the people of a laboratory who are not in the project. Its containers are in samples/{sample}/custody. @return array<string, mixed> */
+    public static function forLaboratory(Sample $s): array
+    {
+        return [
+            'id' => $s->id, 'sample_code' => $s->sample_code, 'version' => $s->version, 'project' => null, 'sampling_site' => null, 'sample_type' => $s->sample_type->value, 'status' => $s->status->value,
+            'laboratory_status' => LaboratoryStatus::of($s->status)?->value, 'collected_at' => $s->collected_at?->toIso8601String(), 'entered_at' => $s->entered_at?->toIso8601String(),
+            'can' => ['update' => false, 'correct' => false, 'delete' => false, 'next' => [], 'back' => null],
         ];
     }
 

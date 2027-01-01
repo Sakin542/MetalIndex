@@ -60,6 +60,10 @@ const planBuilder = () => import('./pages/sampling/PlanBuilder.jsx')
 const trackingLists = () => import('./pages/tracking/ListPages.jsx')
 const trackingLabels = () => import('./pages/tracking/LabelPages.jsx')
 const ScanPage = page(() => import('./pages/tracking/ScanPage.jsx'))
+const transferForm = () => import('./pages/custody/TransferForm.jsx')
+const receipts = () => import('./pages/custody/ReceiptPages.jsx')
+const storage = () => import('./pages/custody/StoragePages.jsx')
+const custodyBoards = () => import('./pages/custody/BoardPages.jsx')
 const NewPlan = page(planBuilder, 'NewPlan')
 const maps = () => import('./pages/gis/MapPages.jsx')
 const mapLayers = () => import('./pages/gis/LayerPages.jsx')
@@ -71,7 +75,7 @@ const EditSpatial = page(spatialBuilder, 'EditSpatial')
 const FIELD = Object.entries({
   'visits/:id': page(() => import('./pages/field/Visit.jsx')), 'visits/:id/sites/new': page(() => import('./pages/field/NewSite.jsx')), 'visits/:id/sites/:ref': page(() => import('./pages/field/Site.jsx')),
   'visits/:id/samples/:ref': page(() => import('./pages/field/Sample.jsx')), 'visits/:id/map': page(() => import('./pages/field/VisitMap.jsx')), 'visits/:id/review': page(() => import('./pages/field/Review.jsx')),
-  scan: page(() => import('./pages/field/Scan.jsx')), sync: page(() => import('./pages/field/Sync.jsx')), phone: page(() => import('./pages/field/Phone.jsx')),
+  scan: page(() => import('./pages/field/Scan.jsx')), transfer: page(() => import('./pages/field/Transfer.jsx')), sync: page(() => import('./pages/field/Sync.jsx')), phone: page(() => import('./pages/field/Phone.jsx')),
 })
 const FieldToday = page(() => import('./pages/field/Today.jsx'))
 const PROJECT_SECTIONS = Object.entries({
@@ -103,6 +107,15 @@ const RESEARCH = {
   'tracking-board': { 'tracking-board': page(() => import('./pages/tracking/BoardPage.jsx')) },
   labels: { labels: page(trackingLabels, 'PrintLabels') },
   'preprinted-labels': { 'preprinted-labels': page(trackingLabels, 'PreprintedLabels') },
+  'custody/board': { 'custody/board': page(custodyBoards, 'CustodyBoard') },
+  'custody/mine': { 'custody/mine': page(custodyBoards, 'MyCustody') },
+  'custody/transfers': { 'custody/transfers': page(() => import('./pages/custody/TransfersPage.jsx')), 'custody/transfers/:id': page(() => import('./pages/custody/TransferPage.jsx')), 'custody/transfers/:id/edit': page(transferForm, 'EditTransfer') },
+  'custody/new-transfer': { 'custody/new-transfer': page(transferForm, 'NewTransfer') },
+  'custody/receipt': { 'custody/receipt': page(receipts, 'ReceiptsPage'), 'custody/receipt/:id': page(receipts, 'ReceiptPage') },
+  'custody/storage': { 'custody/storage': page(storage, 'StoragePage'), 'custody/storage/:id': page(storage, 'PlacePage') },
+  'custody/stock-checks': { 'custody/stock-checks': page(storage, 'StockChecksPage'), 'custody/stock-checks/:id': page(trackingLists, 'StockCheck') },
+  'custody/disposal': { 'custody/disposal': page(() => import('./pages/custody/DisposalPage.jsx')) },
+  'custody/laboratories': { 'custody/laboratories': page(() => import('./pages/custody/LaboratoriesPage.jsx')) },
   laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
   anomalies: { anomalies: page(inbox, 'AnomaliesPage') },
   reviews: { reviews: page(inbox, 'ReviewsPage') },

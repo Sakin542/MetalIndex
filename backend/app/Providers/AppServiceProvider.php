@@ -7,6 +7,7 @@ use App\Models;
 use App\Models\User;
 use App\Policies\LaboratoryPolicy;
 use App\Policies\RecordPolicy;
+use App\Services\Custody\Ledger;
 use App\Services\Map\Places\NominatimSearch;
 use App\Services\Map\Places\NoPlaceSearch;
 use App\Services\Map\Places\PlaceSearch;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(SampleLive::class);
         $this->app->scoped(TrackingLive::class);
         $this->app->scoped(FieldLive::class);
+        $this->app->scoped(Ledger::class);
 
         // Another place search: write a class for it and choose it here.
         $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
@@ -147,6 +149,14 @@ class AppServiceProvider extends ServiceProvider
             'label_batch' => Models\LabelBatch::class,
             'custody_event' => Models\CustodyEvent::class,
             'check_list' => Models\CheckList::class,
+            'storage_place' => Models\StoragePlace::class,
+            'temperature_entry' => Models\TemperatureEntry::class,
+            'custody_seal' => Models\CustodySeal::class,
+            'analysis_use' => Models\AnalysisUse::class,
+            'disposal' => Models\Disposal::class,
+            'custody_problem' => Models\CustodyProblem::class,
+            'custody_export' => Models\CustodyExport::class,
+            'laboratory_member' => Models\LaboratoryMember::class,
             'field_note' => Models\FieldNote::class,
             'field_signature' => Models\FieldSignature::class,
             'preservation_rule' => Models\PreservationRule::class,

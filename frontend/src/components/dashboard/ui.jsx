@@ -87,6 +87,16 @@ export function DataTable({ className = '', children }) {
   return <table ref={ref} role="table" className={`dash-table dash-cards ${className}`}>{children}</table>
 }
 
+/** heads: names of the columns. rows: [key, cells] */
+export const Table = ({ heads, rows }) => (
+  <div className="overflow-x-auto">
+    <DataTable className="dash-table-small">
+      <thead className="border-b border-ink/8"><tr>{heads.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
+      <tbody className="divide-y divide-ink/6">{rows.map(([key, cells]) => <tr key={key}>{cells.map((cell, i) => <td key={heads[i]} className={TD}>{cell === 0 ? 0 : cell || '–'}</td>)}</tr>)}</tbody>
+    </DataTable>
+  </div>
+)
+
 /** Numbers side by side in one box. items: { icon, label, value, note, to } */
 export function StatRow({ items }) {
   return (

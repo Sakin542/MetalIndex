@@ -7,6 +7,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\CheckList;
 use App\Models\CheckListItem;
 use App\Models\Project;
+use App\Models\SampleContainer;
 use App\Policies\RecordPolicy;
 use App\Services\Tracking\CheckLists;
 use App\Support\Tracking\ContainerFilter;
@@ -81,10 +82,11 @@ class CheckListController extends ResearchController
         $items = $list->items()->with(['finder:id,name', 'container:id,organization_id,sample_id,number,type,holder_id,last_location,last_condition,deleted_at', 'container.holder:id,name', 'container.sample' => fn ($q) => $q->withTrashed()->select(['id', 'organization_id', 'project_id', 'sample_code', 'sample_type', 'status'])])
             ->orderBy('id')->get();
         // An analyst does not see every sample of the project; the number stays right.
-        $seen = $list->items()->whereIn('sample_container_id', ContainerFilter::query($this->user(), Project::query()->withTrashed()->findOrFail($list->project_id), [])->select('sample_containers.id'))->pluck('id')->flip();
+        $visible = $list->project_id === null ? SampleContainer::query()->withTrashed()->visibleTo($this->user()) : ContainerFilter::query($this->user(), Project::query()->withTrashed()->findOrFail($list->project_id), []);
+        $seen = $list->items()->whereIn('sample_container_id', $visible->select('sample_containers.id'))->pluck('id')->flip();
 
         return [
-            ...$this->row($list->loadMissing('creator:id,name')), 'counts' => CheckLists::counts($list), 'hidden' => $items->count() - $seen->count(),
+            ...$this->row($list->loadMissing(['creator:id,name', 'place:id,organization_id,laboratory_id,path'])), 'place' => $list->place?->only(['id', 'path']), 'counts' => CheckLists::counts($list), 'hidden' => $items->count() - $seen->count(),
             'items' => $items->filter(fn (CheckListItem $i) => isset($seen[$i->id]))->map(fn (CheckListItem $i) => [
                 'container_id' => $i->sample_container_id, 'number' => $i->container->number, 'type' => $i->container->type, 'sample_id' => $i->container->sample_id, 'sample_code' => $i->container->sample->sample_code,
                 'sample_type' => $i->container->sample->sample_type->value, 'status' => $i->container->sample->status->value, 'holder' => $i->container->holder?->only(['id', 'name']), 'last_location' => $i->container->last_location,

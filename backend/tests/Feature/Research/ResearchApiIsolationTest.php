@@ -48,7 +48,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ['GET', '/history'], ['PUT', '/status'], ['PUT', '/readings'], ['POST', '/containers'], ['PUT', '/containers/1'], ['DELETE', '/containers/1'],
             ['GET', '/photos'], ['POST', '/photos'], ['DELETE', '/photos/1'], ['GET', '/photos/1/image'],
         ],
-        'sample-transfers' => [['POST', '/receive']], 'measurements' => [['POST', '/sign-off'], ['POST', '/review']], 'qaqc-records' => [['POST', '/review']],
+        'measurements' => [['POST', '/sign-off'], ['POST', '/review']], 'qaqc-records' => [['POST', '/review']],
         'datasets' => [['GET', '/download'], ['POST', '/versions']], 'analyses' => [['POST', '/run']],
         'reports' => [['POST', '/submit'], ['POST', '/review'], ['POST', '/refresh'], ['GET', '/export']], 'tasks' => [['POST', '/done']],
     ];
@@ -123,7 +123,6 @@ class ResearchApiIsolationTest extends ResearchTestCase
                 ["/projects/{$project}/sites", ['site_name' => 'x', 'site_type' => 'river', 'latitude' => 1, 'longitude' => 1]],
                 ["/projects/{$project}/samples", ['sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'status' => 'planned']],
                 ["/projects/{$this->project->id}/samples", ['sampling_site_id' => $record->sampling_site_id, 'sample_type' => 'soil', 'status' => 'planned']],
-                ['/sample-transfers', ['sample_id' => $record->id, 'to_location' => 'x', 'transfer_date' => '2026-01-01']],
                 ['/measurements', ['sample_id' => $record->id, ...$result]],
                 ['/measurements', ['sample_id' => $sample->id, ...$result]],
                 ['/qaqc-records', ['sample_id' => $record->id, 'laboratory_id' => $foreignLab->id, 'record_type' => 'blank', 'parameter' => 'Pb']],
@@ -265,6 +264,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ...array_map(fn (string $action) => "POST spatial-analyses/{}/{$action}", ['run', 'cancel', 'snapshot', 'share', 'archive', 'restore', 'export']),
             ...array_keys(\Tests\Feature\Tracking\TrackingAccessTest::ENDPOINTS),
             ...array_keys(\Tests\Feature\Field\FieldAccessTest::ENDPOINTS),
+            ...array_keys(\Tests\Feature\Custody\CustodyAccessTest::ENDPOINTS),
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

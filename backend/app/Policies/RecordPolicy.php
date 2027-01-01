@@ -16,6 +16,8 @@ use App\Models\SamplingPlan;
 use App\Models\SamplingVisit;
 use App\Models\SpatialAnalysis;
 use App\Models\User;
+use App\Services\Custody\CustodyAccess;
+use App\Services\Custody\StorageService;
 use App\Services\Projects\ProjectPlan;
 use App\Support\Projects\ProjectAccess;
 use Illuminate\Auth\Access\Response;
@@ -81,6 +83,11 @@ class RecordPolicy
         Models\LabelBatch::class => ['samples.print_labels', 'samples.print_labels', 'samples.print_labels', 'samples.manage_codes'],
         Models\CustodyEvent::class => ['samples.view', 'samples.track', 'samples.track', 'samples.track'],
         Models\CheckList::class => ['samples.view', 'samples.track', 'samples.track', 'samples.track'],
+        // Only "view" is asked here. Who may do more depends on who has the container, see CustodyAccess.
+        Models\AnalysisUse::class => ['samples.view', 'samples.review', 'samples.review', 'samples.review'],
+        Models\Disposal::class => ['samples.view', 'samples.track', 'custody.manage', 'custody.manage'],
+        Models\CustodyProblem::class => ['samples.view', 'custody.manage', 'custody.manage', 'custody.manage'],
+        Models\CustodyExport::class => ['custody.manage', 'custody.manage', 'custody.manage', 'custody.manage'],
         // The field record; its services ask for the visit itself, see collect().
         Models\FieldNote::class => self::FIELD_WORK,
         Models\FieldSession::class => self::FIELD_WORK,
@@ -168,6 +175,12 @@ class RecordPolicy
         return $this->isVisible($user, $project) ? $this->inOpenProject($access, (new Models\LabelBatch)->fill(['project_id' => $project->id]), self::managesCodes($access, $project->id)) : Response::denyAsNotFound();
     }
 
+    /** The whole record with its changes and photos: not for a laboratory that only got the sample. */
+    public function viewRecord(User $user, Sample $sample): Response
+    {
+        return $this->isVisible($user, $sample) && ProjectAccess::for($user)->seesProject($sample->project_id) ? $this->view($user, $sample) : Response::denyAsNotFound();
+    }
+
     /** The timeline as a file. It is only read, so also of a closed project. */
     public function exportHistory(User $user, Sample $sample): Response
     {
@@ -194,6 +207,8 @@ class RecordPolicy
             $record instanceof Project, in_array(PartOfProjectPlan::class, class_uses($record), true) => $access->isOpen($record->projectId()) && $access->leads($record->projectId()),
             // A file that is not in a project yet belongs to whoever uploaded it.
             $record instanceof Attachment && $record->projectId() === null && $record->user_id === $user->getKey() => $access->organization->allowUnlessReadOnly()->allowed(),
+            // A stock check is of a storage place, not of a project.
+            $record instanceof Models\CheckList && $record->project_id === null => StorageService::works(CustodyAccess::of($access), $record->place),
             default => $access->worksIn($record->projectId()) && $this->stopped($access, $record) === null,
         };
 

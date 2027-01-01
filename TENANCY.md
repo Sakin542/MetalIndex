@@ -276,8 +276,9 @@ Other research endpoints:
 | `/samples...`, `/projects/{id}/samples...`, `/visits/{id}/samples`, `/preservation-rules` (all methods) | Samples: `SampleAccessTest::test_others_do_not_learn_that_it_exists` and `test_another_organization_finds_nothing` |
 | `/sync/*`, `/visits/{id}/*` of field work, `/projects/{id}/field-monitor`, `/held-records`, `/field/devices` | Field work: `FieldAccessTest`, `HeldRecordsTest` |
 | `/scan`, `/containers`, `/codes`, `/custody-events`, `/label-batches`, `/check-lists`, `/samples/{id}/timeline`, `/projects/{id}/labels`, `/tracking-board` | Tracking: `TrackingAccessTest` |
+| `/transfers`, `/storage-places`, `/disposals`, `/custody-laboratories`, `/me/custody`, `/custody-board`, `/samples/{id}/custody`, `/custody-problems`, `/custody-exports` and the container actions of custody | Custody: `CustodyAccessTest` |
 | `/projects/{id}/objectives/{objective}`, `/milestones/{milestone}` | Projects: `test_objectives_and_milestones_of_another_project_are_not_found` |
-| `/sample-transfers/{id}/receive`, `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
+| `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
 | `/datasets/{id}/download`, `/versions`, `/analyses/{id}/run`, `/reports/{id}/submit`, `/review`, `/refresh`, `/export` | Research: `test_records_of_others_...` |
 | `POST /index-runs`, `POST /attachments` | Research: `test_ids_of_others_in_the_body_are_refused_everywhere` |
 | `POST /samples/import`, `POST /measurements/import` | Research: `test_files_and_imports_of_others_are_refused` |

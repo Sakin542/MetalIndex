@@ -242,7 +242,8 @@ signature. A record waits for the records it needs; all others go on.
 **Two people changed the same sample.** Different fields are combined. For the same field the app shows both values and
 the person chooses. The value that was not chosen stays in the history of the sample.
 
-**Status and custody.** The server checks again. When it is no longer allowed, the record needs attention, with the reason.
+**Status and custody.** The server checks again. When it is no longer allowed, for example because
+somebody else has the container now, the record needs attention, with the reason.
 
 **Two phones used the same label.** The first one wins. The other one is told to use another label.
 
@@ -534,7 +535,8 @@ pictures of failures.
 - The app trusts no phone clock, but it cannot repair one: with a wrong clock it warns on every screen, and times in the
   future are refused.
 - An offline map has no streets.
-- Formal transfer and laboratory receipt, Bluetooth instruments and native apps are not part of this step.
+- A transfer can be prepared offline as a draft. Sending and accepting need a connection ([CUSTODY.md](CUSTODY.md#15-phone-and-offline)).
+- Bluetooth instruments and native apps are not part of this step.
 
 ---
 

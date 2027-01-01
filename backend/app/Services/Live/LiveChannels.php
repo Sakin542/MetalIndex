@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Broadcast;
 
 /**
  * Who gets live messages, for every part of the application. Each person has a channel of
- * their own in each project, and whether they may still see the record is asked before each
+ * their own in each project, and one for the custody of containers, because people of a
+ * laboratory are not in the projects they get samples from. On both, whether they may still see the record is asked before each
  * message. So somebody who was removed gets nothing more, although their connection is open.
  *
  * A new kind of message needs an event with its own broadcastAs() and a call of send(); the
@@ -28,36 +29,42 @@ class LiveChannels
         return 'project.'.TenantContext::current()->requireId(self::class).".{$projectId}.";
     }
 
+    private static function custodyPrefix(): string
+    {
+        return 'custody.'.TenantContext::current()->requireId(self::class).'.';
+    }
+
     /** Answers the WebSocket server that this person may listen; NULL when they may not. @return array<string, mixed>|null */
     public function authorize(User $user, string $channel, string $socket): ?array
     {
-        if (preg_match('/^private-project\.(\d+)\.(\d+)\.(\d+)$/D', $channel, $part) !== 1 || (int) $part[1] !== TenantContext::current()->id() || (int) $part[3] !== $user->getKey()) {
+        if (preg_match('/^private-(?:custody\.(\d+)|project\.(\d+)\.(\d+))\.(\d+)$/D', $channel, $part) !== 1 || (int) ($part[1] ?: $part[2]) !== TenantContext::current()->id() || (int) $part[4] !== $user->getKey()) {
             return null;
         }
         $access = ProjectAccess::for($user);
-        $project = Project::query()->visibleTo($user)->find((int) $part[2]);
+        $mayListen = $part[1] !== '' ? self::may($access, 'samples.view')
+            : Project::query()->visibleTo($user)->whereKey((int) $part[3])->exists() && array_filter(self::PERMISSIONS, fn (string $p) => self::may($access, $p)) !== [];
         $server = Broadcast::connection();
 
-        return $project !== null && $server instanceof PusherBroadcaster && array_filter(self::PERMISSIONS, fn (string $p) => self::may($access, $p)) !== []
-            ? json_decode($server->getPusher()->authorizeChannel($channel, $socket), true)
-            : null;
+        return $mayListen && $server instanceof PusherBroadcaster ? json_decode($server->getPusher()->authorizeChannel($channel, $socket), true) : null;
     }
 
     /**
      * An unreachable server never stops the work: the pages also ask by themselves.
      *
+     * @param  ?int  $projectId  NULL: only on the custody channels
      * @param  Closure(User): bool  $maySee
      * @param  Closure(list<string>): object  $event  The event for these channels
+     * @param  bool  $custody  Also on the custody channels
      */
-    public function send(int $projectId, string $permission, Closure $maySee, Closure $event): void
+    public function send(?int $projectId, string $permission, Closure $maySee, Closure $event, bool $custody = false): void
     {
-        rescue(function () use ($projectId, $permission, $maySee, $event) {
-            $prefix = self::prefix($projectId);
-            $channels = [];
-            foreach ($this->listening($prefix) as $id) {
-                $user = User::query()->find($id);
-                if ($user !== null && $user->isActive() && self::may(ProjectAccess::for($user), $permission) && $maySee($user)) {
-                    $channels[] = $prefix.$id;
+        rescue(function () use ($projectId, $permission, $maySee, $event, $custody) {
+            $channels = $may = [];
+            foreach ([...($projectId === null ? [] : [self::prefix($projectId)]), ...($custody ? [self::custodyPrefix()] : [])] as $prefix) {
+                foreach ($this->listening($prefix) as $id) {
+                    $user = isset($may[$id]) ? null : User::query()->find($id);
+                    $may[$id] ??= $user !== null && $user->isActive() && self::may(ProjectAccess::for($user), $permission) && $maySee($user);
+                    $may[$id] && $channels[] = $prefix.$id;
                 }
             }
             foreach (array_chunk($channels, 100) as $some) {

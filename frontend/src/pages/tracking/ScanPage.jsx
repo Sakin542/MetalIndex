@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Barcode, CircleCheck, ClipboardList, History, Link2, ListChecks, PackageOpen, Printer, QrCode, RefreshCw, SearchX, TestTube, TriangleAlert } from 'lucide-react'
+import { BadgeCheck, Barcode, CircleCheck, ClipboardList, History, Link2, ListChecks, PackageOpen, Printer, QrCode, RefreshCw, SearchX, TestTube, TriangleAlert, Truck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { useScanSound } from '../../hooks/useScanner.js'
 import { useServerNow, useTrackingLive } from '../../hooks/useTracking.js'
 import { can as may } from '../../lib/access.js'
+import { CUSTODY, transferPath } from '../../lib/custody.js'
 import { SAMPLES_HOME } from '../../lib/samples.js'
 import { scanWarnings, showCode } from '../../lib/tracking.js'
 import { BTN, BTN_GHOST, Empty, PageHeader, PANEL } from '../../components/dashboard/ui.jsx'
@@ -66,10 +67,11 @@ function Result({ text, onBusy, scanned }) {
 
   const shown = newest.data ?? scan.data
   const container = shown?.container
-  const projectId = container?.project.id ?? scan.data?.project?.id
-  const live = useTrackingLive(projectId, () => { scan.reload(); newest.refresh() }, (m) => m.id === container?.sample.id)
+  const projectId = container?.project?.id ?? scan.data?.project?.id
+  const live = useTrackingLive(container && !container.project ? 'custody' : projectId, () => { scan.reload(); newest.refresh() }, (m) => m.id === container?.sample.id)
   const now = useServerNow(newest.meta?.server_time ?? scan.meta?.server_time)
   const options = useTrackingOptions(container && shown.can?.custody ? projectId : null).data
+  const place = container?.holder === null && (container.outside_holder ?? container.place?.path)
   const hours = useSampleOptions(null).data?.holding_warning_hours
 
   // Say who has it now when somebody else changed that.
@@ -79,7 +81,7 @@ function Result({ text, onBusy, scanned }) {
     setSeen(held)
     if (seen !== null && held !== null && held !== own) {
       setMessage('')
-      setNews(container.holder ? `${container.holder.id === user.id ? 'You have' : `${container.holder.name} has`} this container now.` : `Nobody holds this container now.${container.last_location ? ` Last location: ${container.last_location}.` : ''}`)
+      setNews(container.holder ? `${container.holder.id === user.id ? 'You have' : `${container.holder.name} has`} this container now.` : place ? `${place} has this container now.` : `Nobody holds this container now.${container.last_location ? ` Last location: ${container.last_location}.` : ''}`)
     }
   }
 
@@ -92,6 +94,7 @@ function Result({ text, onBusy, scanned }) {
   if (!container) return <Unused code={code} project={scan.data.project} can={can} onLinked={done('Label linked.')} />
 
   const mine = container.holder?.id === user.id
+  const others = container.transfer ? <>It is in the transfer <Link to={transferPath(container.transfer.id)} className="font-semibold text-leaf-700 underline">{container.transfer.number}</Link>. It can change hands only there.</> : container.holder && !mine ? `${container.holder.name} has this container. They hand it over with a transfer, which the receiver accepts.` : null
   const button = (kind, Icon, label, look = BTN_GHOST, disabled = false) => <button type="button" className={`${look}`} disabled={disabled} onClick={() => { setMessage(''); setDialog(kind) }}><Icon className="h-4 w-4" aria-hidden="true" /> {label}</button>
   return (
     <div className="space-y-5">
@@ -104,19 +107,22 @@ function Result({ text, onBusy, scanned }) {
       </div>
       <Notice ok>{message}</Notice>
       <p role="status" className={news ? 'rounded-lg border border-leaf-600 bg-white px-3.5 py-2.5 text-[13.5px] font-semibold text-ink' : 'sr-only'}>{news}</p>
+      {others && can.custody && <p className={`${PANEL} px-4 py-3 text-[13.5px] text-ink`}>{others}</p>}
       <ScanWarnings rows={scanWarnings({ code, container })} />
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap print:hidden">
-        {can.custody && !mine && button('taken', CircleCheck, 'I have this sample', BTN, !options)}
+        {can.custody && !container.holder && !container.transfer && button('taken', CircleCheck, 'I have this sample', BTN, !options)}
         {can.custody && button('custody', PackageOpen, 'Record custody', mine ? BTN : BTN_GHOST, !options)}
         <Link to={`${SAMPLES_HOME}/${container.sample.id}?tab=timeline`} className={`${BTN_GHOST}`}><History className="h-4 w-4" aria-hidden="true" /> Timeline</Link>
         <Link to={`${SAMPLES_HOME}/${container.sample.id}`} className={`${BTN_GHOST}`}><TestTube className="h-4 w-4" aria-hidden="true" /> Sample</Link>
-        {can.print && <Link to={`/dashboard/labels?project_id=${container.project.id}&container_ids=${container.id}`} className={`${BTN_GHOST}`}><Printer className="h-4 w-4" aria-hidden="true" /> Print label</Link>}
+        {can.custody && may(user, 'samples.transfer') && mine && !container.transfer && <Link to={`${CUSTODY}/new-transfer`} className={BTN_GHOST}><Truck className="h-4 w-4" aria-hidden="true" /> New transfer</Link>}
+        <Link to={`${SAMPLES_HOME}/${container.sample.id}?tab=custody`} className={BTN_GHOST}><BadgeCheck className="h-4 w-4" aria-hidden="true" /> Custody</Link>
+        {can.print && container.project && <Link to={`/dashboard/labels?project_id=${container.project.id}&container_ids=${container.id}`} className={`${BTN_GHOST}`}><Printer className="h-4 w-4" aria-hidden="true" /> Print label</Link>}
         {can.link && button('link', Link2, 'Link a label')}
         {can.replace && code.status === 'active' && button('replace', RefreshCw, 'Replace code')}
         {!removed && button('codes', Barcode, 'Codes')}
       </div>
       <Section icon={ClipboardList} title="Container"><div className="px-4 pb-4 pt-2 sm:px-5"><Details rows={containerRows(container, p, now, hours)} /></div></Section>
-      {(dialog === 'taken' || dialog === 'custody') && <CustodyDialog containers={[container]} options={options} type={dialog === 'taken' || !mine ? 'taken' : 'moved'} onRefresh={newest.refresh} onDone={done('Custody saved.')} onClose={() => setDialog(null)} />}
+      {(dialog === 'taken' || dialog === 'custody') && <CustodyDialog containers={[container]} options={options} type={dialog === 'taken' ? 'taken' : mine ? 'moved' : 'checked'} onRefresh={newest.refresh} onDone={done('Custody saved.')} onClose={() => setDialog(null)} />}
       {dialog === 'link' && <LinkCodeDialog container={container} onDone={done('Label linked.')} onClose={() => setDialog(null)} />}
       {dialog === 'replace' && <ReplaceDialog code={code} name={`container ${container.number}`} onDone={done('Code replaced. Print the new label.')} onClose={() => setDialog(null)} />}
       {dialog === 'codes' && <CodesDialog container={container} onClose={() => setDialog(null)} />}

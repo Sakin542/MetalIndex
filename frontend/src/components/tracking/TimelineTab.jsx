@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRightLeft, Barcode, Camera as CameraIcon, CirclePlus, Download, History, PackageOpen, Pencil, TestTube, TriangleAlert, Truck, Undo2 } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { useServerNow, useTrackingLive } from '../../hooks/useTracking.js'
@@ -7,6 +7,7 @@ import { api, apiError } from '../../lib/api.js'
 import { loadPhoto } from '../../lib/photos.js'
 import { fmtTime } from '../../lib/research.js'
 import { newKey, spanOf } from '../../lib/samples.js'
+import { transferPath } from '../../lib/custody.js'
 import { CONDITIONS, KINDS } from '../../lib/tracking.js'
 import { BTN_GHOST, Empty, Field, PANEL } from '../dashboard/ui.jsx'
 import { downloadFromApi, Loadable, Notice, Section } from '../access/ui.jsx'
@@ -66,6 +67,10 @@ function Entry({ entry: e, sampleId, all, manages, options, onCorrect }) {
       <p className="text-ink/75"><time dateTime={e.at}>{fmtTime(e.at, p)} ({p.timezone})</time>{e.person && `, ${e.person}`}</p>
       {e.details && <p className="wrap-anywhere">{e.details}</p>}
       {e.note && <p className="wrap-anywhere">Note: {e.note}</p>}
+      {event?.is_late && <p className="font-semibold text-[#9a4a06]">Happened at {fmtTime(e.at, p)}, received by the server at {fmtTime(event.recorded_at, p)}.</p>}
+      {event?.transfer && <p>Transfer <Link to={transferPath(event.transfer.id)} className={LINK}>{event.transfer.number}</Link></p>}
+      {e.signatures?.map((s) => <p key={s.id}>Signed by {s.printed_name} ({s.role}), {fmtTime(s.signed_at, p)}</p>)}
+      {event?.fingerprint && <details className="text-[12px] text-ink/70"><summary className="w-fit cursor-pointer">Entry {event.sequence}, saved {fmtTime(event.recorded_at, p)}</summary><span className="block font-mono wrap-anywhere">SHA-256 {event.fingerprint}</span></details>}
       {event?.latitude != null && <p className="text-ink/75">GPS at that moment: {event.latitude.toFixed(5)}, {event.longitude.toFixed(5)}{event.gps_accuracy != null && `, accurate to ${Math.round(event.gps_accuracy)} m`}</p>}
       {event?.has_photo && <Photo url={`/custody-events/${event.id}/photo?size=thumb`} name={`Photo of container ${e.container}`} />}
       {e.photo_id && <Photo url={`/samples/${sampleId}/photos/${e.photo_id}/image?size=thumb`} name="Photo of the sample" />}
@@ -109,8 +114,8 @@ export default function TimelineTab({ sample }) {
   const filter = { kinds: kind ? [kind] : null, container_id: container }
   const scope = `${sample.id} ${kind} ${container} ${limit}`
   const request = useApi(`/samples/${sample.id}/timeline`, { ...filter, limit }, String(sample.id))
-  const live = useTrackingLive(sample.project.id, request.refresh, (m) => ['custody', 'code', 'sample'].includes(m.type) && m.id === sample.id)
-  const options = useTrackingOptions(sample.project.id).data
+  const live = useTrackingLive(sample.project?.id ?? 'custody', request.refresh, (m) => ['custody', 'code', 'sample'].includes(m.type) && m.id === sample.id)
+  const options = useTrackingOptions(sample.project?.id).data
   const now = useServerNow(request.meta?.server_time)
   const [dialog, setDialog] = useState(null)
   const [message, setMessage] = useState({ ok: true, text: '' })
@@ -146,7 +151,7 @@ export default function TimelineTab({ sample }) {
           }}
         </Loadable>
         {meta && meta.total > entries.length && <p className="border-t border-ink/8 p-3 text-center"><button type="button" className={BTN_GHOST} disabled={request.loading} onClick={() => setLimit(limit + 2 * PAGE)}>Load more ({meta.total - entries.length})</button></p>}
-        <p className="border-t border-ink/8 px-4 py-2.5 text-[12px] text-ink/70 sm:px-5">Custody tracking: what people recorded in MetalIndex. It is no legal proof of custody.</p>
+        <p className="border-t border-ink/8 px-4 py-2.5 text-[12px] text-ink/70 sm:px-5">Chain-of-custody record: what people recorded in MetalIndex. Entries are never changed. A mistake is corrected with a new entry.</p>
       </section>
       {current && options && <CustodyDialog containers={[current]} options={options} onRefresh={request.refresh} onDone={done} onClose={() => setDialog(null)} />}
       {dialog?.entry && <CorrectDialog entry={dialog.entry} options={options} onDone={done} onClose={() => setDialog(null)} />}

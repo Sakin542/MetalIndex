@@ -2,12 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, Eye, Globe, Loader2, LogOut, MailWarning, Menu, ScanLine, UserRound, X } from 'lucide-react'
 import Logo from '../components/Logo.jsx'
-import { refreshAccess, resendVerification, useAuth } from '../auth.js'
+import { refreshAccess, resendVerification, uploadPhoto, useAuth } from '../auth.js'
 import { api, apiError, onOrganizationProblem } from '../lib/api.js'
 import { can } from '../lib/access.js'
 import { chooseOrganization, clearWorkspace, rememberedOrganization, useCurrentOrganization } from '../lib/workspace.js'
 import { orgDate } from '../lib/organizations.js'
-import { Avatar } from '../components/access/ui.jsx'
+import PhotoZoom from '../components/access/PhotoZoom.jsx'
 import OrganizationSwitcher from '../components/organization/OrganizationSwitcher.jsx'
 import { useApi } from '../hooks/useApi.js'
 import { useLive } from '../hooks/useLive.js'
@@ -76,21 +76,21 @@ function UserMenu({ user }) {
   }, [])
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative flex items-center gap-1">
+      <PhotoZoom small name={user.name} photoUrl={user.photo_url} className="h-10 w-10 text-sm sm:h-12 sm:w-12" onUse={uploadPhoto} />
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label="Account menu"
-        className="flex items-center gap-2.5 rounded-xl py-1 transition sm:px-1.5 hover:bg-mint"
+        className="flex min-h-10 items-center gap-2.5 rounded-xl px-1 py-1 transition sm:px-1.5 hover:bg-mint"
       >
-        <Avatar name={user.name} photoUrl={user.photo_url} className="h-10 w-10 text-sm" />
-        <span className="hidden text-left leading-tight sm:block">
+        <span className="hidden text-left leading-tight lg:block">
           <span className="block max-w-40 truncate text-[14px] font-semibold text-ink">{user.name}</span>
           <span className="block text-[12px] text-ink/60">{user.role}</span>
         </span>
-        <ChevronDown className={`hidden h-4 w-4 text-ink/60 transition sm:block ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown className={`h-4 w-4 text-ink/60 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
         <div role="menu" className="animate-fade-up absolute right-0 top-full z-50 mt-2 w-56 rounded-xl bg-white p-1.5 shadow-xl ring-1 ring-ink/10">
@@ -220,9 +220,8 @@ function useWorkspace(user, organizations, pathname) {
 
 /** Tells the person at once that somebody else took their container, or that one is damaged. Renders next to the page, so typing is not disturbed. */
 function TrackingNotices({ user, summary }) {
-  const projects = useApi('/projects', { per_page: 100 }, null, { live: false }).data ?? []
   const [shown, setShown] = useState(false)
-  useLive(projects.map((project) => project.id), user.id, 'tracking', (message) => {
+  useLive(can(user, 'samples.view') ? ['custody'] : [], user.id, 'tracking', (message) => {
     if (message?.type !== 'notice') return
     summary.refresh()
     setShown(true)
@@ -293,7 +292,7 @@ export default function DashboardLayout() {
     <div className="relative isolate min-h-screen bg-[#f7f9f4]">
       {/* top bar */}
       <header className="sticky top-0 z-40 print:hidden flex h-16 items-center gap-2 border-b border-ink/8 bg-[#fbfbf1]/95 pr-3 backdrop-blur sm:h-18 sm:gap-3 sm:pr-6 lg:ml-58 lg:pl-6">
-        <div className="flex h-full items-center gap-1 pl-1 sm:gap-2 sm:pl-3 lg:hidden">
+        <div className="flex h-full items-center gap-1 pl-1 max-[400px]:[&>a>span:last-child]:hidden [&>a>span:last-child>span:last-child]:hidden sm:gap-2 sm:pl-3 lg:hidden">
           <button
             type="button"
             onClick={() => setDrawer(true)}

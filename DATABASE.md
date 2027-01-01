@@ -29,15 +29,16 @@ Contents:
 
 ## 1. Architecture
 
-The schema is normalised to third normal form and grouped into eight areas:
+The schema is normalised to third normal form and grouped into nine areas:
 
 | Area | Tables |
 |---|---|
 | Identity and access | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `user_invitations`, `role_requests`, `login_histories`, `user_preferences` |
 | Organizations and projects | `organizations`, `organization_members`, `departments`, `teams`, `team_members`, `organization_settings`, `support_accesses`, `projects`, `project_user`, `project_objectives`, `project_study_areas`, `project_milestones`, `project_tasks` |
-| Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_containers`, `sample_readings`, `sample_status_changes`, `sample_counters`, `sample_imports`, `preservation_rules`, `sample_transfers` |
+| Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_containers`, `sample_readings`, `sample_status_changes`, `sample_counters`, `sample_imports`, `preservation_rules` |
+| Custody | `sample_transfers`, `sample_transfer_items`, `custody_seals`, `storage_places`, `temperature_entries`, `analysis_uses`, `disposals`, `custody_problems`, `custody_exports` |
 | Tracking | `tracking_codes`, `label_batches`, `label_batch_codes`, `custody_events`, `check_lists`, `check_list_items` |
-| Laboratory | `laboratories`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
+| Laboratory | `laboratories`, `laboratory_members`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
 | Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
 | Research and reporting | `research_notes`, `citations`, `reports`, `attachments` |
@@ -159,7 +160,10 @@ erDiagram
     SAMPLING_SITES ||--o{ SITE_DEPTHS : "planned depths"
     SAMPLING_SITES ||--o{ SITE_NOTES : has
     SAMPLING_SITES ||--o{ SAMPLES : "collected at (same project)"
-    SAMPLES ||--o{ SAMPLE_TRANSFERS : "chain of custody"
+    SAMPLE_TRANSFERS ||--o{ SAMPLE_TRANSFER_ITEMS : contains
+    SAMPLE_CONTAINERS ||--o{ SAMPLE_TRANSFER_ITEMS : "sent in"
+    SAMPLE_CONTAINERS ||--o{ SAMPLE_CONTAINERS : "sub-samples"
+    STORAGE_PLACES ||--o{ SAMPLE_CONTAINERS : holds
     SAMPLES ||--o{ SAMPLE_CONTAINERS : "kept in"
     SAMPLE_CONTAINERS ||--o{ TRACKING_CODES : "one in use"
     SAMPLE_CONTAINERS ||--o{ CUSTODY_EVENTS : "who had it"
@@ -339,7 +343,7 @@ section 8.
 | SiteDepth | site_depths | | | samplingSite |
 | SiteNote | site_notes | | | samplingSite, author |
 | Sample | samples | yes | | project, samplingSite, visit, collector, original, duplicates, containers, readings, statusChanges, photos, measurements, qaqcRecords, transfers, indexResults |
-| SampleContainer | sample_containers | yes | | sample, holder, code, codes, custodyEvents |
+| SampleContainer | sample_containers | yes | | sample, holder, place, parent, openTransfer, code, codes, custodyEvents, seals |
 | TrackingCode | tracking_codes | | never deleted | container, creator, linker, replacer, batches |
 | LabelBatch | label_batches | | | codes, reprints, creator |
 | CustodyEvent | custody_events | | append-only | container, user, previousHolder |
@@ -356,11 +360,20 @@ section 8.
 | StandardLimit | standard_limits | | | standard, heavyMetal |
 | PollutionIndex | pollution_indices | | | indexResults |
 | IndexResult | index_results | | yes (status only) | analysis, pollutionIndex, samplingSite, sample, calculator |
-| Laboratory | laboratories | yes | | organization, instruments, measurements, qaqcRecords |
+| Laboratory | laboratories | yes | | organization, members, instruments, measurements, qaqcRecords |
+| LaboratoryMember | laboratory_members | | | laboratory, user |
 | Instrument | instruments | | | laboratory, measurements |
 | AnalyticalMethod | analytical_methods | | | measurements |
 | QAQCRecord | qaqc_records | | after review | sample, measurement, laboratory, analyst, reviewer |
-| SampleTransfer | sample_transfers | | yes (receipt only) | sample, sender, receiver |
+| SampleTransfer | sample_transfers | | never deleted | items, sender, toUser, toLaboratory, toPlace, signatures, temperatures |
+| SampleTransferItem | sample_transfer_items | | | container, counter, decider |
+| StoragePlace | storage_places | | never deleted | parent, responsible |
+| TemperatureEntry | temperature_entries | | append-only | user |
+| CustodySeal | custody_seals | | | container |
+| AnalysisUse | analysis_uses | | | container, taker |
+| Disposal | disposals | | never deleted | container, requester |
+| CustodyProblem | custody_problems | | never deleted | container, sample, explainer |
+| CustodyExport | custody_exports | | | |
 | Report | reports | yes | | project, analysis, generator, reviewer, approver, attachments |
 | Notification | notifications | | | Laravel database notification (notifiable) |
 | ActivityLog | activity_logs | | append-only | user, organization, project, subject (polymorphic) |
@@ -429,7 +442,7 @@ have `organization_id`, except `heavy_metals`. It is required, or empty for shar
 | analysis_versions | Analysis history | unique (`analysis_id`, `version_number`); parameter, input and output snapshots |
 | index_results | Index values | DECIMAL(24,10) `result_value`; `methodology_version`; `calculation_metadata` JSON |
 | qaqc_records | QA/QC | record type, expected/observed values, acceptance criteria, review trail |
-| sample_transfers | Custody | from/to, transfer date, conditions, sender/receiver |
+| sample_transfers | Custody | unique (`organization_id`, `number`); type, state, sender, receiver, times, transport; rows from before STEP 17 have a `sample_id` instead of items |
 | reports | Reports | unique (`organization_id`, `report_code`); review and approval trail; soft deletes |
 | research_notes | Notebook | `is_private`; `note_type`; soft deletes |
 | citations | References | unique (`project_id`, `doi`); DOI normalised to lower case without resolver prefix |
@@ -546,7 +559,7 @@ Check a query plan in phpMyAdmin (SQL tab) with `EXPLAIN SELECT ...`. Warning si
 | Results are not overwritten | a new calculation adds an `index_results` row; the old one can only become `superseded` |
 | Approved measurements are frozen | after `validation_status = approved`, only `remarks` can change; deletion is refused |
 | Reviewed QA/QC evidence is frozen | after `reviewed_at` is set, only the review fields can change |
-| Custody is append-only | a transfer can only be completed (receiver, condition) once, never rewritten |
+| Custody is append-only | a custody event is never changed; a correction is a new event. Each has a SHA-256 fingerprint of itself and the one before ([CUSTODY.md](CUSTODY.md#10-history-and-check-history)) |
 | Versions and audit logs are append-only | no update or delete through the application |
 | Coordinates are valid | MySQL CHECK: latitude -90..90, longitude -180..180 |
 
@@ -674,6 +687,22 @@ or changed ([FIELD.md](FIELD.md#22-upgrading-from-step-15)).
 | `field_validation_results` | Open problems of a visit, with the reason that was given |
 | `sampling_visits`, `sampling_plans` | New: start, pause, finish, lock, revision, PDF; what each visit needs |
 | `samples`, `sample_containers`, `sampling_sites`, `custody_events`, `attachments` | New: UUID of the phone; source, altitude and time of a position; proposal; category, source and capture time of a photo |
+
+STEP 17 adds 2 migrations (`2027_01_03_000001` and `000002`): 9 tables, two permissions, and new columns. Nothing is deleted
+([CUSTODY.md](CUSTODY.md#23-upgrading-from-step-16)).
+
+| Table | Content |
+|---|---|
+| `sample_transfer_items` | One container of a transfer: cooler, checks and result. `open_container_id` is unique, so a container is in one open transfer |
+| `laboratory_members` | Who works in which laboratory |
+| `storage_places` | Tree of places with code, responsible person, capacity and temperature range |
+| `temperature_entries` | Typed temperatures of a place, or of a cooler on arrival, with the range at that moment |
+| `custody_seals` | Seals; a number is unique in the organization |
+| `analysis_uses` | Taken for analysis, metals, amount used and left, returned or used up |
+| `disposals` | Request, decision by another person, record |
+| `custody_problems` | Problems that were found, open or explained |
+| `custody_exports` | PDF files and their progress |
+| `sample_transfers`, `sample_containers`, `custody_events`, `laboratories`, `field_signatures`, `check_lists` | New columns: states, people, places and times; where a container is now; from and to, seal, fingerprints; temperature range and number format; signature of a transfer; stock check of a place |
 
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 

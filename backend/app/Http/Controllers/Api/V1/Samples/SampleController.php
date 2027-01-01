@@ -105,6 +105,10 @@ class SampleController extends ResearchController
 
     public function show(Request $request, Sample $sample): JsonResponse
     {
+        if (! $this->access()->seesProject($sample->project_id)) {
+            return ApiResponse::success(SampleDetailResource::forLaboratory($sample));
+        }
+
         return ApiResponse::success([...$this->detail($request, $sample), 'transfers' => $sample->transfers()->with(['sender:id,name', 'receiver:id,name'])->latest('id')->get()->map(fn ($t) => Present::row($t))->all()]);
     }
 

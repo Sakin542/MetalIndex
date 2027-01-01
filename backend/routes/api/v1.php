@@ -54,6 +54,12 @@ use App\Http\Controllers\Api\V1\Tracking\CheckListController;
 use App\Http\Controllers\Api\V1\Tracking\CustodyController;
 use App\Http\Controllers\Api\V1\Tracking\LabelController;
 use App\Http\Controllers\Api\V1\Tracking\TrackingController;
+use App\Http\Controllers\Api\V1\Custody\TransferController;
+use App\Http\Controllers\Api\V1\Custody\ReceiptController;
+use App\Http\Controllers\Api\V1\Custody\StorageController;
+use App\Http\Controllers\Api\V1\Custody\LaboratoryTeamController;
+use App\Http\Controllers\Api\V1\Custody\ContainerWorkController;
+use App\Http\Controllers\Api\V1\Custody\CustodyRecordController;
 use App\Support\Research\ResearchModules;
 use Illuminate\Support\Facades\Route;
 
@@ -555,8 +561,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
             Route::get('options', 'options')->name('options');
             Route::post('bulk', 'bulk')->name('bulk');
             Route::prefix('{sample}')->group(function () {
-                Route::middleware('can:view,sample')->group(function () {
-                    Route::get('/', 'show')->name('show');
+                Route::get('/', 'show')->middleware('can:view,sample')->name('show');
+                Route::middleware('can:viewRecord,sample')->group(function () {
                     Route::get('history', 'history')->name('history');
                     Route::get('photos', [SamplePhotoController::class, 'index'])->name('photos.index');
                     Route::get('photos/{photo}/image', [SamplePhotoController::class, 'image'])->withoutMiddleware('throttle:api')->middleware('throttle:photos')->name('photos.image');
@@ -633,6 +639,88 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
                     Route::post('close', 'close')->name('close');
                 });
             });
+        });
+    });
+
+    // Chain of custody. Who may do what depends on who has the container, so the services say it. What a person cannot see is not found.
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['project', 'sample', 'container', 'transfer', 'photo', 'signature', 'place', 'laboratory', 'person', 'use', 'disposal', 'problem', 'export'])->group(function () {
+        Route::controller(TransferController::class)->group(function () {
+            Route::middleware('can:view,project')->prefix('projects/{project}/transfers')->name('projects.transfers.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+            });
+            Route::get('transfer-options', 'options')->name('transfers.options');
+            Route::post('transfers', 'store')->name('transfers.store');
+            Route::prefix('transfers/{transfer}')->name('transfers.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::put('/', 'update')->name('update');
+                Route::post('check', 'check')->name('check');
+                Route::post('send', 'send')->name('send');
+                Route::post('pick-up', 'pickUp')->name('pick-up');
+                Route::post('hand-over', 'handOver')->name('hand-over');
+                Route::post('accept', 'accept')->name('accept');
+                Route::post('refuse', 'refuse')->name('refuse');
+                Route::post('cancel', 'cancel')->name('cancel');
+                Route::post('items/{container}/resolve', 'resolve')->name('items.resolve');
+                Route::post('photos', 'addPhoto')->name('photos.store');
+                Route::get('photos/{photo}/image', 'photo')->name('photos.image');
+                Route::get('signatures/{signature}/image', 'signatureImage')->name('signatures.image');
+            });
+        });
+        Route::controller(ReceiptController::class)->prefix('transfers/{transfer}')->name('transfers.')->group(function () {
+            Route::post('scans', 'scan')->name('scans.store');
+            Route::delete('scans/{container}', 'uncount')->name('scans.destroy');
+            Route::put('items', 'check')->name('items.update');
+            Route::post('temperatures', 'temperature')->name('temperatures.store');
+            Route::post('receive', 'finish')->name('receive');
+        });
+        Route::controller(StorageController::class)->group(function () {
+            Route::get('storage-ending', 'ending')->name('storage-places.ending');
+            Route::prefix('storage-places')->name('storage-places.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::get('people', 'people')->name('people');
+                Route::get('{place}', 'show')->name('show');
+                Route::put('{place}', 'update')->name('update');
+                Route::get('{place}/label', 'label')->name('label');
+                Route::post('{place}/temperatures', 'temperature')->name('temperatures.store');
+                Route::post('{place}/stock-checks', 'stockCheck')->name('stock-checks.store');
+            });
+        });
+        Route::controller(LaboratoryTeamController::class)->group(function () {
+            Route::get('custody-laboratories', 'index')->name('custody-laboratories.index');
+            Route::post('laboratories/{laboratory}/members', 'add')->name('laboratories.members.store');
+            Route::delete('laboratories/{laboratory}/members/{person}', 'remove')->name('laboratories.members.destroy');
+            Route::put('laboratories/{laboratory}/receipt-settings', 'settings')->name('laboratories.receipt-settings');
+        });
+        Route::controller(ContainerWorkController::class)->group(function () {
+            Route::middleware('can:view,container')->prefix('containers/{container}')->name('containers.')->group(function () {
+                Route::post('analysis-use', 'startAnalysis')->name('analysis-use.store');
+                Route::post('sub-samples', 'divide')->name('sub-samples.store');
+                Route::post('disposal', 'requestDisposal')->name('disposal.store');
+                Route::post('seal', 'seal')->name('seal');
+                Route::put('hold', 'hold')->name('hold');
+            });
+            Route::post('analysis-uses/{use}/end', 'endAnalysis')->name('analysis-uses.end');
+            Route::get('disposals', 'disposals')->name('disposals.index');
+            Route::post('disposals/{disposal}/decide', 'decide')->name('disposals.decide');
+            Route::post('disposals/{disposal}/finish', 'finishDisposal')->name('disposals.finish');
+        });
+        Route::controller(CustodyRecordController::class)->group(function () {
+            Route::get('me/custody', 'mine')->name('me.custody');
+            Route::get('projects/{project}/custody-board', 'projectBoard')->middleware('can:view,project')->name('projects.custody-board');
+            Route::get('laboratories/{laboratory}/custody-board', 'laboratoryBoard')->name('laboratories.custody-board');
+            Route::post('custody-problems/{problem}/explain', 'explain')->name('custody-problems.explain');
+            Route::middleware('can:view,sample')->prefix('samples/{sample}/custody')->name('samples.custody.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::get('verify', 'verify')->name('verify');
+                Route::post('pdf', 'samplePdf')->name('pdf');
+                Route::get('csv', 'sampleCsv')->name('csv');
+            });
+            Route::post('transfers/{transfer}/pdf', 'transferPdf')->name('transfers.pdf');
+            Route::get('transfers/{transfer}/csv', 'transferCsv')->name('transfers.csv');
+            Route::get('custody-exports/{export}', 'export')->name('custody-exports.show');
+            Route::get('custody-exports/{export}/file', 'file')->name('custody-exports.file');
         });
     });
 
@@ -745,7 +833,6 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
     Route::post('measurements/import', [ImportController::class, 'measurements'])->name('measurements.import');
 
     Route::controller(WorkflowController::class)->group(function () {
-        Route::post('sample-transfers/{id}/receive', 'receive')->name('sample-transfers.receive');
         Route::post('measurements/{id}/sign-off', 'signOff')->name('measurements.sign-off');
         Route::post('measurements/{id}/review', 'reviewMeasurement')->name('measurements.review');
         Route::post('qaqc-records/{id}/review', 'reviewQuality')->name('qaqc-records.review');

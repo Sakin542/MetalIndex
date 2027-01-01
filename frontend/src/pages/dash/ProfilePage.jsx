@@ -5,7 +5,8 @@ import { cancelEmailChange, changeEmail, removePhoto, updateProfile, uploadPhoto
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
 import { Badge, BTN, BTN_GHOST, Field, INPUT, PageHeader } from '../../components/dashboard/ui.jsx'
-import { Avatar, Loadable, Notice, PasswordField, Section } from '../../components/access/ui.jsx'
+import { Loadable, Notice, PasswordField, Section } from '../../components/access/ui.jsx'
+import PhotoZoom from '../../components/access/PhotoZoom.jsx'
 import RoleCard from '../../components/access/RoleCard.jsx'
 import { Options, useForm } from '../../components/organization/parts.jsx'
 import { DATE_FORMATS, LANGUAGES, NUMBER_FORMATS, SOIL_UNITS, TIMEZONES, WATER_UNITS } from '../../lib/organizations.js'
@@ -41,7 +42,7 @@ function PhotoCard({ user }) {
     <Section icon={Camera} title="Photo">
       <div className="flex flex-1 flex-col gap-3 p-4 sm:p-5">
         <div className="flex flex-1 flex-wrap items-center gap-5">
-          <Avatar name={user.name} photoUrl={user.photo_url} className="h-28 w-28 text-[34px]" />
+          <PhotoZoom name={user.name} photoUrl={user.photo_url} className="h-36 w-36 text-[42px]" onUse={async (file) => { setResult({ ok: true, message: (await uploadPhoto(file)).message }) }} />
           <div className="btn-row">
             <input ref={input} id="photo" type="file" accept="image/jpeg,image/png,image/webp" className="peer sr-only" onChange={(e) => choose(e.target.files[0])} disabled={busy} />
             <label htmlFor="photo" className={`${BTN_GHOST} cursor-pointer peer-focus-visible:ring-2 peer-focus-visible:ring-leaf-600`}>

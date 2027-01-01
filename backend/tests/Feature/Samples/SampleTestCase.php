@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\Samples;
 
+use App\Models\Laboratory;
+use App\Models\LaboratoryMember;
 use App\Models\PreservationRule;
 use App\Models\Sample;
+use App\Models\SampleTransfer;
 use App\Models\SamplingSite;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -56,6 +59,24 @@ abstract class SampleTestCase extends SamplingTestCase
     {
         $this->app->forgetScopedInstances();
         $this->useOrganization($this->org);
+    }
+
+    protected function inLaboratory(User ...$people): Laboratory
+    {
+        $laboratory = Laboratory::factory()->create();
+        array_map(fn (User $u) => LaboratoryMember::query()->create(['laboratory_id' => $laboratory->id, 'user_id' => $u->id]), $people);
+
+        return $laboratory;
+    }
+
+    /** A transfer that was sent, as its rows say it. */
+    protected function sentTo(Laboratory $laboratory, int $sample): SampleTransfer
+    {
+        $sample = Sample::query()->with('containers')->findOrFail($sample);
+        $transfer = SampleTransfer::query()->create(['project_id' => $sample->project_id, 'number' => 'T-'.(SampleTransfer::query()->count() + 1), 'type' => 'laboratory', 'state' => 'sent', 'transferred_by' => $this->researcher->id, 'to_laboratory_id' => $laboratory->id, 'from_location' => 'Field', 'sent_at' => now()]);
+        $sample->containers->each(fn ($c) => $transfer->items()->create(['sample_container_id' => $c->id]));
+
+        return $transfer;
     }
 
     protected function rule(array $values = []): PreservationRule

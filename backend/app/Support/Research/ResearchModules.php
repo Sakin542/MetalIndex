@@ -24,7 +24,7 @@ final class ResearchModules
     ];
 
     /** Made by a calculation or an upload, not with the ordinary form. */
-    public const CREATED_ELSEWHERE = ['datasets', 'analyses', 'index-results', 'reports'];
+    public const CREATED_ELSEWHERE = ['datasets', 'analyses', 'index-results', 'reports', 'sample-transfers'];
 
     /** Never edited: a new calculation makes a new record. */
     public const NOT_EDITABLE = ['sample-transfers', 'analyses', 'index-results'];
@@ -53,11 +53,8 @@ final class ResearchModules
             'sample-transfers' => new Module(
                 Models\SampleTransfer::class, 'Transfer', ['sample:id,sample_code,project_id,status', 'sender:id,name', 'receiver:id,name'],
                 ['to_location', 'from_location', 'sample.sample_code'], ['sample_id'],
-                fn () => [
-                    'sample_id' => ['required', 'integer'], 'from_location' => $text(), 'to_location' => ['required', 'string', 'max:255'],
-                    'transfer_date' => ['required', 'date', 'before_or_equal:tomorrow'], 'transfer_condition' => $text(), 'remarks' => $text(5000),
-                ],
-                author: 'transferred_by',
+                fn () => [], // from before the chain of custody; new ones are made by Transfers
+                limit: fn (Builder $q) => $q->whereNull($q->qualifyColumn('number')),
             ),
             'laboratories' => new Module(
                 Models\Laboratory::class, 'Laboratory', [], ['name', 'laboratory_code', 'city'], ['status'],

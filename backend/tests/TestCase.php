@@ -7,11 +7,22 @@ use App\Models\User;
 use App\Support\Tenancy\TenantContext;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
 {
     /** Origin of the React app, listed in SANCTUM_STATEFUL_DOMAINS (phpunit.xml). */
     protected const SPA_ORIGIN = 'http://localhost:5173';
+
+    /** Most tests empty their database first, so they never start in one that is not for tests. */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+        $database = (string) config('database.connections.'.config('database.default').'.database');
+        $database === ':memory:' || str_ends_with($database, '_testing') || throw new RuntimeException("Tests only run in a database whose name ends with _testing, not in {$database}. Check DB_DATABASE in this terminal.");
+
+        return $app;
+    }
 
     /**
      * Makes the next requests look like they come from the React SPA, so

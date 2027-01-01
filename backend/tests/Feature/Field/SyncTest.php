@@ -6,6 +6,7 @@ use App\Models\ActivityLog;
 use App\Models\FieldNote;
 use App\Models\FieldSyncRecord;
 use App\Models\Sample;
+use App\Models\CustodyProblem;
 use App\Models\SampleContainer;
 use App\Models\SamplingSite;
 use App\Models\TrackingCode;
@@ -166,9 +167,11 @@ class SyncTest extends FieldTestCase
         $this->saved($item);
         $bottle = $item['values']['containers'][0]['ref'];
         $id = SampleContainer::query()->where('field_uuid', $bottle)->firstOrFail()->id;
-        $this->by($this->manager)->custody($id, 'taken')->assertCreated();
-        $answer = $this->by($this->researcher)->send($this->item('custody', ['container' => $bottle, 'type' => 'taken']));
+        SampleContainer::query()->whereKey($id)->toBase()->update(['holder_id' => $this->manager->id]);
+        $answer = $this->send($this->item('custody', ['container' => $bottle, 'type' => 'taken']));
         $this->assertSame(['attention', 'holder_changed'], [$answer['status'], $answer['code']], json_encode($answer));
+        $problem = CustodyProblem::query()->sole();
+        $this->assertSame(['holder_conflict', $id], [$problem->kind->value, $problem->sample_container_id]);
     }
 
     public function test_nobody_syncs_for_somebody_else_or_with_invented_kinds(): void

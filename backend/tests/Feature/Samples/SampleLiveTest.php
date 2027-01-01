@@ -87,7 +87,7 @@ class SampleLiveTest extends SampleTestCase
             return $this->sent()[0][1] ?? [];
         };
         $this->assertSame([$this->manager->id, $this->researcher->id, $this->viewer->id], $change('Rain')); // an analyst only gets what went to a laboratory
-        Sample::query()->whereKey($sample['id'])->toBase()->update(['status' => 'sent_to_laboratory']);
+        $this->sentTo($this->inLaboratory($this->analyst), $sample['id']);
         $this->assertContains($this->analyst->id, $change('Sun'));
         // Removed while the page is still open.
         $this->ask('DELETE', "{$this->path}/members/{$this->researcher->id}")->assertSuccessful();

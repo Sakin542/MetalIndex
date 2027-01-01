@@ -16,7 +16,7 @@ class OrganizationSettingsTest extends OrganizationTestCase
             'timezone' => 'UTC', 'language' => 'en', 'date_format' => 'DD/MM/YYYY', 'number_format' => 'comma_dot',
             'water_unit' => 'mg/L', 'soil_sediment_unit' => 'mg/kg',
             'allowed_email_domains' => [], 'invitation_expiry_days' => 7, 'default_member_role' => 'member',
-            'sample_id_format' => '{project}-{type}-{number}', 'sample_gps_warning_m' => 100, 'holding_warning_hours' => 48, 'custody_gap_hours' => 24, 'safety_procedure_url' => null,
+            'sample_id_format' => '{project}-{type}-{number}', 'sample_gps_warning_m' => 100, 'holding_warning_hours' => 48, 'custody_gap_hours' => 24, 'transfer_reminder_hours' => 24, 'transfer_late_hours' => 2, 'arrival_temperature_min' => null, 'arrival_temperature_max' => null, 'sample_keep_days' => null, 'safety_procedure_url' => null,
             // The limits of STEP 14, which can be changed now; nobody gave a source for them.
             'field_gps_accuracy_m' => null, 'field_keep_days' => 7, 'field_second_signature' => 'optional', 'field_reading_limits' => [
                 'ph' => ['pH' => [4, 10]], 'temperature' => ['°C' => [0, 45]], 'conductivity' => ['µS/cm' => [5, 60000], 'mS/cm' => [0.005, 60]],

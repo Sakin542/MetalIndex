@@ -6,6 +6,7 @@ use App\Enums\OrganizationRole;
 use App\Enums\ProjectMemberRole;
 use App\Enums\ProjectStatus;
 use App\Exceptions\ApiException;
+use App\Models\LaboratoryMember;
 use App\Models\Project;
 use App\Models\ProjectMember;
 use App\Models\User;
@@ -30,6 +31,9 @@ final class ProjectAccess
 
     /** @var array<int, ?ProjectMemberRole>|null Own role in each project */
     private ?array $roles = null;
+
+    /** @var list<int>|null Laboratories this person works in */
+    private ?array $laboratories = null;
 
     /** @var array<int, ProjectStatus>|null Projects on hold, completed and archived */
     private ?array $stopped = null;
@@ -110,6 +114,24 @@ final class ProjectAccess
     public function sees(Project $project): bool
     {
         return Project::query()->withTrashed()->whereKey($project->getKey())->visibleTo($this->user)->exists();
+    }
+
+    /** Whether the person may see the project itself. A laboratory gets a sample without its project. */
+    public function seesProject(int $projectId): bool
+    {
+        return $this->seesAll() || $this->roleIn($projectId) !== null;
+    }
+
+    /** The laboratories this person works in. Whoever runs the organization is not limited by it. @return list<int> */
+    public function laboratoryIds(): array
+    {
+        return $this->laboratories ??= $this->organization->membership === null ? [] : LaboratoryMember::query()->where('user_id', $this->user->getKey())->pluck('laboratory_id')->all();
+    }
+
+    /** Whether this person has a working role in the project, whatever its status: custody goes on after a project is closed. */
+    public function partOf(int $projectId): bool
+    {
+        return $this->organization->allowUnlessReadOnly()->allowed() && ($this->runsOrganization() || in_array($this->roleIn($projectId), self::WORKING, true));
     }
 
     /** Whether this person works in the project, not only looks at it. */

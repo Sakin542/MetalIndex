@@ -50,14 +50,14 @@ export function HoldingLeft({ sample, now, warnHours }) {
 }
 
 /**
- * Keeps requests of a page up to date with the samples of a project, or of all projects of the person.
+ * Keeps requests of a page up to date with the samples of a project, or of all projects of the person. 'custody': see useLive.
  * onMessage(message): for a page about one sample. Returns { state, at }.
  */
 export function useSamplesLive(projectId, refresh, onMessage) {
   const { user } = useWorkspace()
   const all = useApi(projectId ? null : '/projects', { per_page: 100 })
   const calm = useCalm(refresh)
-  return useLive(projectId ? [Number(projectId)] : (all.data ?? []).map((x) => x.id), user.id, 'samples', (message) => {
+  return useLive(projectId ? [projectId === 'custody' ? projectId : Number(projectId)] : (all.data ?? []).map((x) => x.id), user.id, 'samples', (message) => {
     if (onMessage) onMessage(message, calm)
     else calm()
   })
@@ -83,7 +83,7 @@ export function SampleTabs() {
   const at = window.location.pathname
   return (
     <nav aria-label="Samples" className="flex gap-1 overflow-x-auto border-b border-ink/12 print:hidden">
-      {[[SAMPLES_HOME, 'Samples'], ['/dashboard/sample-board', 'Status board'], [`${SAMPLES_HOME}/transfers`, 'Transfers'], ['/dashboard/preservation-rules', 'Preservation rules']].map(([to, label]) => (
+      {[[SAMPLES_HOME, 'Samples'], ['/dashboard/sample-board', 'Status board'], [`${SAMPLES_HOME}/transfers`, 'Earlier transfers'], ['/dashboard/preservation-rules', 'Preservation rules']].map(([to, label]) => (
         <Link key={to} to={to} aria-current={at === to ? 'page' : undefined} className={`whitespace-nowrap border-b-2 px-3.5 py-2 text-[13.5px] font-semibold focus-visible:-outline-offset-2 ${at === to ? 'border-leaf-600 text-leaf-700' : 'border-transparent text-ink/65 hover:text-ink'}`}>{label}</Link>
       ))}
     </nav>

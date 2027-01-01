@@ -2,6 +2,7 @@
 
 namespace App\Services\Samples;
 
+use App\Enums\CustodyState;
 use App\Enums\FieldReading;
 use App\Enums\QcKind;
 use App\Enums\SampleStatus;
@@ -16,6 +17,7 @@ use App\Models\SampleReading;
 use App\Models\SamplingPlanPoint;
 use App\Models\SamplingVisit;
 use App\Models\User;
+use App\Services\Custody\SampleCustody;
 use App\Services\Field\FieldLive;
 use App\Services\Projects\ProjectHistory;
 use App\Services\Projects\ProjectTransaction;
@@ -37,7 +39,7 @@ class SampleService
 
     public function __construct(
         private readonly SampleIds $ids, private readonly SampleStatuses $statuses, private readonly SampleChecks $checks,
-        private readonly HoldingTimes $holding, private readonly ProjectHistory $history, private readonly FieldLive $field,
+        private readonly HoldingTimes $holding, private readonly ProjectHistory $history, private readonly FieldLive $field, private readonly SampleCustody $custody,
     ) {}
 
     /** The same request key gives the same sample again. @param  array<string, mixed>  $values  Validated by SampleRules  @param  array<string, mixed>  $keys  See add() */
@@ -68,6 +70,7 @@ class SampleService
         });
         $this->statuses->start($sample, $actor);
         $this->history->add($sample, 'sample_created', "{$what} {$sample->sample_code}", null, [...$this->changes, 'status' => $sample->status->label()]);
+        $this->custody->sync($actor, $project, $sample);
         $this->field->ofSample($sample);
 
         return $sample;
@@ -107,7 +110,7 @@ class SampleService
             in_array($to, [SampleStatus::Planned, SampleStatus::Collected, SampleStatus::Cancelled], true) && ($sample->status !== SampleStatus::Stored || $to !== SampleStatus::Collected) && $this->requireUnsigned($sample);
             $sample->status !== $to || throw ApiException::conflict("The sample is {$to->label()} already.");
             if (! in_array($to, $sample->status->next(), true) && $this->statuses->before($sample) === $to) {
-                $this->goBack($actor, $sample, $to, $reason);
+                $this->goBack($actor, $project, $sample, $to, $reason);
 
                 return;
             }
@@ -119,10 +122,11 @@ class SampleService
                 $missing === [] || throw new ApiException('Fill in the field record first: '.implode(' ', array_merge(...array_values($missing))), 422, $missing, errorCode: 'collection_incomplete');
             }
             $this->move($actor, $sample, $to, $reason);
+            $this->custody->follow($actor, $project, $sample, $reason);
         });
     }
 
-    private function goBack(User $actor, Sample $sample, SampleStatus $to, ?string $reason): void
+    private function goBack(User $actor, Project $project, Sample $sample, SampleStatus $to, ?string $reason): void
     {
         ProjectAccess::for($actor)->manages($sample->project_id) || throw ApiException::forbidden('Only a Project Manager can put a sample one status back.');
         in_array($to, SampleStatus::BY_HAND, true) || throw new ApiException("{$to->label()} is set by a transfer or by the laboratory, not by hand.", 409, errorCode: 'status_not_by_hand');
@@ -130,6 +134,7 @@ class SampleService
         $from = $sample->status;
         $this->statuses->back($sample, $actor, $reason);
         $this->log($sample, $from, $reason);
+        $this->custody->goBack($actor, $project, $sample, $from, $reason);
     }
 
     private function move(User $actor, Sample $sample, SampleStatus $to, ?string $reason): void
@@ -234,6 +239,7 @@ class SampleService
         $this->change($actor, $sample, $version, function (Project $project, Sample $sample) use ($actor, $container, $reason) {
             $this->requireUnsigned($sample);
             $container = $sample->containers()->findOrFail($container->getKey());
+            $container->open_transfer_id === null && in_array($container->custody_state, [null, CustodyState::Held, CustodyState::Stored], true) || throw ApiException::conflict('This container was handed over, so it cannot be removed any more.');
             $this->guard($actor, $sample, ['container'], $reason);
             $sample->isPlanned() || $sample->containers()->count() > 1 || throw ApiException::conflict('A collected sample needs at least one container.');
             $container->delete();
@@ -243,7 +249,7 @@ class SampleService
     }
 
     /** Never that of a removed one: it may stand on a label. */
-    private function nextNumber(Sample $sample): int
+    public function nextNumber(Sample $sample): int
     {
         return 1 + (int) $sample->containers()->withTrashed()->max('number');
     }
@@ -264,9 +270,10 @@ class SampleService
     /** A change to a sample at the version the person saw. @param  Closure(Project, Sample): void  $change */
     public function change(User $actor, Sample $sample, int $version, Closure $change): Sample
     {
-        return ProjectTransaction::run($actor, $sample->project, 'update', function (Project $project, Sample $sample) use ($version, $change) {
+        return ProjectTransaction::run($actor, $sample->project, 'update', function (Project $project, Sample $sample) use ($actor, $version, $change) {
             $sample->requireVersion($version);
             $change($project, $sample);
+            $this->custody->sync($actor, $project, $sample);
             $this->field->ofSample($sample);
 
             return $sample;

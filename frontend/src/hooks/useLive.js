@@ -62,7 +62,8 @@ function join() {
 }
 
 /**
- * Live messages about some projects. event: 'spatial' or 'samples'.
+ * Live messages about some projects. event: 'spatial', 'samples' or 'tracking'. Instead of a project: 'custody', for the
+ * containers and transfers that this person may see in every project and laboratory.
  * onChange(message or null): null when the channels were joined, also again after a lost connection, and at every check without one; then load the newest.
  * Returns { state, at }. state: 'live' (WebSocket, every channel joined), 'checking' (there is none: asks every 30 seconds), 'reconnecting' (it was lost: the same)
  * or 'offline' (the API does not answer). at: when the page was last sure to be up to date.
@@ -71,7 +72,7 @@ export function useLive(projects, userId, event, onChange) {
   const [status, setStatus] = useState({ state: 'checking', at: null })
   const change = useRef(onChange)
   change.current = onChange
-  const list = [...new Set(projects)].sort((a, b) => a - b).slice(0, MAX_PROJECTS).join(',')
+  const list = [...new Set(projects.map(String))].sort().slice(0, MAX_PROJECTS).join(',')
 
   useEffect(() => {
     if (!list || !userId) return undefined
@@ -83,7 +84,7 @@ export function useLive(projects, userId, event, onChange) {
     let behind = false // messages were missed
     let waiting = new Set() // channels that are not joined yet
     const { ready, listen, leave } = join()
-    const names = list.split(',').map((project) => `project.${currentOrganization()}.${project}.${userId}`)
+    const names = list.split(',').map((project) => (project === 'custody' ? `custody.${currentOrganization()}.${userId}` : `project.${currentOrganization()}.${project}.${userId}`))
     const tell = (message) => {
       setStatus((s) => ({ ...s, at: Date.now() }))
       change.current(message)
@@ -131,12 +132,18 @@ export function useLive(projects, userId, event, onChange) {
     const timer = setInterval(check, CHECK_MS)
     const offline = () => { connected = false; lost = true; setStatus((s) => ({ ...s, state: 'offline' })) }
     window.addEventListener('offline', offline)
-    window.addEventListener('online', check)
+    // A short gap does not always end the connection, and then no state_change comes.
+    const online = () => {
+      behind = true
+      if (echo) follow({ current: echo.connector.pusher.connection.state })
+      check()
+    }
+    window.addEventListener('online', online)
     return () => {
       gone = true
       clearInterval(timer)
       window.removeEventListener('offline', offline)
-      window.removeEventListener('online', check)
+      window.removeEventListener('online', online)
       echo?.connector.pusher.connection.unbind('state_change', follow)
       stops.forEach((stop) => stop())
       leave()

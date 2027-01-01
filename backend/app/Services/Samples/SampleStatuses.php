@@ -33,6 +33,15 @@ class SampleStatuses
         $this->set($sample, $to, $by, $reason);
     }
 
+    /** What its containers say. Call it in the transaction that writes their custody events. */
+    public function follow(Sample $sample, SampleStatus $to, ?User $by, ?string $reason): void
+    {
+        if ($sample->status->followsCustodyTo($to)) {
+            $to === SampleStatus::Received && $sample->received_at_lab_at ??= now();
+            $this->set($sample, $to, $by, $reason);
+        }
+    }
+
     /** One status back. The lines of the history stay, and a new one says why. */
     public function back(Sample $sample, User $by, string $reason): void
     {

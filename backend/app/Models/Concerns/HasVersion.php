@@ -12,7 +12,10 @@ trait HasVersion
 {
     public static function bootHasVersion(): void
     {
-        static::updating(fn (self $model) => $model->setAttribute('version', (int) $model->getRawOriginal('version') + 1));
+        // Returns nothing: an answer would stop the other listeners, e.g. those of ProtectsScientificHistory.
+        static::updating(function (self $model): void {
+            $model->setAttribute('version', (int) $model->getRawOriginal('version') + 1);
+        });
     }
 
     /** Call it on a record that was read with a lock. */
