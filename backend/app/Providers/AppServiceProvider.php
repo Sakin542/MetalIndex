@@ -6,17 +6,20 @@ use App\Enums\ProjectStatus;
 use App\Models;
 use App\Models\User;
 use App\Policies\LaboratoryPolicy;
+use App\Policies\MetalPolicy;
 use App\Policies\RecordPolicy;
 use App\Services\Custody\Ledger;
 use App\Services\Map\Places\NominatimSearch;
 use App\Services\Map\Places\NoPlaceSearch;
 use App\Services\Map\Places\PlaceSearch;
+use App\Services\Metals\MetalLive;
 use App\Services\Samples\HoldingTimes;
 use App\Services\Samples\SampleLive;
 use App\Services\Spatial\LiveUpdates;
 use App\Services\Tracking\TrackingCodes;
 use App\Services\Field\FieldLive;
 use App\Services\Tracking\TrackingLive;
+use App\Services\Units\UnitPreferences;
 use App\Support\Organizations\OrganizationAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -45,6 +48,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(TrackingLive::class);
         $this->app->scoped(FieldLive::class);
         $this->app->scoped(Ledger::class);
+        $this->app->scoped(MetalLive::class);
+        $this->app->scoped(UnitPreferences::class);
 
         // Another place search: write a class for it and choose it here.
         $this->app->bind(PlaceSearch::class, fn () => match (config('map.search.provider')) {
@@ -62,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
         $this->configureQueue();
         $this->configureLiveUpdates();
         $this->configureSampleMessages();
+        $this->configureMetalMessages();
 
         // {organization} in a route checks access first; everything below it is looked up inside it.
         Route::bind('organization', fn (string $id) => OrganizationAccess::bind(request(), $id));
@@ -189,6 +195,8 @@ class AppServiceProvider extends ServiceProvider
             'user_invitation' => Models\UserInvitation::class,
             'role_request' => Models\RoleRequest::class,
             'support_access' => Models\SupportAccess::class,
+            'heavy_metal' => Models\HeavyMetal::class,
+            'metal_group' => Models\MetalGroup::class,
         ]);
     }
 
@@ -262,6 +270,28 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
+     * The counts, limits, rules and targets that pages about metals show. No metal is named for
+     * a result: who may not see the sample must not learn from a message what was found.
+     */
+    private function configureMetalMessages(): void
+    {
+        $live = fn (): MetalLive => $this->app->make(MetalLive::class);
+
+        $results = fn (Models\Measurement $m) => $live()->usage($m->organization_id, null, 'results');
+        Models\Measurement::created($results);
+        Models\Measurement::deleted($results);
+        Models\Measurement::updated(fn (Models\Measurement $m) => $m->isDirty(['heavy_metal_id', 'validation_status']) ? $results($m) : null);
+        foreach (['saved', 'deleted'] as $event) {
+            Models\StandardLimit::{$event}(fn (Models\StandardLimit $l) => $live()->usage($l->organization_id, $l->heavy_metal_id, 'limits'));
+            Models\PreservationRule::{$event}(fn (Models\PreservationRule $r) => $live()->usage($r->organization_id, $r->heavy_metal_id, 'rules'));
+        }
+        Models\Project::updated(fn (Models\Project $p) => $p->isDirty(['target_metals', 'environments', 'status']) ? $live()->targets($p) : null);
+        foreach (['created', 'deleted', 'restored'] as $event) {
+            Models\Project::{$event}(fn (Models\Project $p) => ($p->target_metals ?? []) === [] ? null : $live()->usage($p->organization_id, null, 'projects'));
+        }
+    }
+
+    /**
      * Permission names (resource.action) work as abilities everywhere:
      * can:users.view on a route, Gate::authorize('users.view'), $user->can(...).
      * An unknown name is always refused. Abilities without a dot are policies.
@@ -275,6 +305,7 @@ class AppServiceProvider extends ServiceProvider
         foreach (array_keys(RecordPolicy::PERMISSIONS) as $model) {
             Gate::policy($model, RecordPolicy::class);
         }
+        Gate::policy(Models\HeavyMetal::class, MetalPolicy::class);
         foreach ([Models\Laboratory::class, Models\Instrument::class, Models\AnalyticalMethod::class] as $model) {
             Gate::policy($model, LaboratoryPolicy::class);
         }

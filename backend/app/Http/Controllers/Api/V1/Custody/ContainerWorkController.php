@@ -6,6 +6,7 @@ use App\Http\Responses\ApiResponse;
 use App\Models\AnalysisUse;
 use App\Models\Disposal;
 use App\Models\SampleContainer;
+use App\Rules\MetalChoice;
 use App\Services\Custody\AnalysisUses;
 use App\Services\Custody\Disposals;
 use App\Support\Custody\Amount;
@@ -22,7 +23,7 @@ class ContainerWorkController extends CustodyPages
     /** POST containers/{container}/analysis-use {metal_ids, reason?} */
     public function startAnalysis(Request $request, SampleContainer $container, AnalysisUses $uses): JsonResponse
     {
-        $v = $request->validate([...self::KEY, 'metal_ids' => ['required', 'array', 'list', 'min:1', 'max:100'], 'metal_ids.*' => ['integer', 'distinct', Rule::exists('heavy_metals', 'id')], 'reason' => ['nullable', 'string', 'max:500']], ['metal_ids.required' => 'Choose at least one metal.']);
+        $v = $request->validate([...self::KEY, 'metal_ids' => ['required', 'array', 'list', 'min:1', 'max:100', MetalChoice::active()], 'metal_ids.*' => ['integer', 'distinct'], 'reason' => ['nullable', 'string', 'max:500']], ['metal_ids.required' => 'Choose at least one metal.']);
         $use = $uses->start($this->user(), $container, array_map(intval(...), $v['metal_ids']), $v['reason'] ?? null, $v['request_key']);
 
         return ApiResponse::created($this->use($use), 'Taken for analysis.');

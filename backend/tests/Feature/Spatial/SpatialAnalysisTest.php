@@ -4,6 +4,10 @@ namespace Tests\Feature\Spatial;
 
 use App\Jobs\CalculateSpatialAnalysis;
 use App\Models\ActivityLog;
+use App\Models\Analysis;
+use App\Models\AnalyticalMethod;
+use App\Models\IndexResult;
+use App\Models\Project;
 use App\Models\SpatialAnalysis;
 use App\Services\Spatial\SpatialRuns;
 use App\Services\Spatial\Worker;
@@ -59,6 +63,29 @@ class SpatialAnalysisTest extends SpatialTestCase
         $this->assertTrue($check['enough'] && $check['few']);
         $this->assertEqualsWithDelta(510, $check['suggested']['distance'], 15);
         $this->ask('GET', "{$this->path}/spatial-options?environment=groundwater&metal_id=".self::metal())->assertOk()->assertJsonPath('data.metals.0.approved', 12)->assertJsonPath('data.environments.0.surface', true);
+    }
+
+    public function test_another_environment_can_still_be_chosen_after_the_first(): void
+    {
+        [$water, $earth] = AnalyticalMethod::factory()->count(2)->create()->modelKeys();
+        $this->measured($this->site(), 1, [], ['analytical_method_id' => $water]);
+        $soil = $this->sample(['sample_type' => 'soil', 'collection_date' => '2026-03-05']);
+        $this->results($soil, ['Pb' => 5], 'mg/kg', ['analytical_method_id' => $earth]);
+        $index = IndexResult::factory()->create(['analysis_id' => Analysis::factory()->create(['project_id' => $this->project->id])->id, 'sample_id' => $soil->id, 'calculation_status' => 'completed'])->pollution_index_id;
+        $this->results($this->sample(['sample_type' => 'sediment']), ['Cd' => 2], 'mg/kg', ['validation_status' => 'pending']);
+        $elsewhere = Project::factory()->create(['organization_id' => $this->org->id]);
+        $this->results($this->sample(['project_id' => $elsewhere->id, 'sampling_site_id' => $this->site(['project_id' => $elsewhere->id])->id]), ['As' => 3]);
+
+        $options = fn (string $query = '') => $this->ask('GET', "{$this->path}/spatial-options{$query}")->assertOk()->json('data');
+        $about = fn (array $data) => [array_column($data['metals'], 'symbol'), array_column($data['indices'], 'id'), array_column($data['methods'], 'id'), $data['dates']];
+        foreach ([[$this->viewer, ['groundwater', 'soil']], [$this->manager, ['groundwater', 'sediment', 'soil']]] as [$person, $environments]) {
+            $this->actingAs($person);
+            foreach (['', '?environment=groundwater', '?environment=soil'] as $query) {
+                $this->assertEqualsCanonicalizing($environments, array_column($options($query)['environments'], 'value'), $person->name.$query);
+            }
+            $this->assertSame([['As'], [], [$water], ['2026-01-10', '2026-01-10']], $about($options('?environment=groundwater')));
+            $this->assertSame([['Pb'], [$index], [$earth], ['2026-03-05', '2026-03-05']], $about($options('?environment=soil')));
+        }
     }
 
     public function test_nothing_is_calculated_without_data_and_errors_are_clear(): void

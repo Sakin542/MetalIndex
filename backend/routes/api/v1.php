@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\V1\Map\MapController;
 use App\Http\Controllers\Api\V1\Map\MapLayerController;
 use App\Http\Controllers\Api\V1\Map\MapViewController;
 use App\Http\Controllers\Api\V1\MetalController;
+use App\Http\Controllers\Api\V1\MetalGroupController;
 use App\Http\Controllers\Api\V1\Organization\DepartmentController;
 use App\Http\Controllers\Api\V1\Organization\MemberController;
 use App\Http\Controllers\Api\V1\Organization\MyOrganizationController;
@@ -25,9 +26,11 @@ use App\Http\Controllers\Api\V1\Organization\OrganizationInvitationController;
 use App\Http\Controllers\Api\V1\Organization\OrganizationSettingController;
 use App\Http\Controllers\Api\V1\Organization\SupportAccessController;
 use App\Http\Controllers\Api\V1\Organization\TeamController;
+use App\Http\Controllers\Api\V1\OrganizationMetalController;
 use App\Http\Controllers\Api\V1\Project\ProjectController;
 use App\Http\Controllers\Api\V1\Project\ProjectMemberController;
 use App\Http\Controllers\Api\V1\Project\ProjectPlanController;
+use App\Http\Controllers\Api\V1\Project\TargetMetalController;
 use App\Http\Controllers\Api\V1\Research\AnalysisController;
 use App\Http\Controllers\Api\V1\Research\ImportController;
 use App\Http\Controllers\Api\V1\Research\RecordController;
@@ -162,6 +165,7 @@ Route::prefix('auth')->name('auth.')->group(function () {
 // Reference data: heavy-metal catalogue and published standards -----------
 // Reading is public; changing the metal catalogue needs metals.manage.
 // Standards are read-only until the Standards Database phase.
+Route::get('metals/form', [MetalController::class, 'form'])->middleware(['auth:sanctum', 'active', 'verified', 'can:metals.manage'])->name('metals.form');
 Route::apiResource('metals', MetalController::class)->only(['index', 'show']);
 Route::apiResource('standards', StandardController::class)->only(['index', 'show']);
 
@@ -170,6 +174,48 @@ Route::get('map/places', [MapController::class, 'places'])->middleware('throttle
 
 Route::middleware(['auth:sanctum', 'active', 'verified', 'can:metals.manage'])->group(function () {
     Route::apiResource('metals', MetalController::class)->only(['store', 'update', 'destroy']);
+    Route::controller(MetalController::class)->prefix('metals/{metal}')->name('metals.')->whereNumber('metal')->group(function () {
+        Route::post('archive', 'archive')->name('archive');
+        Route::post('restore', 'restore')->name('restore');
+        Route::get('history', 'history')->name('history');
+    });
+});
+
+// Changes of the standard metals, for people who are signed in but not (yet) in an organization.
+Route::middleware(['auth:sanctum', 'active', 'verified'])->controller(LiveController::class)->prefix('live')->name('live.')->group(function () {
+    Route::get('config', 'config')->name('config');
+    Route::post('auth', 'authorize')->name('auth');
+});
+
+// The metals of an organization: the standard ones and its own. MetalPolicy says who changes them.
+Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->group(function () {
+    Route::controller(OrganizationMetalController::class)->prefix('organization-metals')->name('organization-metals.')->whereNumber('metal')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('options', 'options')->name('options');
+        Route::get('elements', 'elements')->name('elements');
+        Route::get('compare', 'compare')->name('compare');
+        Route::get('export', 'export')->name('export');
+        Route::put('order', 'order')->name('order');
+        Route::prefix('{metal}')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::put('/', 'update')->name('update');
+            Route::delete('/', 'destroy')->name('destroy');
+            foreach (['accept', 'verify', 'archive', 'restore'] as $action) {
+                Route::post($action, $action)->name($action);
+            }
+            Route::get('history', 'history')->name('history');
+            Route::get('usage', 'usage')->name('usage');
+            Route::get('convert', 'convert')->name('convert');
+            Route::put('settings', 'saveSettings')->name('settings');
+        });
+    });
+    Route::controller(MetalGroupController::class)->prefix('metal-groups')->name('metal-groups.')->whereNumber('group')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::put('{group}', 'update')->name('update');
+        Route::delete('{group}', 'destroy')->name('destroy');
+    });
 });
 
 // User and role management ---------------------------------------------------
@@ -355,6 +401,8 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
             Route::post('{project}/duplicate', 'duplicate')->middleware('can:duplicate,project')->name('duplicate');
             Route::get('{project}/activity', 'activity')->middleware('can:view,project')->name('activity');
         });
+        Route::get('{project}/target-metals', [TargetMetalController::class, 'show'])->middleware('can:view,project')->name('target-metals.show');
+        Route::put('{project}/target-metals', [TargetMetalController::class, 'update'])->middleware('can:update,project')->name('target-metals.update');
         Route::controller(ProjectPlanController::class)->group(function () {
             Route::middleware('can:view,project')->group(function () {
                 Route::get('{project}/objectives', 'objectives')->name('objectives.index');

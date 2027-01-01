@@ -39,4 +39,9 @@ class PreservationRule extends Model
     {
         return $this->belongsTo(User::class, 'created_by');
     }
+
+    protected function tenantParents(): array
+    {
+        return ['heavy_metal_id' => HeavyMetal::class];
+    }
 }

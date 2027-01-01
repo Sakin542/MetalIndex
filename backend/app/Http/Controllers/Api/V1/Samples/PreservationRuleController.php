@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\Research\ResearchController;
 use App\Http\Responses\ApiResponse;
 use App\Models\HeavyMetal;
 use App\Models\PreservationRule;
+use App\Rules\MetalChoice;
 use App\Services\Access\ActivityLogger;
 use App\Services\Samples\HoldingTimes;
 use App\Services\Samples\SampleLive;
@@ -31,9 +32,9 @@ class PreservationRuleController extends ResearchController
     {
         $this->requireView('samples.view');
 
-        return ApiResponse::success(PreservationRule::query()->where('is_active', true)->with('heavyMetal:id,symbol')->orderBy('sample_type')->orderBy('id')->get()->map(SampleOptions::rule(...))->all(), meta: [
+        return ApiResponse::success(PreservationRule::query()->where('is_active', true)->with('heavyMetal:'.implode(',', HeavyMetal::BRIEF))->orderBy('sample_type')->orderBy('id')->get()->map(SampleOptions::rule(...))->all(), meta: [
             'can_manage' => $this->access()->organization->check(OrganizationPermission::ManageSettings)->allowed(),
-            'metals' => HeavyMetal::query()->active()->orderBy('symbol')->get(['id', 'symbol', 'name'])->map->only(['id', 'symbol', 'name'])->all(),
+            'metals' => HeavyMetal::query()->active()->orderBy('symbol')->get(HeavyMetal::BRIEF)->map->only(['id', 'symbol', 'name', 'parent_id'])->all(),
             'types' => array_map(fn (SampleType $t) => ['value' => $t->value, 'label' => $t->label()], SampleType::OFFERED), 'containers' => SampleLists::CONTAINERS, 'preservations' => SampleLists::PRESERVATIONS,
         ]);
     }
@@ -65,7 +66,7 @@ class PreservationRuleController extends ResearchController
     {
         $this->access()->organization->check(OrganizationPermission::ManageSettings)->authorize();
         $values = $request->validate([
-            'sample_type' => ['required', Rule::in(array_column(SampleType::OFFERED, 'value'))], 'heavy_metal_id' => ['nullable', 'integer', Rule::exists('heavy_metals', 'id')],
+            'sample_type' => ['required', Rule::in(array_column(SampleType::OFFERED, 'value'))], 'heavy_metal_id' => ['nullable', 'integer', MetalChoice::active([$old?->heavy_metal_id])],
             'containers' => ['nullable', 'array', 'list'], 'containers.*' => ['distinct', Rule::in(SampleLists::CONTAINERS)],
             'preservation_method' => ['nullable', Rule::in(SampleLists::PRESERVATIONS)], 'preservation_chemical' => ['nullable', 'string', 'max:100'],
             'max_ph' => ['nullable', 'numeric', 'between:0,14'], 'max_temperature' => ['nullable', 'numeric', 'between:-200,60'], 'holding_hours' => ['nullable', 'integer', 'between:1,87600'],
@@ -88,8 +89,9 @@ class PreservationRuleController extends ResearchController
     /** The samples that still wait get their new end. @param  array<SampleType>  $types */
     private function spread(array $types, ?PreservationRule ...$rules): void
     {
-        // For chromium VI "not set" can change where the end itself does not.
-        $projects = collect($rules)->contains(fn (?PreservationRule $rule) => $rule?->heavyMetal?->symbol === HeavyMetal::CHROMIUM_VI) ? $this->holding->projectsWithChromiumVi() : [];
+        // For a form like chromium VI "not set" can change where the end itself does not.
+        $forms = collect($rules)->map(fn (?PreservationRule $rule) => $rule?->heavyMetal)->filter(fn (?HeavyMetal $metal) => $metal?->isForm())->unique('id');
+        $projects = $forms->flatMap(fn (HeavyMetal $form) => $this->holding->projectsWith($form->id))->all();
         foreach ($types as $type) {
             $projects = [...$projects, ...$this->holding->refresh($type)->keys()->all()];
         }

@@ -65,10 +65,14 @@ export function useSamplesLive(projectId, refresh, onMessage) {
 
 const STATE = { live: ['Live', Wifi, 'text-leaf-700'], checking: ['Checked every 30 seconds', RefreshCw, 'text-ink/75'], reconnecting: ['Reconnecting', RefreshCw, 'text-[#9a4a06]'], offline: ['Offline', WifiOff, 'text-red-700'] }
 /** Whether the page follows by itself, and since when it is up to date. */
-export function LiveState({ live, className = '' }) {
+export function LiveState(props) {
   const { p } = useWorkspace()
+  return <LiveMark {...props} timezone={p.timezone} />
+}
+/** The same on a page that belongs to no organization. */
+export function LiveMark({ live, timezone, className = '' }) {
   const [label, Icon, look] = STATE[live.state]
-  const time = live.at && new Date(live.at).toLocaleTimeString('en-GB', { timeZone: p.timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  const time = live.at && new Date(live.at).toLocaleTimeString('en-GB', { timeZone: timezone, hour: '2-digit', minute: '2-digit', second: '2-digit' })
   return (
     <span className={`flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-ink/70 ${className}`}>
       <Icon className={`h-4 w-4 shrink-0 ${look}`} aria-hidden="true" />

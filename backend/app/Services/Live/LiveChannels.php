@@ -2,8 +2,10 @@
 
 namespace App\Services\Live;
 
+use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
+use App\Support\Organizations\OrganizationAccess;
 use App\Support\Projects\ProjectAccess;
 use App\Support\Tenancy\TenantContext;
 use Closure;
@@ -34,18 +36,59 @@ class LiveChannels
         return 'custody.'.TenantContext::current()->requireId(self::class).'.';
     }
 
-    /** Answers the WebSocket server that this person may listen; NULL when they may not. @return array<string, mixed>|null */
+    /**
+     * Answers the WebSocket server that this person may listen; NULL when they may not.
+     * Metals: everybody in the organization, and with organization 0 whoever is signed in. @return array<string, mixed>|null
+     */
     public function authorize(User $user, string $channel, string $socket): ?array
     {
+        if (preg_match('/^private-metals\.(\d+)\.(\d+)$/D', $channel, $part) === 1) {
+            return (int) $part[1] === (TenantContext::current()->id() ?? 0) && (int) $part[2] === $user->getKey() ? $this->sign($channel, $socket) : null;
+        }
         if (preg_match('/^private-(?:custody\.(\d+)|project\.(\d+)\.(\d+))\.(\d+)$/D', $channel, $part) !== 1 || (int) ($part[1] ?: $part[2]) !== TenantContext::current()->id() || (int) $part[4] !== $user->getKey()) {
             return null;
         }
         $access = ProjectAccess::for($user);
         $mayListen = $part[1] !== '' ? self::may($access, 'samples.view')
             : Project::query()->visibleTo($user)->whereKey((int) $part[3])->exists() && array_filter(self::PERMISSIONS, fn (string $p) => self::may($access, $p)) !== [];
+
+        return $mayListen ? $this->sign($channel, $socket) : null;
+    }
+
+    /** @return array<string, mixed>|null */
+    private function sign(string $channel, string $socket): ?array
+    {
         $server = Broadcast::connection();
 
-        return $mayListen && $server instanceof PusherBroadcaster ? json_decode($server->getPusher()->authorizeChannel($channel, $socket), true) : null;
+        return $server instanceof PusherBroadcaster ? json_decode($server->getPusher()->authorizeChannel($channel, $socket), true) : null;
+    }
+
+    /**
+     * About metals. A standard metal (NULL) concerns everybody who is signed in, in whatever
+     * organization they work; one of an organization only the people who are in it right now.
+     *
+     * @param  Closure(User): bool  $maySee
+     * @param  Closure(list<string>): object  $event
+     */
+    public function sendAboutMetals(?int $organizationId, Closure $maySee, Closure $event): void
+    {
+        rescue(function () use ($organizationId, $maySee, $event) {
+            $channels = [];
+            foreach ($this->open('metals.'.($organizationId === null ? '' : "{$organizationId}.")) as $name) {
+                [, $at, $id] = explode('.', $name);
+                $user = User::query()->find((int) $id);
+                if ($user === null || ! $user->isActive()) {
+                    continue;
+                }
+                $organization = (int) $at === 0 ? null : Organization::query()->find((int) $at);
+                $may = (int) $at === 0 ? $user->hasVerifiedEmail() : $organization !== null && OrganizationAccess::for($user, $organization)->isInside()
+                    && OrganizationAccess::for($user, $organization)->mayEnter() && TenantContext::current()->run($organization, fn () => $maySee($user));
+                $may && $channels[] = $name;
+            }
+            foreach (array_chunk($channels, 100) as $some) {
+                event($event($some));
+            }
+        });
     }
 
     /**
@@ -76,13 +119,19 @@ class LiveChannels
     /** IDs of the people with an open page, from the WebSocket server. @return list<int> */
     protected function listening(string $prefix): array
     {
+        return array_map(fn (string $name) => (int) substr($name, strrpos($name, '.') + 1), $this->open($prefix));
+    }
+
+    /** Names of the channels with an open page, without "private-". @return list<string> */
+    protected function open(string $prefix): array
+    {
         $server = Broadcast::connection();
         if (! $server instanceof PusherBroadcaster) {
             return [];
         }
         $open = (array) $server->getPusher()->getChannels(['filter_by_prefix' => "private-{$prefix}"])->channels;
 
-        return array_map(fn (string $name) => (int) substr($name, strrpos($name, '.') + 1), array_map(strval(...), array_keys($open)));
+        return array_map(fn (string $name) => substr($name, strlen('private-')), array_map(strval(...), array_keys($open)));
     }
 
     private static function may(ProjectAccess $access, string $permission): bool

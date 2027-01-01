@@ -8,6 +8,7 @@ use App\Models\Analysis;
 use App\Models\AnalysisVersion;
 use App\Models\Project;
 use App\Models\Standard;
+use App\Rules\MetalChoice;
 use App\Services\Access\ActivityLogger;
 use App\Services\Research\AnalysisRunner;
 use App\Services\Research\Concentrations;
@@ -36,7 +37,7 @@ class AnalysisController extends ResearchController
         $values = $request->validate([
             'project_id' => ['required', 'integer'], 'name' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:5000'],
             'analysis_type' => ['required', Rule::in(self::TYPES)], 'medium' => ['required', Rule::in(array_keys(Concentrations::UNIT))],
-            'metal' => ['nullable', 'required_if:analysis_type,trend,regression,spatial', 'string', Rule::exists('heavy_metals', 'symbol')],
+            'metal' => ['nullable', 'required_if:analysis_type,trend,regression,spatial', 'string', MetalChoice::code()],
             'group_by' => ['nullable', Rule::in(Statistics::GROUPS)], 'horizon_days' => ['nullable', 'required_if:analysis_type,regression', 'integer', 'between:1,3650'],
         ]);
 
@@ -153,7 +154,7 @@ class AnalysisController extends ResearchController
     private function mapData(Request $request): array
     {
         $values = $request->validate([
-            'metal' => ['required', 'string', 'max:8', Rule::exists('heavy_metals', 'symbol')], 'medium' => ['required', Rule::in(array_keys(Concentrations::UNIT))],
+            'metal' => ['required', 'string', 'max:30', MetalChoice::code()], 'medium' => ['required', Rule::in(array_keys(Concentrations::UNIT))],
             'project_id' => ['nullable', 'integer'], 'standard_id' => ['nullable', 'integer'],
         ]);
         $standard = isset($values['standard_id']) ? Standard::query()->findOrFail($values['standard_id']) : null;

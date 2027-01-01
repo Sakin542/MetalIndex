@@ -3,6 +3,8 @@
 namespace App\Support\Research;
 
 use App\Models\IndexResult;
+use App\Models\Measurement;
+use App\Services\Units\UnitPreferences;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -40,6 +42,11 @@ final class Present
         // An index of one metal (CF, Igeo, EF) says nothing without its name and reference.
         if ($record instanceof IndexResult) {
             $row += ['metal' => $record->calculation_metadata['metal'] ?? null, 'reference' => $record->calculation_metadata['standard'] ?? null];
+        }
+
+        // The reported value stays as it is; beside it, the same one in the unit the organization chose.
+        if ($workflow !== null && $record instanceof Measurement && $record->relationLoaded('sample')) {
+            $row['shown_as'] = app(UnitPreferences::class)->show($record);
         }
 
         return $workflow === null ? $row : [...$row, 'can' => $workflow->can($record)];

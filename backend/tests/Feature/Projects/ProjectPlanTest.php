@@ -89,7 +89,7 @@ class ProjectPlanTest extends ProjectTestCase
         $this->actAs($this->manager);
         foreach ([
             'end_date' => ['start_date' => '2026-02-01', 'end_date' => '2026-01-31'], 'start_date' => ['start_date' => '31/12/2026'], 'research_type' => ['research_type' => 'magic'],
-            'environments.0' => ['environments' => ['air']], 'target_metals.0' => ['target_metals' => [999999]], 'keywords' => ['keywords' => array_map(strval(...), range(1, 21))],
+            'environments.0' => ['environments' => ['air']], 'target_metals' => ['target_metals' => [999999]], 'keywords' => ['keywords' => array_map(strval(...), range(1, 21))],
         ] as $field => $values) {
             $this->ask('POST', '/projects', ['name' => 'X', ...$values])->assertUnprocessable()->assertJsonValidationErrors($field);
         }

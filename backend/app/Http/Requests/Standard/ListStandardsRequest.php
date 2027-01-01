@@ -6,6 +6,7 @@ use App\Enums\EnvironmentalMedium;
 use App\Enums\StandardStatus;
 use App\Enums\StandardType;
 use App\Http\Requests\ApiListRequest;
+use App\Rules\MetalChoice;
 use Illuminate\Validation\Rule;
 
 /**
@@ -21,7 +22,7 @@ class ListStandardsRequest extends ApiListRequest
             'standard_type' => ['sometimes', Rule::enum(StandardType::class)],
             'status' => ['sometimes', Rule::enum(StandardStatus::class)],
             'authority' => ['sometimes', 'string', 'max:150'],
-            'metal_id' => ['sometimes', 'integer', Rule::exists('heavy_metals', 'id')],
+            'metal_id' => ['sometimes', 'integer', MetalChoice::any()],
             'medium' => ['sometimes', Rule::enum(EnvironmentalMedium::class)],
         ];
     }

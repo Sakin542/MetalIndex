@@ -10,6 +10,7 @@ import { nameOf, SAMPLES_HOME } from '../../lib/samples.js'
 import { BTN_GHOST, Empty, Field, INPUT, Table } from '../dashboard/ui.jsx'
 import { Loadable, Section } from '../access/ui.jsx'
 import { Options } from '../organization/parts.jsx'
+import { MetalChecks } from '../metals/select.jsx'
 import { LINK } from '../research/RecordPage.jsx'
 import { useWorkspace } from '../research/context.js'
 import { LiveState } from '../samples/parts.jsx'
@@ -30,17 +31,11 @@ function AmountFields({ form, value, unit, label, required, hint }) {
 }
 
 /** Taken for analysis: for which metals. Chromium VI is not the same as total chromium. */
-function AnalysisFields({ form, container }) {
+function AnalysisFields({ form }) {
   const { errors, values, set } = form
-  const options = useApi('/transfer-options', { container_id: container.id }, String(container.id), { live: false })
-  const flip = (id) => set('metal_ids', values.metal_ids.includes(id) ? values.metal_ids.filter((x) => x !== id) : [...values.metal_ids, id])
   return (
     <>
-      <fieldset>
-        <legend className="mb-1.5 text-[12.5px] font-semibold text-ink">For which metals?</legend>
-        <Loadable request={options}>{(o) => <div className="grid max-h-60 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">{o.metals.map((m) => <label key={m.id} className="flex items-center gap-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 accent-leaf-600" checked={values.metal_ids.includes(m.id)} onChange={() => flip(m.id)} /> {m.name} ({m.symbol})</label>)}</div>}</Loadable>
-        {errors.metal_ids && <p role="alert" className="mt-1 text-[11.5px] text-red-600">{errors.metal_ids}</p>}
-      </fieldset>
+      <MetalChecks label="For which metals?" value={values.metal_ids} onChange={(ids) => set('metal_ids', ids)} error={errors.metal_ids} />
       <Reason form={form} required={false} label="Reason" hint="Needed when a holding time is over or not set." />
     </>
   )
@@ -97,7 +92,7 @@ function WorkDialog({ kind, container: c, use, ...rest }) {
   const forms = {
     seal: { title: `Seal ${name(c)}`, submitLabel: 'Save seal', url: `${at}/seal`, initial: { number: '' }, children: ({ errors, bind }) => <Field label="Seal number" required error={errors.number} hint="Each number is used once in the organization."><input maxLength={50} {...bind('number')} /></Field> },
     hold: { title: c.on_hold ? `Remove the hold of ${name(c)}?` : `Hold ${name(c)}`, submitLabel: c.on_hold ? 'Remove hold' : 'Hold', url: `${at}/hold`, method: 'put', initial: { reason: '' }, body: (v) => ({ ...v, on: !c.on_hold }), children: (form) => <><p className="text-[13px] text-ink">{c.on_hold ? `Held: ${c.hold_reason}` : 'It cannot be disposed of until the hold is removed.'}</p><Reason form={form} /></> },
-    analyse: { title: `Take ${name(c)} for analysis`, submitLabel: 'Take for analysis', url: `${at}/analysis-use`, initial: { metal_ids: [], reason: '' }, body: (v) => ({ ...v, reason: v.reason.trim() || null }), children: (form) => <AnalysisFields form={form} container={c} /> },
+    analyse: { title: `Take ${name(c)} for analysis`, submitLabel: 'Take for analysis', url: `${at}/analysis-use`, initial: { metal_ids: [], reason: '' }, body: (v) => ({ ...v, reason: v.reason.trim() || null }), children: (form) => <AnalysisFields form={form} /> },
     end: { title: `End the analysis of ${name(c)}`, submitLabel: 'Save', url: `/analysis-uses/${use?.id}/end`, initial: { outcome: 'returned', amount: '', unit: c.unit ?? 'mL', storage_place_id: '', confirmed: false, note: '' }, body: ({ unit, storage_place_id, confirmed, ...v }) => ({ ...filled(v), ...(v.amount === '' ? {} : { unit }), ...(storage_place_id && v.outcome === 'returned' ? { storage_place_id: Number(storage_place_id), confirmed } : {}) }), children: (form) => <EndFields form={form} container={c} /> },
     divide: { title: `Sub-samples of ${name(c)}`, submitLabel: 'Make sub-samples', url: `${at}/sub-samples`, initial: { parts: [part(c)] }, body: ({ parts }) => ({ parts: parts.map((x) => ({ sub_kind: x.sub_kind, purpose: x.purpose.trim() || null, ...(x.amount === '' ? {} : { amount: x.amount, unit: x.unit }), ...(x.taken === '' ? {} : { taken: x.taken, taken_unit: x.taken_unit }) })) }), children: (form) => <DivideFields form={form} container={c} /> },
     disposal: { title: `Ask to dispose of ${name(c)}`, submitLabel: 'Ask for disposal', url: `${at}/disposal`, initial: { reason: '' }, children: (form) => <><p className="text-[13px] text-ink">Another person has to approve it.</p><Reason form={form} /></> },

@@ -57,7 +57,7 @@ function Limits({ id }) {
 
 /** Choose a metal, see its limits and the colours that sampling sites will use. */
 export default function LimitsPanel() {
-  const request = useApi('/metals', { per_page: 100 })
+  const request = useApi('/metals', { per_page: 100, state: 'active' })
   const [picked, setPicked] = useState(null)
   if (request.error) return <Problem request={request} />
   if (!request.data) return <p className="text-[12.5px] text-ink/70">Loading metals…</p>

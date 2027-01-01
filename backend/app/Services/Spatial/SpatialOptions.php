@@ -27,14 +27,18 @@ class SpatialOptions
     public function of(Project $project, ?SampleType $environment, ?int $metal, bool $internal): array
     {
         $statuses = $internal ? [ValidationStatus::Approved, ValidationStatus::Pending] : [ValidationStatus::Approved];
-        $inProject = fn (Builder $q) => $q->where('samples.project_id', $project->id)->where('samples.qc_kind', QcKind::Normal)->whereNull('samples.deleted_at')->when($environment, fn (Builder $q) => $q->where('samples.sample_type', $environment));
-        $measured = $inProject(Measurement::query()->join('samples', 'samples.id', '=', 'measurements.sample_id'))->whereIn('measurements.validation_status', $statuses);
-        $counts = (clone $measured)->toBase()->groupBy('samples.sample_type', 'measurements.heavy_metal_id')->selectRaw("samples.sample_type, measurements.heavy_metal_id, SUM(CASE WHEN measurements.validation_status = 'approved' THEN 1 ELSE 0 END) AS approved, COUNT(*) AS n")->get();
+        $everywhere = fn (Builder $q) => $q->where('samples.project_id', $project->id)->where('samples.qc_kind', QcKind::Normal)->whereNull('samples.deleted_at');
+        $inProject = fn (Builder $q) => $everywhere($q)->when($environment, fn (Builder $q) => $q->where('samples.sample_type', $environment));
+        $results = fn (callable $where) => $where(Measurement::query()->join('samples', 'samples.id', '=', 'measurements.sample_id'))->whereIn('measurements.validation_status', $statuses);
+        $measured = $results($inProject);
+        // All environments stay in the list, so that another one can be chosen; the rest follows the chosen one.
+        $all = $results($everywhere)->toBase()->groupBy('samples.sample_type', 'measurements.heavy_metal_id')->selectRaw("samples.sample_type, measurements.heavy_metal_id, SUM(CASE WHEN measurements.validation_status = 'approved' THEN 1 ELSE 0 END) AS approved, COUNT(*) AS n")->get();
+        $counts = $environment === null ? $all : $all->where('sample_type', $environment->value);
         $metals = HeavyMetal::query()->whereKey($counts->pluck('heavy_metal_id')->unique())->orderBy('symbol')->get(['id', 'symbol', 'name']);
         $days = (clone $measured)->toBase()->selectRaw('MIN(samples.collection_date) AS first, MAX(samples.collection_date) AS last')->first();
 
         return [
-            'environments' => $counts->groupBy('sample_type')->map(fn ($rows, string $type) => ['value' => $type, 'label' => SampleType::from($type)->label(), 'surface' => in_array(SampleType::from($type), AnalysisSettings::SURFACES, true)])->values()->all(),
+            'environments' => $all->groupBy('sample_type')->map(fn ($rows, string $type) => ['value' => $type, 'label' => SampleType::from($type)->label(), 'surface' => in_array(SampleType::from($type), AnalysisSettings::SURFACES, true)])->values()->all(),
             'metals' => $metals->map(fn (HeavyMetal $m) => [...$m->only(['id', 'symbol', 'name']), 'approved' => (int) $counts->where('heavy_metal_id', $m->id)->sum('approved'), 'pending' => (int) ($counts->where('heavy_metal_id', $m->id)->sum('n') - $counts->where('heavy_metal_id', $m->id)->sum('approved'))])->all(),
             'indices' => $this->indices($inProject),
             'methods' => AnalyticalMethod::query()->whereIn('id', (clone $measured)->when($metal, fn ($q) => $q->where('measurements.heavy_metal_id', $metal))->select('measurements.analytical_method_id'))->orderBy('name')->get(['id', 'name'])->all(),

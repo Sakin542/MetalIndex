@@ -77,7 +77,7 @@ final class CommonRules
     /** @return array<int, mixed> */
     public static function concentrationUnit(): array
     {
-        return ['string', Rule::enum(ConcentrationUnit::class)];
+        return ['string', Rule::enum(ConcentrationUnit::class)->only(ConcentrationUnit::stored())];
     }
 
     /**

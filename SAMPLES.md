@@ -204,7 +204,8 @@ laboratory uses under **Preservation rules**. A changed rule becomes a new versi
 
 **Chromium.** The catalogue has two entries: "Chromium (total)" (`Cr`) and "Chromium VI (hexavalent)" (`CrVI`).
 
-- A rule for all metals, or for total chromium, never covers chromium VI. It needs its own rule for each sample type.
+- A rule for all metals, or for total chromium, never covers chromium VI or another form. It needs its own rule for each sample type
+  ([METALS.md](METALS.md#4-forms-such-as-chromium-vi)).
 - Until such a rule has a holding time, samples of projects with chromium VI among their target metals show a warning,
   "Holding time not set", in the list, on the board and on their page. The filter *Enough time left* leaves them out.
   The CSV export names the metal in `holding_time_not_set`.

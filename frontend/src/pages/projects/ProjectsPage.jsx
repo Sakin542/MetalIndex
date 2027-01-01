@@ -10,7 +10,7 @@ import { BTN, BTN_GHOST, Empty, Field, INPUT, PageHeader, PANEL, SearchBox } fro
 import { downloadFromApi, Loadable, Notice, Pagination } from '../../components/access/ui.jsx'
 import { MemberField, Options } from '../../components/organization/parts.jsx'
 import { LINK, RecordTable, Status } from '../../components/research/RecordPage.jsx'
-import { useMetals } from '../../components/research/fields.jsx'
+import { MetalSelect } from '../../components/metals/select.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import BrowserImport from '../../components/project/BrowserImport.jsx'
 
@@ -55,7 +55,6 @@ export default function ProjectsPage() {
   const [column, direction] = sort.split(':')
   const filters = { ...rest, sort: column, direction }
   const request = useApi('/projects', { ...filters, per_page: 12 })
-  const metals = useMetals('id')
   const [search, setSearch] = useDebouncedInput(params.search, useCallback((text) => setParams({ search: text }), [setParams]))
   const extra = MORE.filter((key) => params[key]).length
   const [more, setMore] = useState(extra > 0)
@@ -94,7 +93,7 @@ export default function ProjectsPage() {
           {more && (
             <div className="mt-4 grid items-end gap-3 border-t border-ink/8 pt-4 sm:grid-cols-2 xl:grid-cols-5">
               <Field label="Environment"><select value={params.environment} onChange={(e) => setParams({ environment: e.target.value })} className={INPUT}><option value="">All environments</option><Options list={SAMPLE_ENVIRONMENTS} /></select></Field>
-              <Field label="Target metal"><select value={params.metal_id} onChange={(e) => setParams({ metal_id: e.target.value })} className={INPUT}><option value="">All metals</option><Options list={metals} /></select></Field>
+              <Field label="Target metal"><MetalSelect filter label="Target metal" value={params.metal_id} onChange={(id) => setParams({ metal_id: id })} /></Field>
               <Field label="Running from"><input type="date" value={params.from} onChange={(e) => setParams({ from: e.target.value })} className={INPUT} /></Field>
               <Field label="Running until"><input type="date" value={params.to} onChange={(e) => setParams({ to: e.target.value })} className={INPUT} /></Field>
               <MemberField orgId={org.id} label="Project Manager" value={params.manager_id ? Number(params.manager_id) : null} onChange={(id) => setParams({ manager_id: id })} />

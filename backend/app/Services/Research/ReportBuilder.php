@@ -53,12 +53,14 @@ class ReportBuilder
         $sites = [];
         $results = 0;
         $references = [];
+        $versions = collect();
 
         foreach (array_keys(Concentrations::UNIT) as $medium) {
             $rows = $this->concentrations->approved($author, $medium, $project->id);
             $standard = $this->concentrations->defaultReference($medium);
             $limits = $standard === null ? [] : $this->concentrations->limits($standard, $medium);
             $results += $rows->count();
+            $versions = $versions->concat($rows->map(fn (array $r) => ['metal' => $r['metal'], 'version' => $r['metal_version']]));
             if ($rows->isNotEmpty() && $standard !== null) {
                 $references[$medium] = $standard->name;
             }
@@ -82,6 +84,8 @@ class ReportBuilder
             'counts' => ['sites' => $project->samplingSites()->count(), 'samples' => $project->samples()->environmental()->count(), 'results' => $results],
             'references' => $references,
             'metals' => $metals,
+            // What was known about each metal at the time: metal_versions.
+            'metal_versions' => $versions->unique()->sortBy(['metal', 'version'])->values()->all(),
             'sites' => array_values($sites),
             'indices' => $latest === null ? [] : $latest->indexResults()->with(['pollutionIndex:id,code', 'sample:id,sample_code'])->get()->map(fn (Models\IndexResult $r) => [
                 'code' => $r->pollutionIndex->code, 'metal' => $r->calculation_metadata['metal'] ?? null, 'sample' => $r->sample?->sample_code, 'value' => (float) $r->result_value, 'classification' => $r->classification,

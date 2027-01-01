@@ -112,6 +112,47 @@ test('the browser may connect only to the WebSocket server of the settings', () 
   for (const wrong of [undefined, '', '*', 'https://x.org', "wss://x.org; script-src *"]) expect(connect({ VITE_LIVE_URL: wrong })).not.toMatch(/wss|script|\*/)
 })
 
+describe('the metals of the form', () => {
+  const metal = (id, symbol, name, extra) => ({ id, symbol, name, name_bn: null, state: 'active', is_standard: true, favourite: false, verified: true, cas_number: null, ...extra })
+  const LIST = [metal(4, 'As', 'Arsenic', { favourite: true }), metal(1, 'Pb', 'Lead'), metal(8, 'Zn', 'Zinc', { state: 'archived' }), metal(9, 'Cu', 'Copper', { state: 'archived' }), metal(40, 'MeX', 'Own metal', { is_standard: false, verified: false })]
+  const count = (id, approved, pending = 0) => ({ id, symbol: 'X', name: `Metal ${id}`, approved, pending })
+  const choices = (metals) => reply.success({ environments: [{ value: 'groundwater', label: 'Groundwater', surface: true }], metals, indices: [{ id: 3, metal: 'Pb', code: 'CF', name: 'Contamination factor of Pb' }], methods: [], dates: null, plans: [], layers: [], limits: [], seasons: [], has_area: false, may_preview: true, kinds: [], limits_of_use: { points: 100, cells: 100, least_sites: {} } })
+  const form = (routes) => open('/dashboard/spatial/new?project_id=1', MANAGER, { 'GET /organization-metals/options': reply.success({ metals: LIST, groups: [] }), 'GET /projects/1/spatial-options': choices([count(4, 12, 2), count(8, 3)]), ...routes })
+  const shown = () => [...screen.getByLabelText(/Metal or index/).querySelectorAll('optgroup')].map((g) => [g.label, [...g.children].map((o) => `${o.disabled ? '- ' : ''}${o.textContent}`)])
+
+  test('are those of the shared list, with the results of this project', async () => {
+    const app = await form()
+    await waitFor(() => expect(shown()).toEqual([
+      ['Favourites', ['Arsenic (As), 12 approved, 2 not approved']],
+      ['Standard metals', ['- Lead (Pb), no results', 'Zinc (Zn), archived, 3 approved']],
+      ['Your organization', ['- Own metal (MeX), custom, not verified, no results']],
+      ['Pollution indices', ['Contamination factor of Pb']],
+    ]), { timeout: 5000 })
+    await userEvent.selectOptions(screen.getByLabelText(/Metal or index/), 'm4')
+    await waitFor(() => expect(asked(app, 'GET /projects/1/spatial-options').at(-1).params.metal_id).toBe(4))
+    expect(screen.getByLabelText(/Metal or index/).value).toBe('m4')
+  })
+  test('follow the environment, which can be changed and cleared again', async () => {
+    const both = choices([count(4, 12, 2)])
+    both.body.data.environments.push({ value: 'soil', label: 'Soil', surface: true })
+    const app = await form({ 'GET /projects/1/spatial-options': both })
+    const last = () => asked(app, 'GET /projects/1/spatial-options').at(-1).params
+    await screen.findByRole('option', { name: /^Arsenic/ }, { timeout: 5000 })
+    await userEvent.selectOptions(screen.getByLabelText(/Metal or index/), 'm4')
+    for (const environment of ['groundwater', 'soil']) {
+      await userEvent.selectOptions(screen.getByLabelText(/^Environment/), environment)
+      await waitFor(() => expect(last()).toEqual({ environment, metal_id: 4 }))
+    }
+    await userEvent.selectOptions(screen.getByLabelText(/^Environment/), '')
+    expect(screen.getByLabelText(/^Environment/).value).toBe('')
+    await waitFor(() => expect(last()).toEqual({ metal_id: 4 }))
+  })
+  test('can still be chosen when the shared list does not load', async () => {
+    await form({ 'GET /organization-metals/options': reply.failure(503, 'The service is unavailable.') })
+    await waitFor(() => expect(shown()[0]).toEqual(['Metals', ['Metal 4 (X), 12 approved, 2 not approved', 'Metal 8 (X), 3 approved']]), { timeout: 5000 })
+  })
+})
+
 describe('pages', () => {
   test('the list links to the analyses and offers what the person may do', async () => {
     const app = await open('/dashboard/spatial')

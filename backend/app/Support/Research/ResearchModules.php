@@ -4,6 +4,7 @@ namespace App\Support\Research;
 
 use App\Enums;
 use App\Models;
+use App\Rules\MetalChoice;
 use App\Support\CommonRules;
 use App\Support\Projects\ProjectAccess;
 use App\Support\Tenancy\TenantRule;
@@ -86,10 +87,10 @@ final class ResearchModules
             ),
             'measurements' => new Module(
                 Models\Measurement::class, 'Result',
-                ['sample:id,sample_code,sample_type,project_id,sampling_site_id', 'heavyMetal:id,symbol,name', 'laboratory:id,name', 'analyticalMethod:id,name', 'instrument:id,name', 'analyst:id,name', 'validator:id,name'],
+                ['sample:id,sample_code,sample_type,project_id,sampling_site_id', 'heavyMetal:'.implode(',', Models\HeavyMetal::BRIEF), 'laboratory:id,name', 'analyticalMethod:id,name', 'instrument:id,name', 'analyst:id,name', 'validator:id,name'],
                 ['sample.sample_code', 'heavyMetal.symbol', 'heavyMetal.name', 'remarks'], ['sample_id', 'heavy_metal_id', 'laboratory_id', 'measurement_status', 'validation_status'],
-                fn () => [
-                    'sample_id' => ['required', 'integer'], 'heavy_metal_id' => ['required', 'integer', Rule::exists('heavy_metals', 'id')],
+                fn (?Model $r) => [
+                    'sample_id' => ['required', 'integer'], 'heavy_metal_id' => ['required', 'integer', MetalChoice::active([$r?->heavy_metal_id])],
                     'laboratory_id' => ['required', 'integer'], 'instrument_id' => ['nullable', 'integer'], 'analytical_method_id' => ['required', 'integer'],
                     'measured_value' => ['nullable', 'required_without:value_qualifier', ...CommonRules::concentration()],
                     'value_qualifier' => ['nullable', Rule::in(['<LOD'])], 'unit' => ['required', ...CommonRules::concentrationUnit()],

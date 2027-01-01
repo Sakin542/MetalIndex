@@ -252,7 +252,7 @@ class WorkflowController extends ResearchController
         $medium = Concentrations::mediumOf($result);
         $value = $medium === null || $result->measured_value === null ? null : Concentrations::value($result, $medium);
         $standard = $value === null ? null : $this->concentrations->defaultReference($medium);
-        $limit = $standard === null ? null : ($this->concentrations->limits($standard, $medium)[$result->heavyMetal->symbol] ?? null);
+        $limit = $standard === null ? null : ($this->concentrations->limits($standard, $medium)[$result->heavyMetal->code()] ?? null);
 
         if ($limit !== null && $value > $limit) {
             $this->notifier->sendToProject(Models\Project::query()->findOrFail($result->projectId()), 'exceedance', "Above the reference value: {$name}",

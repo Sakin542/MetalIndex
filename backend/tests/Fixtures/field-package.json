@@ -17,7 +17,7 @@
             "project": {
                 "id": 1,
                 "name": "River Test",
-                "project_code": "PRJ-41506"
+                "project_code": "PRJ-18548"
             },
             "start_date": "2026-06-14",
             "end_date": "2026-06-16",
@@ -39,7 +39,7 @@
             "team": [
                 {
                     "id": 4,
-                    "name": "Betsy Sanford DDS",
+                    "name": "Ms. Bulah Spinka DDS",
                     "is_leader": true
                 }
             ],
@@ -76,7 +76,7 @@
         "sites": [
             {
                 "id": 2,
-                "site_code": "PRJ-41506-S001",
+                "site_code": "PRJ-18548-S001",
                 "site_name": "North bridge",
                 "version": 1,
                 "ref": "#2",
@@ -100,12 +100,12 @@
                     "status": "done",
                     "reason": null,
                     "changed_at": "2026-06-15T10:00:00+00:00",
-                    "by": "Betsy Sanford DDS"
+                    "by": "Ms. Bulah Spinka DDS"
                 }
             },
             {
                 "id": 3,
-                "site_code": "PRJ-41506-S002",
+                "site_code": "PRJ-18548-S002",
                 "site_name": "দক্ষিণ ঘাট",
                 "version": 1,
                 "ref": "#3",
@@ -123,12 +123,12 @@
                     "status": "skipped",
                     "reason": "বন্যা",
                     "changed_at": "2026-06-15T10:00:00+00:00",
-                    "by": "Betsy Sanford DDS"
+                    "by": "Ms. Bulah Spinka DDS"
                 }
             },
             {
                 "id": 12,
-                "site_code": "PRJ-41506-S011",
+                "site_code": "PRJ-18548-S011",
                 "site_name": "New bend",
                 "version": 2,
                 "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000b1",
@@ -151,7 +151,7 @@
                     "status": "in_progress",
                     "reason": null,
                     "changed_at": "2026-06-15T10:00:00+00:00",
-                    "by": "Betsy Sanford DDS"
+                    "by": "Ms. Bulah Spinka DDS"
                 }
             }
         ],
@@ -173,12 +173,12 @@
                 "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1",
                 "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1",
                 "version": 1,
-                "sample_code": "PRJ-41506-SW-0001",
+                "sample_code": "PRJ-18548-SW-0001",
                 "field_code": "F-VISIT",
                 "status": "collected",
                 "sampling_site": {
                     "id": 2,
-                    "site_code": "PRJ-41506-S001",
+                    "site_code": "PRJ-18548-S001",
                     "site_name": "North bridge",
                     "ref": "#2"
                 },
@@ -205,12 +205,12 @@
                 "received_at": "2026-06-15T10:00:00+00:00",
                 "collector": {
                     "id": 4,
-                    "name": "Betsy Sanford DDS"
+                    "name": "Ms. Bulah Spinka DDS"
                 },
                 "team": [
                     {
                         "id": 3,
-                        "name": "Cedrick Durgan"
+                        "name": "Jalon Krajcik"
                     }
                 ],
                 "details": {
@@ -257,14 +257,14 @@
                         "preserved_by": 4,
                         "holder": {
                             "id": 4,
-                            "name": "Betsy Sanford DDS"
+                            "name": "Ms. Bulah Spinka DDS"
                         },
                         "last_location": null,
                         "last_condition": null,
-                        "last_event_at": "2026-06-15T03:30:00+00:00",
+                        "last_event_at": "2026-06-15T09:30:00+00:00",
                         "prints": 0,
                         "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000c1",
-                        "code": "SX63H8V86KR"
+                        "code": "J8TBCTDYZZ2"
                     },
                     {
                         "id": 3,
@@ -285,14 +285,14 @@
                         "preserved_by": null,
                         "holder": {
                             "id": 4,
-                            "name": "Betsy Sanford DDS"
+                            "name": "Ms. Bulah Spinka DDS"
                         },
                         "last_location": null,
                         "last_condition": null,
-                        "last_event_at": "2026-06-15T03:30:00+00:00",
+                        "last_event_at": "2026-06-15T09:30:00+00:00",
                         "prints": 0,
                         "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000c2",
-                        "code": "CN996XPG5VM"
+                        "code": "TXDQ4CPH2F8"
                     }
                 ],
                 "readings": [
@@ -318,12 +318,12 @@
                 "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a2",
                 "uuid": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a2",
                 "version": 1,
-                "sample_code": "PRJ-41506-SW-0002",
+                "sample_code": "PRJ-18548-SW-0002",
                 "field_code": null,
                 "status": "collected",
                 "sampling_site": {
                     "id": 2,
-                    "site_code": "PRJ-41506-S001",
+                    "site_code": "PRJ-18548-S001",
                     "site_name": "North bridge",
                     "ref": "#2"
                 },
@@ -337,7 +337,7 @@
                     {
                         "relation": "original",
                         "id": 2,
-                        "sample_code": "PRJ-41506-SW-0001",
+                        "sample_code": "PRJ-18548-SW-0001",
                         "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000a1"
                     }
                 ],
@@ -360,7 +360,7 @@
                 "received_at": "2026-06-15T10:00:00+00:00",
                 "collector": {
                     "id": 4,
-                    "name": "Betsy Sanford DDS"
+                    "name": "Ms. Bulah Spinka DDS"
                 },
                 "team": [],
                 "details": [],
@@ -406,7 +406,7 @@
                         "last_event_at": null,
                         "prints": 0,
                         "ref": "aaaaaaaa-aaaa-4aaa-8aaa-0000000000c3",
-                        "code": "HTC25NT9Q6T"
+                        "code": "2APKCXTTQUG"
                     }
                 ],
                 "readings": [],
@@ -423,7 +423,7 @@
                 "sample_id": 2,
                 "user": {
                     "id": 4,
-                    "name": "Betsy Sanford DDS"
+                    "name": "Ms. Bulah Spinka DDS"
                 },
                 "body": "নদীর পানি কালো",
                 "choices": {
@@ -450,7 +450,7 @@
                 "sample_id": null,
                 "user": {
                     "id": 4,
-                    "name": "Betsy Sanford DDS"
+                    "name": "Ms. Bulah Spinka DDS"
                 },
                 "body": null,
                 "choices": {
@@ -473,7 +473,7 @@
                 "sample_id": null,
                 "user": {
                     "id": 4,
-                    "name": "Betsy Sanford DDS"
+                    "name": "Ms. Bulah Spinka DDS"
                 },
                 "body": "Slash / and \\ and <b>",
                 "choices": [],
@@ -492,7 +492,7 @@
                 "rule": "photo_missing_site_overview",
                 "level": "warning",
                 "field": "photos",
-                "message": "PRJ-41506-S001 North bridge: the plan asks for a photo of this kind: site overview.",
+                "message": "PRJ-18548-S001 North bridge: the plan asks for a photo of this kind: site overview.",
                 "reason": null,
                 "sample_id": null,
                 "site_id": 2
@@ -502,7 +502,7 @@
                 "rule": "site_open",
                 "level": "error",
                 "field": null,
-                "message": "PRJ-41506-S011 New bend: mark the site as done, or skip it with a reason.",
+                "message": "PRJ-18548-S011 New bend: mark the site as done, or skip it with a reason.",
                 "reason": null,
                 "sample_id": null,
                 "site_id": 12
@@ -512,7 +512,7 @@
                 "rule": "site_proposed",
                 "level": "info",
                 "field": null,
-                "message": "PRJ-41506-S011 New bend waits for the approval of a Project Manager.",
+                "message": "PRJ-18548-S011 New bend waits for the approval of a Project Manager.",
                 "reason": null,
                 "sample_id": null,
                 "site_id": 12
@@ -1212,12 +1212,12 @@
             "project": {
                 "id": 1,
                 "name": "River Test",
-                "project_code": "PRJ-41506"
+                "project_code": "PRJ-18548"
             },
             "sites": [
                 {
                     "id": 2,
-                    "site_code": "PRJ-41506-S001",
+                    "site_code": "PRJ-18548-S001",
                     "site_name": "North bridge",
                     "environment": "water",
                     "latitude": 23.7,
@@ -1226,7 +1226,7 @@
                 },
                 {
                     "id": 3,
-                    "site_code": "PRJ-41506-S002",
+                    "site_code": "PRJ-18548-S002",
                     "site_name": "দক্ষিণ ঘাট",
                     "environment": "water",
                     "latitude": 23.8,
@@ -1235,7 +1235,7 @@
                 },
                 {
                     "id": 4,
-                    "site_code": "PRJ-41506-S003",
+                    "site_code": "PRJ-18548-S003",
                     "site_name": "Baseline P003",
                     "environment": "water",
                     "latitude": 23.7034885,
@@ -1244,7 +1244,7 @@
                 },
                 {
                     "id": 5,
-                    "site_code": "PRJ-41506-S004",
+                    "site_code": "PRJ-18548-S004",
                     "site_name": "Baseline P004",
                     "environment": "water",
                     "latitude": 23.7180509,
@@ -1253,7 +1253,7 @@
                 },
                 {
                     "id": 6,
-                    "site_code": "PRJ-41506-S005",
+                    "site_code": "PRJ-18548-S005",
                     "site_name": "Baseline P005",
                     "environment": "water",
                     "latitude": 23.7960296,
@@ -1262,7 +1262,7 @@
                 },
                 {
                     "id": 7,
-                    "site_code": "PRJ-41506-S006",
+                    "site_code": "PRJ-18548-S006",
                     "site_name": "Baseline P006",
                     "environment": "water",
                     "latitude": 23.7418971,
@@ -1271,7 +1271,7 @@
                 },
                 {
                     "id": 8,
-                    "site_code": "PRJ-41506-S007",
+                    "site_code": "PRJ-18548-S007",
                     "site_name": "Baseline P007",
                     "environment": "water",
                     "latitude": 23.7044608,
@@ -1280,7 +1280,7 @@
                 },
                 {
                     "id": 9,
-                    "site_code": "PRJ-41506-S008",
+                    "site_code": "PRJ-18548-S008",
                     "site_name": "Baseline P008",
                     "environment": "water",
                     "latitude": 23.7555873,
@@ -1289,7 +1289,7 @@
                 },
                 {
                     "id": 10,
-                    "site_code": "PRJ-41506-S009",
+                    "site_code": "PRJ-18548-S009",
                     "site_name": "Baseline P009",
                     "environment": "water",
                     "latitude": 23.7709586,
@@ -1298,7 +1298,7 @@
                 },
                 {
                     "id": 11,
-                    "site_code": "PRJ-41506-S010",
+                    "site_code": "PRJ-18548-S010",
                     "site_name": "Baseline P010",
                     "environment": "water",
                     "latitude": 23.7391909,
@@ -1307,8 +1307,8 @@
                 },
                 {
                     "id": 1,
-                    "site_code": "S-60173",
-                    "site_name": "Aniyah Loop monitoring point",
+                    "site_code": "S-05799",
+                    "site_name": "Mossie Wells monitoring point",
                     "environment": "water",
                     "latitude": 23.75,
                     "longitude": 90.35,
@@ -1317,36 +1317,36 @@
             ],
             "members": [
                 {
-                    "id": 4,
-                    "name": "Betsy Sanford DDS"
+                    "id": 7,
+                    "name": "Ewell Wehner"
                 },
                 {
                     "id": 3,
-                    "name": "Cedrick Durgan"
-                },
-                {
-                    "id": 7,
-                    "name": "Jacynthe Lind DVM"
+                    "name": "Jalon Krajcik"
                 },
                 {
                     "id": 5,
-                    "name": "Nicholaus Breitenberg"
+                    "name": "Mrs. Jacky Armstrong"
+                },
+                {
+                    "id": 4,
+                    "name": "Ms. Bulah Spinka DDS"
                 },
                 {
                     "id": 6,
-                    "name": "Vanessa Hettinger"
+                    "name": "Prof. Tremayne Howe DDS"
                 }
             ],
             "originals": [
                 {
                     "id": 2,
-                    "sample_code": "PRJ-41506-SW-0001",
+                    "sample_code": "PRJ-18548-SW-0001",
                     "field_code": "F-VISIT",
                     "sample_type": "surface_water"
                 },
                 {
                     "id": 1,
-                    "sample_code": "PRJ-41506-GW-0001",
+                    "sample_code": "PRJ-18548-GW-0001",
                     "field_code": "F-PROJECT",
                     "sample_type": "groundwater"
                 }
@@ -1356,7 +1356,7 @@
                 "surface_water": [
                     {
                         "id": 1,
-                        "series": "961782c4-3ded-38e4-9352-d819e30f3e8d",
+                        "series": "ea8fddbc-fc61-38ca-b765-dc1c49746771",
                         "version": 1,
                         "is_active": true,
                         "containers": [
@@ -1370,6 +1370,7 @@
                         "heavy_metal_id": null,
                         "sample_type": "surface_water",
                         "metal": null,
+                        "is_form": false,
                         "max_ph": 2,
                         "max_temperature": null
                     }
@@ -1387,7 +1388,7 @@
         "project": {
             "id": 1,
             "name": "River Test",
-            "project_code": "PRJ-41506",
+            "project_code": "PRJ-18548",
             "start_date": "2026-01-01",
             "end_date": "2026-12-31",
             "study_area": null
@@ -1608,7 +1609,7 @@
             ]
         },
         "field_codes": {
-            "F-PROJECT": "PRJ-41506-GW-0001"
+            "F-PROJECT": "PRJ-18548-GW-0001"
         },
         "free_codes": [],
         "server_time": "2026-06-15T10:00:00+00:00",

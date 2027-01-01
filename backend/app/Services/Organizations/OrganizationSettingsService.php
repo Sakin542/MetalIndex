@@ -5,6 +5,7 @@ namespace App\Services\Organizations;
 use App\Models\Organization;
 use App\Models\User;
 use App\Services\Access\ActivityLogger;
+use App\Services\Metals\MetalLive;
 use App\Support\Organizations\SettingsCatalogue;
 use App\Support\Tenancy\TenantCache;
 use App\Support\Tenancy\TenantContext;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 class OrganizationSettingsService
 {
-    public function __construct(private readonly ActivityLogger $activity) {}
+    public function __construct(private readonly ActivityLogger $activity, private readonly MetalLive $metals) {}
 
     /** Every setting, with the default where nothing was chosen. @return array<string, mixed> */
     public function all(Organization $organization): array
@@ -47,6 +48,9 @@ class OrganizationSettingsService
                 $organization->settings()->updateOrCreate(['key' => $key], ['value' => $value, 'updated_by' => $actor->getKey()]);
             }
 
+            if (array_intersect_key($changed, ['water_unit' => 0, 'soil_sediment_unit' => 0]) !== []) {
+                TenantContext::current()->run($organization, fn () => $this->metals->ofOrganization('settings', null, 'units', null));
+            }
             if ($changed !== []) {
                 DB::afterCommit(fn () => TenantContext::current()->run($organization, fn () => TenantCache::forget('settings')));
                 $this->activity->log(

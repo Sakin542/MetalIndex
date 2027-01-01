@@ -124,7 +124,7 @@ class WorkspaceController extends ResearchController
         $this->requireView('anomalies.review');
         $module = ResearchModules::get('measurements');
         $groups = $module->query($this->access())->whereNotIn('validation_status', [ValidationStatus::Rejected])->with($module->with)->get()
-            ->groupBy(fn (Measurement $m) => $m->heavyMetal->symbol.'|'.Concentrations::mediumOf($m));
+            ->groupBy(fn (Measurement $m) => $m->heavyMetal->code().'|'.Concentrations::mediumOf($m));
         $found = [];
 
         foreach ($groups as $key => $results) {

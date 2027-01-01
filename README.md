@@ -109,7 +109,7 @@ flowchart TB
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
-| 06 | User and role management: 5 roles, 112 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 06 | User and role management: 5 roles, 114 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
@@ -121,7 +121,8 @@ flowchart TB
 | 15 | QR and barcode tracking: codes per container, labels, scanning, custody tracking, timeline, check lists, tracking board, live updates ([docs](TRACKING.md)) | **Done** |
 | 16 | Field data collection: installable Field Mode for phones that also works offline, GPS, photos, notes, sync without duplicates, field record signature, live field monitor, PDF ([docs](FIELD.md)) | **Done** |
 | 17 | Chain of custody: transfers with acceptance and signatures, laboratory receipt, storage, analysis use, sub-samples, disposal, verifiable history, problems, live custody board, PDF ([docs](CUSTODY.md)) | **Done** |
-| 18+ | Laboratory workflow, management of standards and indices, AI/ML | Planned |
+| 18 | Heavy metal management: sourced values, forms such as chromium VI, metals of an organization, units, groups, target metals, history, live updates ([docs](METALS.md)) | **Done** |
+| 19+ | Laboratory workflow, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -147,7 +148,8 @@ What works today:
 - Samples with an ID that is never used twice, a field record for each type, containers with holding times, and a status history that nobody can edit. Open pages show the change of somebody else within about a second.
 - A sampling visit on a phone, with or without internet: position, containers, readings, labels, photos, notes and signature. Nothing is lost or saved twice, and the team follows it live.
 - Every handover of a container is confirmed by the person who receives it. The team sees live who has each bottle, and the history shows when an entry was changed.
-- Tests: 1,167 for the API, 536 for the website, 25 in a real browser, and 30 for the spatial calculations.
+- One list of metals with the source, version and date of every value. What nobody confirmed is "Not set". Teams add their own metals, a second person confirms them, and everybody sees changes live.
+- Tests: 1,276 for the API, 552 for the website, 31 in a real browser, and 30 for the spatial calculations.
 
 ---
 
@@ -335,29 +337,12 @@ MetalIndex supports common environmental heavy metals and trace elements.
 
 </div>
 
-The system also supports:
+Each metal has a profile with its CAS number, atomic weight, role, IARC group, sources in nature and industry, limits and
+holding times. Every value names its source, link, version and who checked it when. Chromium VI is a form of chromium:
+its limits and results are never mixed with the total.
 
-```text
-Custom Metals
-Custom Elements
-Custom Parameters
-```
-
-Each element can contain:
-
-```text
-Name
-Symbol
-Atomic Information
-Unit
-Detection Limit
-Reference Value
-Background Value
-Environmental Standard
-Description
-Source
-Version
-```
+Organizations add metals and forms of their own, with a second person who confirms them. The sources of all values,
+units and rules are in **[METALS.md](METALS.md)**.
 
 ---
 
@@ -1633,7 +1618,8 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `PUT` | `/auth/change-password` | Signed in |
 | `POST` | `/auth/email/verification-notification` | Signed in |
 | `GET` | `/metals`, `/metals/{id}`, `/standards`, `/standards/{id}` | Public |
-| `POST` `PUT` `DELETE` | `/metals` | `metals.manage` |
+| `POST` `PUT` | `/metals`, `/metals/{id}/archive`, `/restore`, `/history` | `metals.manage` |
+| `*` | `/organization-metals`, `/metal-groups`, `/projects/{id}/target-metals` | Members of the organization, by role ([METALS.md](METALS.md#12-api-reference)) |
 | `POST` | `/auth/invitations/lookup`, `/auth/invitations/accept` | Public, invitation token |
 | `*` | `/auth/profile/photo`, `/auth/email`, `/auth/devices`, `/auth/login-history`, `/auth/role-requests` | Signed in, own account |
 | `*` | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | Signed in, verified, with the matching permission |

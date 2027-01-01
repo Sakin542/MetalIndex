@@ -21,6 +21,7 @@ use App\Models\SampleContainer;
 use App\Models\SampleTransfer;
 use App\Models\StoragePlace;
 use App\Models\User;
+use App\Rules\MetalChoice;
 use App\Services\Custody\CustodyAccess;
 use App\Services\Custody\TransferChecks;
 use App\Services\Custody\TransferPhotos;
@@ -68,7 +69,7 @@ class TransferController extends CustodyPages
             'team' => $team, 'people' => $laboratory === null ? $team : $people(LaboratoryMember::query()->select('user_id')->where('laboratory_id', $laboratory)),
             'laboratories' => Laboratory::query()->where('status', RecordStatus::Active)->whereKeyNot($laboratory)->withCount('members')->orderBy('name')->get()->map(fn (Laboratory $l) => ['id' => $l->id, 'name' => $l->name, 'without_account' => $l->members_count === 0])->all(),
             'places' => StoragePlace::query()->visibleTo($this->user())->where('is_active', true)->where('laboratory_id', $laboratory)->with('responsible:id,name')->orderBy('path')->get()->map(fn (StoragePlace $p) => ['id' => $p->id, 'path' => $p->path, 'responsible' => $p->responsible->only(['id', 'name'])])->all(),
-            'metals' => HeavyMetal::query()->orderBy('symbol')->get(['id', 'symbol', 'name'])->map->only(['id', 'symbol', 'name'])->all(), 'max' => TransferChecks::MAX,
+            'metals' => HeavyMetal::query()->active()->orderBy('symbol')->get(HeavyMetal::BRIEF)->map->only(['id', 'symbol', 'name'])->all(), 'max' => TransferChecks::MAX,
         ]);
     }
 
@@ -195,7 +196,7 @@ class TransferController extends CustodyPages
             'to_user_id' => ['nullable', 'integer'], 'to_laboratory_id' => ['nullable', 'integer', Rule::in(Laboratory::query()->whereKey($request->integer('to_laboratory_id'))->pluck('id'))], 'to_storage_place_id' => ['nullable', 'integer', Rule::in(StoragePlace::query()->visibleTo($this->user())->whereKey($request->integer('to_storage_place_id'))->pluck('id'))],
             'from_location' => ['nullable', 'string', 'max:255'], 'to_location' => ['nullable', 'string', 'max:255'], 'reason' => ['nullable', 'string', 'max:500'], 'planned_departure_at' => ['nullable', 'date'], 'planned_arrival_at' => ['nullable', 'date', ...($request->filled('planned_departure_at') ? ['after:planned_departure_at'] : [])],
             'transport_method' => ['nullable', 'string', 'max:100'], 'carrier_name' => ['nullable', 'string', 'max:150'], 'tracking_number' => ['nullable', 'string', 'max:100'], 'cooler' => ['nullable', 'string', 'max:50'], 'cooling_method' => ['nullable', 'string', 'max:100'],
-            'departure_temperature' => ['nullable', 'numeric', 'between:-100,100'], 'metal_ids' => ['nullable', 'array', 'list', 'max:100'], 'metal_ids.*' => ['integer', 'distinct', Rule::exists('heavy_metals', 'id')], 'notes' => ['nullable', 'string', 'max:2000'],
+            'departure_temperature' => ['nullable', 'numeric', 'between:-100,100'], 'metal_ids' => ['nullable', 'array', 'list', 'max:100', MetalChoice::active($request->route('transfer')->metal_ids ?? [])], 'metal_ids.*' => ['integer', 'distinct'], 'notes' => ['nullable', 'string', 'max:2000'],
         ], ['containers.required' => 'Add at least one container.', 'type.required' => 'Choose the type of the transfer.', 'to_laboratory_id.in' => 'This laboratory does not exist.', 'to_storage_place_id.in' => 'This storage place does not exist.']);
         $person = $v['to_user_id'] ?? null;
         $person === null || OrganizationMember::query()->where('user_id', $person)->exists() || throw ValidationException::withMessages(['to_user_id' => ['This person does not exist.']]);

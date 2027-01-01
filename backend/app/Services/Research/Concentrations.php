@@ -3,9 +3,11 @@
 namespace App\Services\Research;
 
 use App\Enums\QcKind;
+use App\Models\HeavyMetal;
 use App\Models\Measurement;
 use App\Models\Standard;
 use App\Models\User;
+use App\Services\Units\UnitConverter;
 use App\Support\Projects\ProjectAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -25,21 +27,21 @@ class Concentrations
     private const DEFAULT_REFERENCE = ['water' => 'WHO', 'solid' => 'Turekian & Wedepohl (1961)'];
 
     /**
-     * @return Collection<int, array{id: int, metal: string, value: float, below_limit: bool, sample_id: int, sample: string, type: string, date: string, site_id: int, site: string, latitude: float, longitude: float, project: string}>
+     * @return Collection<int, array{id: int, metal: string, total: string|null, metal_version: int, value: float, below_limit: bool, sample_id: int, sample: string, type: string, date: string, site_id: int, site: string, latitude: float, longitude: float, project: string}>
      */
     public function approved(User $user, string $medium, ?int $projectId = null, ?string $metal = null): Collection
     {
         return Measurement::query()->approved()->visibleTo($user)
             ->whereHas('sample', fn (Builder $q) => $q->whereIn('sample_type', self::SAMPLE_TYPES[$medium])->where('qc_kind', QcKind::Normal)
                 ->when($projectId !== null, fn (Builder $q) => $q->where('project_id', $projectId)))
-            ->when($metal !== null, fn (Builder $q) => $q->whereHas('heavyMetal', fn (Builder $q) => $q->where('symbol', $metal)))
-            ->with(['heavyMetal:id,symbol', 'sample:id,sample_code,sample_type,collection_date,sampling_site_id,project_id', 'sample.samplingSite' => fn ($q) => $q->withTrashed()->select('id', 'site_name', 'latitude', 'longitude'), 'sample.project:id,name'])
+            ->when($metal !== null, fn (Builder $q) => $q->whereHas('heavyMetal', fn (Builder $q) => $q->coded($metal)))
+            ->with(['heavyMetal:'.implode(',', HeavyMetal::BRIEF), 'heavyMetal.parent:'.implode(',', HeavyMetal::BRIEF), 'sample:id,sample_code,sample_type,collection_date,sampling_site_id,project_id', 'sample.samplingSite' => fn ($q) => $q->withTrashed()->select('id', 'site_name', 'latitude', 'longitude'), 'sample.project:id,name'])
             ->orderBy('heavy_metal_id')->orderBy('id')->get()
             ->map(function (Measurement $result) use ($medium) {
                 $value = self::value($result, $medium);
 
                 return $value === null ? null : [
-                    'id' => $result->id, 'metal' => $result->heavyMetal->symbol, 'value' => $value, 'below_limit' => $result->measured_value === null,
+                    'id' => $result->id, 'metal' => $result->heavyMetal->code(), 'total' => $result->heavyMetal->parent?->code(), 'metal_version' => $result->metal_version, 'value' => $value, 'below_limit' => $result->measured_value === null,
                     'sample_id' => $result->sample_id, 'sample' => $result->sample->sample_code, 'type' => $result->sample->sample_type->value, 'date' => $result->sample->collection_date->toDateString(),
                     'site_id' => $result->sample->sampling_site_id, 'site' => $result->sample->samplingSite->site_name,
                     'latitude' => (float) $result->sample->samplingSite->latitude, 'longitude' => (float) $result->sample->samplingSite->longitude,
@@ -51,31 +53,30 @@ class Concentrations
     /** NULL when it cannot be expressed in the unit of the medium. */
     public static function value(Measurement $result, string $medium): ?float
     {
-        $value = match (true) {
-            $result->measured_value !== null => (float) $result->measured_value,
-            $result->value_qualifier === '<LOD' && $result->detection_limit !== null => (float) $result->detection_limit / 2,
+        return match (true) {
+            $result->measured_value !== null => self::convert($result->measured_value, $result->unit, $medium),
+            $result->value_qualifier === '<LOD' && $result->detection_limit !== null && ($limit = self::convert($result->detection_limit, $result->unit, $medium)) !== null => $limit / 2,
             default => null,
         };
-
-        return $value === null ? null : self::convert($value, $result->unit, $medium);
     }
 
-    public static function convert(float $value, string $unit, string $medium): ?float
+    /** The stored decimal in the unit of the medium (UnitConverter); a float only from here on, for statistics. */
+    public static function convert(string $value, string $unit, string $medium): ?float
     {
-        $factor = ['water' => ['mg/L' => 1, 'ug/L' => 0.001], 'solid' => ['mg/kg' => 1, 'ug/g' => 1]][$medium][$unit] ?? null;
+        $converted = UnitConverter::tryConvert($value, $unit, self::UNIT[$medium]);
 
-        return $factor === null ? null : $value * $factor;
+        return $converted === null ? null : (float) $converted;
     }
 
-    /** @return array<string, float> metal => limit in the unit of the medium */
+    /** @return array<string, float> HeavyMetal::code() => limit in the unit of the medium */
     public function limits(Standard $standard, string $medium): array
     {
         $limits = [];
 
-        foreach ($standard->limits()->with('heavyMetal:id,symbol')->orderBy('id')->get() as $limit) {
-            $value = $limit->limit_value === null ? null : self::convert((float) $limit->limit_value, $limit->unit, $medium);
+        foreach ($standard->limits()->with('heavyMetal:'.implode(',', HeavyMetal::BRIEF))->orderBy('id')->get() as $limit) {
+            $value = $limit->limit_value === null ? null : self::convert($limit->limit_value, $limit->unit, $medium);
             if ($value !== null && $value > 0) {
-                $limits[$limit->heavyMetal->symbol] ??= $value;
+                $limits[$limit->heavyMetal->code()] ??= $value;
             }
         }
 

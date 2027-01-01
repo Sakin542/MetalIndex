@@ -8,10 +8,12 @@ export const CHECK_MS = 30000
 const MAX_PROJECTS = 30
 const ANSWERS = ['pusher:subscription_succeeded', 'pusher:subscription_error']
 
-let connection = null // { echo, users, channels } for all parts of all pages
+/** One { echo, users, channels } for all parts of all pages; a second one, '/live', only on pages outside every organization. */
+const connections = {}
+const pathOf = (list) => (list === 'standard-metals' ? '/live' : '/broadcasting')
 
-async function connect() {
-  const { data } = await api.get('/broadcasting/config')
+async function connect(path) {
+  const { data } = await api.get(`${path}/config`)
   const { live } = data.data
   if (!live) return null
   const [{ default: Echo }, { default: Pusher }] = await Promise.all([import('laravel-echo'), import('pusher-js')])
@@ -19,14 +21,14 @@ async function connect() {
     broadcaster: 'reverb', key: live.key, wsHost: live.host, wsPort: live.port, wssPort: live.port, forceTLS: live.scheme === 'https', enabledTransports: ['ws', 'wss'], Pusher,
     // The API signs every channel with the same checks as its other answers.
     authorizer: ({ name }) => ({
-      authorize: (socket, done) => api.post('/broadcasting/auth', { socket_id: socket, channel_name: name }).then((r) => done(null, r.data.data), (err) => done(err, null)),
+      authorize: (socket, done) => api.post(`${path}/auth`, { socket_id: socket, channel_name: name }).then((r) => done(null, r.data.data), (err) => done(err, null)),
     }),
   })
 }
 
-function join() {
-  connection ??= { echo: connect().catch(() => null), users: 0, channels: {} }
-  const mine = connection
+function join(path) {
+  connections[path] ??= { echo: connect(path).catch(() => null), users: 0, channels: {} }
+  const mine = connections[path]
   mine.users += 1
   return {
     ready: mine.echo,
@@ -53,17 +55,23 @@ function join() {
       mine.users -= 1
       // Leaving one page for the next keeps the connection.
       setTimeout(() => {
-        if (mine.users > 0 || connection !== mine) return
-        connection = null
+        if (mine.users > 0 || connections[path] !== mine) return
+        delete connections[path]
         mine.echo.then((echo) => echo?.disconnect())
       }, 2000)
     },
   }
 }
 
+const channelOf = (subject, userId) => {
+  if (subject === 'standard-metals') return `metals.0.${userId}`
+  return ['custody', 'metals'].includes(subject) ? `${subject}.${currentOrganization()}.${userId}` : `project.${currentOrganization()}.${subject}.${userId}`
+}
+
 /**
  * Live messages about some projects. event: 'spatial', 'samples' or 'tracking'. Instead of a project: 'custody', for the
- * containers and transfers that this person may see in every project and laboratory.
+ * containers and transfers that this person may see in every project and laboratory; 'metals' for those of the organization
+ * and the standard ones (event 'metals'); 'standard-metals', alone, on a page that belongs to no organization.
  * onChange(message or null): null when the channels were joined, also again after a lost connection, and at every check without one; then load the newest.
  * Returns { state, at }. state: 'live' (WebSocket, every channel joined), 'checking' (there is none: asks every 30 seconds), 'reconnecting' (it was lost: the same)
  * or 'offline' (the API does not answer). at: when the page was last sure to be up to date.
@@ -83,8 +91,9 @@ export function useLive(projects, userId, event, onChange) {
     let stops = []
     let behind = false // messages were missed
     let waiting = new Set() // channels that are not joined yet
-    const { ready, listen, leave } = join()
-    const names = list.split(',').map((project) => (project === 'custody' ? `custody.${currentOrganization()}.${userId}` : `project.${currentOrganization()}.${project}.${userId}`))
+    const path = pathOf(list)
+    const { ready, listen, leave } = join(path)
+    const names = list.split(',').map((subject) => channelOf(subject, userId))
     const tell = (message) => {
       setStatus((s) => ({ ...s, at: Date.now() }))
       change.current(message)
@@ -93,7 +102,7 @@ export function useLive(projects, userId, event, onChange) {
     const check = async () => {
       if (gone || connected || document.hidden) return
       try {
-        await api.get('/broadcasting/config')
+        await api.get(`${path}/config`)
         if (gone || connected) return
         setStatus((s) => ({ ...s, state: lost && echo ? 'reconnecting' : 'checking' }))
         tell(null)

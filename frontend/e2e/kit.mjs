@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
-const need = (name) => process.env[name] ?? (console.error(`Set ${name}. FIELD.md and CUSTODY.md say how.`), process.exit(2))
+const need = (name) => process.env[name] ?? (console.error(`Set ${name}. FIELD.md, CUSTODY.md and METALS.md say how.`), process.exit(2))
 export const BASE = need('E2E_URL').replace(/\/$/, '')
 const PASSWORD = need('E2E_PASSWORD')
 export const MANAGER = process.env.E2E_MANAGER ?? 'manager@example.test'
@@ -72,13 +72,15 @@ const RIVER = { type: 'Polygon', coordinates: [[[90.3, 23.7], [90.34, 23.7], [90
 let boss
 let who
 export const manager = async () => (boss ??= await desk()).ctx
+/** From here on api() works in the organization of the manager. */
+export const enterOrganization = async () => { organization ??= (await api(await manager(), 'GET', '/auth/organizations')).organizations[0].id }
 /** An active project with the researcher in it, and a visit of today. */
 export async function makeVisit(about, { sites = 2, project, photos = [], days = 0 } = {}) {
   const name = `${about} ${Date.now().toString(36)}` // the list shows the visits of earlier runs too
   const ctx = await manager()
   const say = (method, path, data) => api(ctx, method, path, data)
-  if (!organization) {
-    organization = (await say('GET', '/auth/organizations')).organizations[0].id
+  if (!who) {
+    await enterOrganization()
     const other = await phone()
     who = (await api(other.ctx, 'GET', '/auth/me')).user.id
     await other.ctx.close()

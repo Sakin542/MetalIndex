@@ -9,6 +9,7 @@ use App\Models\SpatialAnalysis;
 use App\Models\SupportAccess;
 use App\Models\User;
 use App\Models\UserInvitation;
+use App\Services\Metals\MetalUsage;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,10 +44,10 @@ final class AcrossOrganizations
             ->paginate($perPage));
     }
 
-    /** Whether a metal of the shared catalogue is used in any organization, so it cannot be deleted. */
+    /** Whether a standard metal is used in any organization; then its symbol and element stay. Only yes or no, not where. */
     public static function usesMetal(HeavyMetal $metal): bool
     {
-        return self::read(fn () => $metal->standardLimits()->exists() || $metal->measurements()->exists());
+        return self::read(fn () => app(MetalUsage::class)->keeps($metal) !== []);
     }
 
     /** The holder of an invitation link does not have an organization yet: which one is it for? */

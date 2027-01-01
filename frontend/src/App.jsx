@@ -65,6 +65,12 @@ const receipts = () => import('./pages/custody/ReceiptPages.jsx')
 const storage = () => import('./pages/custody/StoragePages.jsx')
 const custodyBoards = () => import('./pages/custody/BoardPages.jsx')
 const NewPlan = page(planBuilder, 'NewPlan')
+const metalForms = () => import('./pages/metals/MetalFormPages.jsx')
+const metalSettings = () => import('./pages/metals/SettingsPages.jsx')
+const NewMetal = page(metalForms, 'NewMetal')
+const EditMetal = page(metalForms, 'EditMetal')
+const StandardMetals = page(() => import('./pages/metals/StandardMetals.jsx'))
+const StandardMetalForm = page(metalForms, 'StandardMetalForm')
 const maps = () => import('./pages/gis/MapPages.jsx')
 const mapLayers = () => import('./pages/gis/LayerPages.jsx')
 const UploadLayer = page(mapLayers, 'UploadLayer')
@@ -80,7 +86,7 @@ const FIELD = Object.entries({
 const FieldToday = page(() => import('./pages/field/Today.jsx'))
 const PROJECT_SECTIONS = Object.entries({
   objectives: 'ObjectivesPage', 'study-area': 'StudyAreaPage', researchers: 'ResearchersPage', timeline: 'TimelinePage', activity: 'ActivityPage', settings: 'SettingsPage',
-}).map(([path, name]) => [path, page(sections, name)])
+}).map(([path, name]) => [path, page(sections, name)]).concat([['target-metals', page(() => import('./pages/projects/TargetMetals.jsx'))]])
 
 /** Page in the sidebar -> { its address: component }. Who may open it stands in layouts/nav.js. */
 const FieldRecord = page(() => import('./pages/fieldwork/RecordPage.jsx'))
@@ -129,6 +135,10 @@ const RESEARCH = {
   'map-layers': { 'map-layers': page(mapLayers, 'LayersPage'), 'map-layers/:id': page(mapLayers, 'LayerPage') },
   spatial: { spatial: page(() => import('./pages/spatial/SpatialPage.jsx')), 'spatial/compare': page(() => import('./pages/spatial/SpatialCompare.jsx')), 'spatial/:id': page(() => import('./pages/spatial/SpatialDetails.jsx')) },
   compare: { compare: page(() => import('./pages/research/ComparePage.jsx')) },
+  metals: {
+    metals: page(() => import('./pages/metals/MetalsPage.jsx')), 'metals/compare': page(() => import('./pages/metals/CompareMetals.jsx')), 'metals/groups': page(metalSettings, 'MetalGroups'), 'metals/order': page(metalSettings, 'MetalOrder'),
+    'metals/:id': page(() => import('./pages/metals/MetalPage.jsx')),
+  },
   standards: { standards: page(() => import('./pages/research/StandardsPage.jsx')) },
   papers: { papers: page(() => import('./pages/research/PapersPage.jsx')) },
   reports: { reports: page(reports, 'ReportsPage'), 'reports/:id': page(reports, 'ReportPage') },
@@ -234,6 +244,17 @@ export default function App() {
         </Route>
         <Route element={<RequirePermission any={['field_data.import']} />}>
           <Route element={<WorkspaceGate />}><Route path="samples/import" element={<ImportSamples />} /></Route>
+        </Route>
+        <Route element={<RequirePermission any={['metals.propose', 'metals.create']} />}>
+          <Route element={<WorkspaceGate />}>
+            <Route path="metals/new" element={<NewMetal />} />
+            <Route path="metals/:id/edit" element={<EditMetal />} />
+          </Route>
+        </Route>
+        <Route element={<RequirePermission any={permissionsOf('standard-metals')} />}>
+          <Route path="standard-metals" element={<StandardMetals />} />
+          <Route path="standard-metals/new" element={<StandardMetalForm />} />
+          <Route path="standard-metals/:id/edit" element={<StandardMetalForm />} />
         </Route>
         <Route element={<RequirePermission any={['sampling_plans.create']} />}>
           <Route element={<WorkspaceGate />}><Route path="sampling-plans/new" element={<NewPlan />} /></Route>

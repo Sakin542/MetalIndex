@@ -265,6 +265,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ...array_keys(\Tests\Feature\Tracking\TrackingAccessTest::ENDPOINTS),
             ...array_keys(\Tests\Feature\Field\FieldAccessTest::ENDPOINTS),
             ...array_keys(\Tests\Feature\Custody\CustodyAccessTest::ENDPOINTS),
+            ...array_keys(\Tests\Feature\Metals\MetalAccessTest::ENDPOINTS),
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

@@ -11,6 +11,7 @@ use App\Models\Project;
 use App\Models\ProjectMilestone;
 use App\Models\ProjectObjective;
 use App\Models\User;
+use App\Services\Metals\TargetMetals;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Arr;
@@ -29,7 +30,7 @@ class ProjectService
         'reports' => 'reports', 'researchNotes' => 'research notes', 'citations' => 'citations', 'tasks' => 'tasks',
     ];
 
-    public function __construct(private readonly ProjectHistory $history, private readonly ProjectPlan $plan) {}
+    public function __construct(private readonly ProjectHistory $history, private readonly ProjectPlan $plan, private readonly TargetMetals $targets) {}
 
     /** A new draft. Whoever creates it is its first Project Manager. @param  array<string, mixed>  $values */
     public function create(User $actor, array $values, ?string $importKey = null, string $action = 'project_created', ?string $note = null): Project
@@ -51,10 +52,11 @@ class ProjectService
     }
 
     /** @param  array<string, mixed>  $values */
-    public function update(User $actor, Project $project, array $values, int $version, bool $adjustMilestones): Project
+    public function update(User $actor, Project $project, array $values, int $version, bool $adjustMilestones, bool $confirmRemoval = false): Project
     {
-        return ProjectTransaction::run($actor, $project, 'update', function (Project $project) use ($values, $version, $adjustMilestones) {
+        return ProjectTransaction::run($actor, $project, 'update', function (Project $project) use ($values, $version, $adjustMilestones, $confirmRemoval) {
             $project->requireVersion($version);
+            array_key_exists('target_metals', $values) && $this->targets->confirmRemoval($project, $values['target_metals'] ?? [], $confirmRemoval);
             if (($values['project_code'] ?? null) === null) {
                 unset($values['project_code']); // an empty code keeps the one it has
             }

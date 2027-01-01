@@ -5,8 +5,10 @@ import { RESEARCH_TYPES, SAMPLE_ENVIRONMENTS } from '../../lib/projects.js'
 import { Field } from '../dashboard/ui.jsx'
 import { ConfirmDialog } from '../access/ui.jsx'
 import { Options } from '../organization/parts.jsx'
-import { toBody, useMetals } from '../research/fields.jsx'
+import { toBody } from '../research/fields.jsx'
 import { useWorkspace } from '../research/context.js'
+import RemovalDialog from '../metals/RemovalDialog.jsx'
+import { MetalChecks } from '../metals/select.jsx'
 import SavedForm from './SavedForm.jsx'
 
 /** Several of a few choices. */
@@ -29,31 +31,40 @@ function Checks({ label, options, value, onChange, error, hint }) {
 const TEXTS = ['name', 'project_code', 'summary', 'description', 'research_type', 'funding_source', 'grant_number']
 
 /** Everything about a project except its dates. Without a project it creates the draft. */
-export function DetailsForm({ project, ...form }) {
-  const metals = useMetals('id')
+export function DetailsForm({ project, onSaved, ...form }) {
+  const [removal, setRemoval] = useState(null)
   const initial = { ...Object.fromEntries(TEXTS.map((key) => [key, project?.[key] ?? ''])), environments: project?.environments ?? [], target_metals: project?.target_metals ?? [], keywords: (project?.keywords ?? []).join(', ') }
   const [version] = useState(project?.version)
+  const put = (body, confirmed) => api.put(`/projects/${project.id}`, { ...body, version, ...(confirmed ? { confirm_removal: true } : {}) })
   const send = (values) => {
     const body = toBody({ ...values, keywords: values.keywords.split(',').map((k) => k.trim()).filter(Boolean) })
-    return project ? api.put(`/projects/${project.id}`, { ...body, version }) : api.post('/projects', body)
+    if (!project) return api.post('/projects', body)
+    return put(body).catch((err) => {
+      const { code, data } = err.response?.data ?? {}
+      if (code === 'target_metals_in_use') setRemoval({ body, metals: data.metals })
+      throw err
+    })
   }
   return (
-    <SavedForm initial={initial} send={send} {...form}>
-      {({ values, errors, bind, set }) => (
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Title" required error={errors.name} className="sm:col-span-2"><input maxLength={255} {...bind('name')} /></Field>
-          <Field label="Code" error={errors.project_code} hint={project ? 'Used in reports and on labels.' : 'Leave it empty for the next number of your organization, e.g. MI-2026-001.'}><input maxLength={50} {...bind('project_code')} /></Field>
-          <Field label="Research type" error={errors.research_type}><select {...bind('research_type')}><option value="">Choose</option><Options list={RESEARCH_TYPES} /></select></Field>
-          <Field label="Summary" error={errors.summary} hint="One or two sentences for lists and the overview." className="sm:col-span-2"><textarea rows={2} maxLength={500} {...bind('summary')} /></Field>
-          <Field label="Description" error={errors.description} className="sm:col-span-2"><textarea rows={5} maxLength={5000} {...bind('description')} /></Field>
-          <Checks label="Sample environments" options={SAMPLE_ENVIRONMENTS} value={values.environments} onChange={(v) => set('environments', v)} error={errors.environments} />
-          <Checks label="Target metals" options={metals} value={values.target_metals} onChange={(v) => set('target_metals', v)} error={errors.target_metals} />
-          <Field label="Funding source" error={errors.funding_source}><input maxLength={255} {...bind('funding_source')} /></Field>
-          <Field label="Grant number" error={errors.grant_number}><input maxLength={100} {...bind('grant_number')} /></Field>
-          <Field label="Keywords" error={errors.keywords} hint="Separate them with commas." className="sm:col-span-2"><input {...bind('keywords')} /></Field>
-        </div>
-      )}
-    </SavedForm>
+    <>
+      <SavedForm initial={initial} send={send} onSaved={onSaved} {...form}>
+        {({ values, errors, bind, set }) => (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Title" required error={errors.name} className="sm:col-span-2"><input maxLength={255} {...bind('name')} /></Field>
+            <Field label="Code" error={errors.project_code} hint={project ? 'Used in reports and on labels.' : 'Leave it empty for the next number of your organization, e.g. MI-2026-001.'}><input maxLength={50} {...bind('project_code')} /></Field>
+            <Field label="Research type" error={errors.research_type}><select {...bind('research_type')}><option value="">Choose</option><Options list={RESEARCH_TYPES} /></select></Field>
+            <Field label="Summary" error={errors.summary} hint="One or two sentences for lists and the overview." className="sm:col-span-2"><textarea rows={2} maxLength={500} {...bind('summary')} /></Field>
+            <Field label="Description" error={errors.description} className="sm:col-span-2"><textarea rows={5} maxLength={5000} {...bind('description')} /></Field>
+            <Checks label="Sample environments" options={SAMPLE_ENVIRONMENTS} value={values.environments} onChange={(v) => set('environments', v)} error={errors.environments} />
+            <MetalChecks label="Target metals" className="sm:col-span-2" value={values.target_metals} onChange={(v) => set('target_metals', v)} error={errors.target_metals} />
+            <Field label="Funding source" error={errors.funding_source}><input maxLength={255} {...bind('funding_source')} /></Field>
+            <Field label="Grant number" error={errors.grant_number}><input maxLength={100} {...bind('grant_number')} /></Field>
+            <Field label="Keywords" error={errors.keywords} hint="Separate them with commas." className="sm:col-span-2"><input {...bind('keywords')} /></Field>
+          </div>
+        )}
+      </SavedForm>
+      {removal && <RemovalDialog metals={removal.metals} onConfirm={async () => { const { data } = await put(removal.body, true); setRemoval(null); onSaved(data, 'save') }} onClose={() => setRemoval(null)} />}
+    </>
   )
 }
 

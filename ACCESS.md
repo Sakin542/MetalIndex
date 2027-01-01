@@ -288,8 +288,10 @@ current state. "Step N" means the permission exists, but its feature is built in
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
 | `standards.view` | View standards | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
-| `metals.manage` | Manage metals | **Now** | ✓ |  |  |  |  |
-| `units.manage` | Manage units | Step 18 | ✓ |  |  |  |  |
+| `metals.propose` | Propose metals | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `metals.create` | Add metals and saved groups, accept drafts | **Now** | ✓ | ✓ |  |  |  |
+| `metals.manage` | Manage standard metals | **Now** | ✓ |  |  |  |  |
+| `units.manage` | Change the default units of standard metals | **Now** | ✓ |  |  |  |  |
 | `standards.manage` | Manage standards | Step 27 | ✓ |  |  |  |  |
 | `thresholds.manage` | Manage thresholds | Step 31 | ✓ |  |  |  |  |
 

@@ -36,7 +36,7 @@ export const TASK_KINDS = [['task', 'Task'], ['sampling', 'Planned sampling']]
 export const ANALYSIS_TYPES = [['descriptive_statistics', 'Statistics'], ['correlation', 'Correlation'], ['trend', 'Trend'], ['spatial', 'Spatial analysis'], ['regression', 'Prediction'], ['pollution_index', 'Pollution indices']]
 export const MEDIA = [['water', 'Water'], ['solid', 'Soil and sediment']]
 export const GROUPS = [['none', 'All together'], ['site', 'Sampling site'], ['project', 'Project'], ['sample_type', 'Sample type'], ['month', 'Month'], ['year', 'Year']]
-export const UNITS = [['mg/L', 'mg/L'], ['ug/L', 'µg/L'], ['mg/kg', 'mg/kg'], ['ug/g', 'µg/g']]
+export const UNITS = [['mg/L', 'mg/L'], ['ug/L', 'µg/L'], ['ng/L', 'ng/L'], ['mg/kg', 'mg/kg'], ['ug/kg', 'µg/kg'], ['ug/g', 'µg/g']]
 
 export const labelOf = (list, value) => list.find(([v]) => v === value)?.[1] ?? humanize(value)
 export const showUnit = (unit) => String(unit ?? '').replace(/^u/, 'µ')
@@ -69,5 +69,7 @@ export const fmtTime = (value, preferences) => orgDate(value, preferences, true)
 export const fmtSize = (bytes) => (bytes < 1024 ? `${bytes} B` : bytes < 1048576 ? `${Math.round(bytes / 1024)} KB` : bytes < 1073741824 ? `${(bytes / 1048576).toFixed(1)} MB` : `${(bytes / 1073741824).toFixed(1)} GB`)
 
 /** One laboratory result as it was entered. */
+/** The result in the unit the organization wants to see, converted by the API. null: as it was reported. */
+export const fmtShown = ({ shown_as: shown }, preferences) => (shown ? `${shown.below_limit ? '< ' : ''}${fmtNumber(shown.value, preferences)} ${showUnit(shown.unit)}` : null)
 export const fmtResult = (m, preferences) =>
   m.value_qualifier ? `< ${fmtNumber(m.detection_limit, preferences)} ${showUnit(m.unit)}` : `${fmtNumber(m.measured_value, preferences)} ${showUnit(m.unit)}`

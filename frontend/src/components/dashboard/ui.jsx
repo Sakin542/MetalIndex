@@ -60,8 +60,9 @@ function evenRows(table) {
  * Table that becomes a list of cards on phones: every cell carries the name of
  * its column (see .dash-cards in index.css). The roles keep it a table for
  * screen readers when CSS changes its display.
+ * free: long texts, e.g. sources. Every row keeps its own height.
  */
-export function DataTable({ className = '', children }) {
+export function DataTable({ className = '', free = false, children }) {
   const ref = useRef(null)
   useLayoutEffect(() => {
     const heads = [...ref.current.querySelectorAll('thead tr:first-child > *')].map((th) => th.textContent.trim())
@@ -74,23 +75,23 @@ export function DataTable({ className = '', children }) {
         if (cell.colSpan === 1 && heads[i]) cell.dataset.label = heads[i]
       }),
     )
-    evenRows(ref.current)
+    if (!free) evenRows(ref.current)
   })
   useEffect(() => {
-    if (!window.ResizeObserver) return undefined
+    if (free || !window.ResizeObserver) return undefined
     let width = 0
     const observer = new ResizeObserver(([{ contentRect }]) => { if (contentRect.width !== width) { width = contentRect.width; if (ref.current) evenRows(ref.current) } })
     observer.observe(ref.current.parentElement)
     document.fonts?.ready.then(() => ref.current && evenRows(ref.current))
     return () => observer.disconnect()
-  }, [])
+  }, [free])
   return <table ref={ref} role="table" className={`dash-table dash-cards ${className}`}>{children}</table>
 }
 
 /** heads: names of the columns. rows: [key, cells] */
-export const Table = ({ heads, rows }) => (
+export const Table = ({ heads, rows, free }) => (
   <div className="overflow-x-auto">
-    <DataTable className="dash-table-small">
+    <DataTable className="dash-table-small" free={free}>
       <thead className="border-b border-ink/8"><tr>{heads.map((h) => <th key={h} scope="col" className={TH}>{h}</th>)}</tr></thead>
       <tbody className="divide-y divide-ink/6">{rows.map(([key, cells]) => <tr key={key}>{cells.map((cell, i) => <td key={heads[i]} className={TD}>{cell === 0 ? 0 : cell || '–'}</td>)}</tr>)}</tbody>
     </DataTable>

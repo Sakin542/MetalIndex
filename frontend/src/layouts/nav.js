@@ -1,5 +1,5 @@
 import {
-  Activity, AlertTriangle, Barcode, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, Inbox, KeyRound, Landmark, Layers, LayoutDashboard, LineChart, ListChecks, ListTodo, Lock,
+  Activity, AlertTriangle, Atom, Barcode, Bell, BookOpen, Bot, Building2, Calculator, CalendarDays, ChartScatter, ClipboardCheck, ClipboardList, Database, FileText, FlaskConical, FolderKanban, GitCompare, Grid3x3, Home, Inbox, KeyRound, Landmark, Layers, LayoutDashboard, LineChart, ListChecks, ListTodo, Lock,
   MailPlus, Map, MapPin, MapPinned, Microscope, NotebookPen, PackageOpen, PackagePlus, PackageSearch, Quote, Radar, Radio, Ruler, ScanLine, Search, ShieldCheck, Smartphone, Snowflake, SquareKanban, StickyNote, TestTube, Trash2, TrendingUp, Truck, UserRound, Users, UsersRound, Warehouse, Waypoints,
 } from 'lucide-react'
 
@@ -57,6 +57,7 @@ export const NAV = [
     ['Analyses', LineChart, 'analyses', ['analyses.view']],
     ['Compare data', GitCompare, 'compare', ['analyses.compare']],
     ['Predictions', TrendingUp, 'predictions', ['ai.predictions.run']],
+    ['Metals', Atom, 'metals', ['standards.view']],
     ['Standards', Ruler, 'standards', ['standards.view']],
   ]],
   ['Research', [
@@ -71,6 +72,7 @@ export const NAV = [
   ['Administration', [
     ['Users', Users, 'users', ['users.view']],
     ['Organizations', Landmark, 'organizations', ['organizations.view']],
+    ['Standard metals', Atom, 'standard-metals', ['metals.manage']],
     ['Invitations', MailPlus, 'invitations', ['users.invite']],
     ['Role Requests', KeyRound, 'role-requests', ['role_requests.review']],
     ['Roles & Permissions', BookOpen, 'roles', ['roles.view']],
