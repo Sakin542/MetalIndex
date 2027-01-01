@@ -3,7 +3,7 @@
 namespace App\Services\Custody;
 
 use App\Enums\CustodyState;
-use App\Enums\RecordStatus;
+use App\Enums\LaboratoryState;
 use App\Enums\TransferType;
 use App\Models\SampleContainer;
 use App\Models\SampleTransfer;
@@ -49,7 +49,7 @@ class TransferChecks
 
         return match ($t->type) {
             TransferType::Laboratory, TransferType::BetweenLaboratories => [
-                $laboratory === null ? 'Choose the laboratory.' : ($laboratory->trashed() || $laboratory->status !== RecordStatus::Active ? "{$laboratory->name} is not active." : null),
+                $laboratory === null ? 'Choose the laboratory.' : ($laboratory->trashed() || $laboratory->status !== LaboratoryState::Active ? "{$laboratory->name} is {$laboratory->status->value}, so nothing new can be sent there." : null),
                 $laboratory !== null && $laboratory->id === $t->from_laboratory_id ? 'The containers are in this laboratory already.' : null,
                 $t->type === TransferType::BetweenLaboratories && $t->from_laboratory_id === null ? 'Between laboratories is only for containers that a laboratory has.' : null,
                 $t->type === TransferType::Laboratory && $t->from_laboratory_id !== null ? 'These containers are in a laboratory. Choose "Between laboratories" or "Return".' : null,

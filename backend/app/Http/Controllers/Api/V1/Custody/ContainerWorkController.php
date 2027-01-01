@@ -20,11 +20,12 @@ use Illuminate\Validation\Rule;
 /** What is done with a container: taken for analysis, divided, sealed, kept, disposed of. No results here. */
 class ContainerWorkController extends CustodyPages
 {
-    /** POST containers/{container}/analysis-use {metal_ids, reason?} */
+    /** POST containers/{container}/analysis-use {metal_ids, reason?, laboratory_method_version_id?, instrument_id?} */
     public function startAnalysis(Request $request, SampleContainer $container, AnalysisUses $uses): JsonResponse
     {
-        $v = $request->validate([...self::KEY, 'metal_ids' => ['required', 'array', 'list', 'min:1', 'max:100', MetalChoice::active()], 'metal_ids.*' => ['integer', 'distinct'], 'reason' => ['nullable', 'string', 'max:500']], ['metal_ids.required' => 'Choose at least one metal.']);
-        $use = $uses->start($this->user(), $container, array_map(intval(...), $v['metal_ids']), $v['reason'] ?? null, $v['request_key']);
+        $v = $request->validate([...self::KEY, 'metal_ids' => ['required', 'array', 'list', 'min:1', 'max:100', MetalChoice::active()], 'metal_ids.*' => ['integer', 'distinct'], 'reason' => ['nullable', 'string', 'max:500'],
+            'laboratory_method_version_id' => ['nullable', 'integer'], 'instrument_id' => ['nullable', 'integer']], ['metal_ids.required' => 'Choose at least one metal.']);
+        $use = $uses->start($this->user(), $container, array_map(intval(...), $v['metal_ids']), $v['reason'] ?? null, $v['request_key'], $v['laboratory_method_version_id'] ?? null, $v['instrument_id'] ?? null);
 
         return ApiResponse::created($this->use($use), 'Taken for analysis.');
     }

@@ -15,7 +15,8 @@ import { Options, useForm } from '../../components/organization/parts.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { HoldingLeft, LiveState } from '../../components/samples/parts.jsx'
 import { NeedsConnection } from '../../components/custody/parts.jsx'
-import { MetalChecks } from '../../components/metals/select.jsx'
+import { MetalChecks, useMetalNames } from '../../components/metals/select.jsx'
+import { CapabilityList } from '../../components/laboratory/CapabilityList.jsx'
 import Scanner from '../../components/tracking/Scanner.jsx'
 
 const TIMES = ['planned_departure_at', 'planned_arrival_at']
@@ -51,6 +52,32 @@ function PickDialog({ chosen, onAdd, onClose }) {
         </Loadable>
       </div>
     </Modal>
+  )
+}
+
+/** Which of the laboratories can measure the chosen metals in these samples. Facts only, in the order of the list. */
+function CanMeasure({ containers, metals, laboratories, chosen }) {
+  const names = useMetalNames()
+  const types = [...new Set(containers.map((c) => c.sample_type))]
+  if (!metals.length || !types.length) return <p className="text-[12.5px] text-ink/75 sm:col-span-2">Choose the metals below to see what each laboratory can measure.</p>
+  return (
+    <details className="rounded-lg border border-ink/12 sm:col-span-2" open>
+      <summary className="cursor-pointer px-3.5 py-2.5 text-[13px] font-semibold text-ink">What the laboratories can measure</summary>
+      <div className="max-h-96 space-y-4 overflow-y-auto border-t border-ink/8 p-3.5">
+        {metals.flatMap((metal) => types.map((type) => <MetalCapability key={`${metal}-${type}`} metal={metal} type={type} title={`${names([metal])} in ${typeName(type).toLowerCase()}`} ids={chosen ? [Number(chosen)] : laboratories.map((l) => l.id)} />))}
+      </div>
+    </details>
+  )
+}
+function MetalCapability({ metal, type, title, ids }) {
+  const request = useApi('/capabilities', { metal_id: metal, sample_type: type }, `${metal}-${type}`)
+  return (
+    <section>
+      <h3 className="mb-1.5 text-[13px] font-semibold text-ink">{title}</h3>
+      <Loadable request={request} empty={<p className="text-[13px] text-ink/75">No laboratory has an approved method for it here.</p>}>
+        {(rows) => { const shown = rows.filter((r) => ids.includes(r.laboratory.id)); return shown.length ? <CapabilityList rows={shown} withLaboratory /> : <p className="text-[13px] text-ink/75">{ids.length === 1 ? 'This laboratory has no approved method for it here.' : 'None of them has an approved method for it here.'}</p> }}
+      </Loadable>
+    </section>
   )
 }
 
@@ -142,6 +169,7 @@ function Editor({ initial, transfer = null, restored = false }) {
               <Field label={{ to_laboratory_id: 'Laboratory', to_storage_place_id: 'Storage place' }[to] ?? 'Receiver'} required error={errors[to]} hint={outside ? 'Nobody there has an account. Record the handover with a name and a proof.' : to && o && !receivers.length ? 'There is nothing to choose yet.' : undefined}>
                 <select value={(to && values[to]) ?? ''} disabled={!to || !o} onChange={(e) => set(to, e.target.value)} className={INPUT} aria-invalid={!!errors[to]}><option value="">Choose</option><Options list={receivers} /></select>
               </Field>
+              {to === 'to_laboratory_id' && o && <CanMeasure containers={values.containers} metals={values.metal_ids} laboratories={o.laboratories} chosen={values.to_laboratory_id} />}
               {text('from_location', 'From place', { input: { maxLength: 255 } })}
               {text('to_location', 'To place', { input: { maxLength: 255 } })}
               <Field label="Reason" error={errors.reason} className="sm:col-span-2"><textarea rows={2} maxLength={500} {...bind('reason')} /></Field>

@@ -41,6 +41,9 @@ Built so far:
   **[FIELD.md](FIELD.md)**. The PDF needs a worker for the queue `default`.
 - **STEP 17:** chain of custody: transfers with acceptance, laboratory receipt, storage, analysis use, disposal, verifiable
   history, problems, custody board and PDF. See **[CUSTODY.md](CUSTODY.md)**. Reminders need `php artisan schedule:work`.
+- **STEP 18:** metals with sources, forms, units, groups and target metals. See **[METALS.md](METALS.md)**.
+- **STEP 19:** laboratories: people, authorizations, instruments, methods, accreditation, reports and capability search. See
+  **[LABORATORY.md](LABORATORY.md)**. Reminders need `php artisan schedule:work`.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -401,7 +404,7 @@ other organizations and of projects the person is not in answer 404.
 
 Sampling sites, sampling plans, samples and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
 [SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [SAMPLES.md, section 14](SAMPLES.md#14-api-reference), [TRACKING.md, section 14](TRACKING.md#14-api-reference), [FIELD.md, section 17](FIELD.md#17-api-reference),
-[CUSTODY.md, section 19](CUSTODY.md#19-api-reference),
+[CUSTODY.md, section 19](CUSTODY.md#19-api-reference), [LABORATORY.md, section 14](LABORATORY.md#14-api-reference),
 [MAPS.md, section 10](MAPS.md#10-api-reference) and [SPATIAL.md, section 10](SPATIAL.md#10-api-reference). The other 14
 modules share the same six:
 
@@ -415,7 +418,7 @@ modules share the same six:
 | Module | Filters |
 |---|---|
 | `projects` | See [PROJECTS.md](PROJECTS.md#11-api-reference), also for its objectives, study area, people and milestones |
-| `sample-transfers` (read only, see [CUSTODY.md](CUSTODY.md#19-api-reference)), `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
+| `sample-transfers` (read only, see [CUSTODY.md](CUSTODY.md#19-api-reference)), `laboratories`, `instruments` and `analytical-methods` (list and export only, see [LABORATORY.md](LABORATORY.md#14-api-reference)), `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
 | `measurements` | `project_id`, `sample_id`, `heavy_metal_id`, `laboratory_id`, `measurement_status`, `validation_status` |
 | `analyses` | `project_id`, `analysis_type` |
 | `index-results` | `project_id`, `analysis_id`, `pollution_index_id`, `sample_id`. Created only by `/index-runs` |
@@ -543,6 +546,7 @@ backend/
 │   │   │   ├── Project/            Project, ProjectPlan (objectives, study area, milestones), ProjectMember
 │   │   │   ├── Samples/            Sample, SamplePhoto, SampleTransfer (CSV), SavedFilter, PreservationRule
 │   │   │   ├── Custody/            Transfer, Receipt, Storage, ContainerWork, LaboratoryTeam, CustodyRecord
+│   │   │   ├── Laboratory/         Laboratory, LaboratoryPeople, Instrument, Method, Accreditation, LaboratoryReport, LaboratoryFile
 │   │   │   ├── Research/           Record (14 modules), Workflow, Analysis, Import, Workspace
 │   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
 │   │   │   ├── Organization/       Organization, Member, Department, Team, Setting, Invitation, MyOrganization

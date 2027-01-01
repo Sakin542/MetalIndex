@@ -2,6 +2,7 @@
 
 namespace App\Support\Projects;
 
+use App\Enums\LaboratoryRole;
 use App\Enums\OrganizationRole;
 use App\Enums\ProjectMemberRole;
 use App\Enums\ProjectStatus;
@@ -32,7 +33,7 @@ final class ProjectAccess
     /** @var array<int, ?ProjectMemberRole>|null Own role in each project */
     private ?array $roles = null;
 
-    /** @var list<int>|null Laboratories this person works in */
+    /** @var array<int, LaboratoryRole>|null Own role in each laboratory, today */
     private ?array $laboratories = null;
 
     /** @var array<int, ProjectStatus>|null Projects on hold, completed and archived */
@@ -122,10 +123,23 @@ final class ProjectAccess
         return $this->seesAll() || $this->roleIn($projectId) !== null;
     }
 
-    /** The laboratories this person works in. Whoever runs the organization is not limited by it. @return list<int> */
+    /** The laboratories this person belongs to. Whoever runs the organization is not limited by it. @return list<int> */
     public function laboratoryIds(): array
     {
-        return $this->laboratories ??= $this->organization->membership === null ? [] : LaboratoryMember::query()->where('user_id', $this->user->getKey())->pluck('laboratory_id')->all();
+        return array_keys($this->laboratoryRoles());
+    }
+
+    /** Ended memberships, and those that begin later, do not count. @return array<int, LaboratoryRole> */
+    public function laboratoryRoles(): array
+    {
+        return $this->laboratories ??= $this->organization->membership === null ? [] : LaboratoryMember::query()->where('open_user_id', $this->user->getKey())->with('laboratory:id,organization_id,timezone')->get()
+            ->filter(fn (LaboratoryMember $m) => $m->isCurrent())->mapWithKeys(fn (LaboratoryMember $m) => [$m->laboratory_id => $m->role])->all();
+    }
+
+    /** Where this person handles samples. @return list<int> */
+    public function workLaboratoryIds(): array
+    {
+        return array_keys(array_filter($this->laboratoryRoles(), fn (LaboratoryRole $role) => in_array($role, LaboratoryRole::WORKING, true)));
     }
 
     /** Whether this person has a working role in the project, whatever its status: custody goes on after a project is closed. */

@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api\V1\Custody;
 use App\Enums\ItemResult;
 use App\Enums\CustodyCondition;
 use App\Enums\ProjectMemberRole;
-use App\Enums\RecordStatus;
+use App\Enums\LaboratoryState;
 use App\Enums\TransferState;
 use App\Enums\TransferType;
 use App\Http\Responses\ApiResponse;
@@ -67,7 +67,7 @@ class TransferController extends CustodyPages
         return $this->answer([
             'types' => array_map(fn (TransferType $t) => ['value' => $t->value, 'label' => $t->label()], $laboratory === null ? [TransferType::Person, TransferType::Storage, TransferType::Laboratory] : [TransferType::Return, TransferType::BetweenLaboratories, TransferType::Person, TransferType::Storage]),
             'team' => $team, 'people' => $laboratory === null ? $team : $people(LaboratoryMember::query()->select('user_id')->where('laboratory_id', $laboratory)),
-            'laboratories' => Laboratory::query()->where('status', RecordStatus::Active)->whereKeyNot($laboratory)->withCount('members')->orderBy('name')->get()->map(fn (Laboratory $l) => ['id' => $l->id, 'name' => $l->name, 'without_account' => $l->members_count === 0])->all(),
+            'laboratories' => Laboratory::query()->where('status', LaboratoryState::Active)->whereKeyNot($laboratory)->withCount('openMembers')->orderBy('name')->get()->map(fn (Laboratory $l) => ['id' => $l->id, 'name' => $l->name, 'without_account' => $l->open_members_count === 0])->all(),
             'places' => StoragePlace::query()->visibleTo($this->user())->where('is_active', true)->where('laboratory_id', $laboratory)->with('responsible:id,name')->orderBy('path')->get()->map(fn (StoragePlace $p) => ['id' => $p->id, 'path' => $p->path, 'responsible' => $p->responsible->only(['id', 'name'])])->all(),
             'metals' => HeavyMetal::query()->active()->orderBy('symbol')->get(HeavyMetal::BRIEF)->map->only(['id', 'symbol', 'name'])->all(), 'max' => TransferChecks::MAX,
         ]);

@@ -76,6 +76,12 @@ return [
         // Maximum size of a profile photo in kilobytes.
         'photo_max_kb' => 2048,
 
+        // Reports, SOPs, certificates and training files of laboratories, in kilobytes.
+        'laboratory_max_kb' => (int) env('LABORATORY_UPLOAD_MAX_KB', 20480),
+
+        // Address of a ClamAV daemon, e.g. tcp://clamav:3310. Empty: files are not scanned, and the app says so.
+        'clamav' => env('CLAMAV_ADDRESS'),
+
         // Extensions accepted for laboratory/field dataset imports.
         'dataset_types' => ['csv', 'txt', 'xlsx', 'xls'],
     ],

@@ -144,7 +144,7 @@ class Disposals
     {
         $d->save();
         $this->history->add($c->sample, $action, "{$what} ".lcfirst(Ledger::name($c)), null, null, $reason);
-        $this->ledger->about('disposal', $d->id, $d->version);
+        $this->ledger->about('disposal', $d->id, $d->version, $c->sample_id);
 
         return $d;
     }

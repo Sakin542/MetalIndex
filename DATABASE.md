@@ -38,7 +38,7 @@ The schema is normalised to third normal form and grouped into nine areas:
 | Sampling | `sampling_sites`, `site_depths`, `site_notes`, `samples`, `sample_containers`, `sample_readings`, `sample_status_changes`, `sample_counters`, `sample_imports`, `preservation_rules` |
 | Custody | `sample_transfers`, `sample_transfer_items`, `custody_seals`, `storage_places`, `temperature_entries`, `analysis_uses`, `disposals`, `custody_problems`, `custody_exports` |
 | Tracking | `tracking_codes`, `label_batches`, `label_batch_codes`, `custody_events`, `check_lists`, `check_list_items` |
-| Laboratory | `laboratories`, `laboratory_members`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
+| Laboratory | `laboratories`, `laboratory_members`, `laboratory_authorizations`, `instruments`, `instrument_logs`, `instrument_calibrations`, `calibration_permits`, `analytical_methods`, `method_analytes`, `laboratory_methods`, `laboratory_method_versions`, `method_version_instruments`, `method_performances`, `accreditation_bodies`, `accreditations`, `accreditation_scope_lines`, `accreditation_checks`, `laboratory_reports`, `laboratory_report_items`, `laboratory_report_checks`, `laboratory_report_messages`, `laboratory_state_changes`, `laboratory_reminders`, `measurements`, `qaqc_records` |
 | Reference data | `heavy_metals`, `metal_values`, `metal_versions`, `organization_metals`, `metal_groups`, `metal_group_items`, `standards`, `standard_limits`, `pollution_indices` |
 | Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
 | Research and reporting | `research_notes`, `citations`, `reports`, `attachments` |
@@ -432,14 +432,14 @@ have `organization_id`. It is required, or empty for shared records in `heavy_me
 | project_tasks | Tasks and planned samplings | `kind`, `assigned_to`, `due_date`, `status` |
 | user_preferences | Display settings of a person | unique `user_id`; NULL = setting of the organization; `muted_notifications` JSON |
 | support_accesses | Visits of platform Administrators | `reason`, `started_at`, `expires_at`, `ended_at`; never deleted |
-| laboratories | Laboratories | unique (`organization_id`, `laboratory_code`); accreditation fields; soft deletes |
+| laboratories | Laboratories | unique (`organization_id`, `laboratory_code`); `status`, `version`; soft deletes. The old accreditation fields stay; certificates are in `accreditations`. See STEP 19 in [section 9](#9-migrations) |
 | sampling_sites | Sites | unique (`organization_id`, `site_code`); DECIMAL(10,7) lat/lng; MySQL: generated `location` POINT SRID 4326 + SPATIAL index + CHECK on coordinate ranges. `details` JSON holds the fields of the type; `version` refuses old edits; `import_key` stops double imports. Numbers come from `projects.last_site_number`, which only goes up |
 | site_depths | Planned depths | typed value and `unit`, and DECIMAL metres; composite FK (`organization_id`, `sampling_site_id`) |
 | site_notes | Notes of a site | `category`, `is_pinned`, `edited_at`; composite FK (`organization_id`, `sampling_site_id`) |
 | samples | Samples | unique (`organization_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`); unique `request_key`, `prepared_key` and `import_key` stop double saving; `version` refuses old edits. See STEP 14 in [section 9](#9-migrations) |
 | heavy_metals | Metals | `organization_id` empty for a standard metal; `symbol`, `name`, `atomic_number` unique per organization through the generated `organization_scope` (0 for standard metals, because MySQL allows any number of NULLs in a unique index); `parent_id` for a form; `state`, `version`. See STEP 18 in [section 9](#9-migrations) |
-| analytical_methods | Methods | unique (`method_code`, `version`); `applicable_sample_types` JSON |
-| instruments | Instruments | unique (`organization_id`, `instrument_code`); calibration dates |
+| analytical_methods | Published methods | unique (`method_code`, `version`); `organization_id` empty for the shared ones; source and who checked it; `applicable_sample_types` JSON |
+| instruments | Instruments | unique (`organization_id`, `instrument_code`) and (`organization_id`, `laboratory_id`, `manufacturer`, `serial_number`); calibration dates and intervals; `version` |
 | measurements | Results | DECIMAL(20,10) value, LOD, LOQ, uncertainty; `value_qualifier`; explicit `unit`; validation trail |
 | standards | Standard documents | unique (`issuing_authority`, `name`, `version`); `reference_document` |
 | standard_limits | Values per metal | unique (`standard_id`, `heavy_metal_id`, `environmental_medium`, `sample_type`); DECIMAL(20,10) |
@@ -723,6 +723,24 @@ and every ID stays ([METALS.md](METALS.md#15-upgrading-from-step-17)).
 | `metal_groups`, `metal_group_items` | Saved groups |
 | `heavy_metals`, `measurements` | New columns: organization, parent, type, state, confirmation, default units and version; the version of the metal a result was reported with (`metal_version`) |
 
+STEP 19 adds 2 migrations (`2027_01_05_000001` and `000002`): 19 tables, new columns, and `laboratories.view` for the Viewer. Nothing is
+deleted and every ID stays ([LABORATORY.md](LABORATORY.md#17-upgrading-from-step-18)).
+
+| Table | Content |
+|---|---|
+| `laboratory_authorizations` | Who may use which method, for which samples and work, from when until when, approved by whom |
+| `instrument_logs` | Logbook. An entry is never changed; a correction names the entry it corrects |
+| `instrument_calibrations`, `calibration_permits` | Calibration and maintenance; one allowed use with late calibration |
+| `method_analytes` | Metals in the list of a published method |
+| `laboratory_methods`, `laboratory_method_versions`, `method_version_instruments` | Methods of a laboratory. An approved version is locked |
+| `method_performances` | Limits, range, recovery, precision and uncertainty, as the laboratory entered them |
+| `accreditation_bodies`, `accreditations`, `accreditation_scope_lines`, `accreditation_checks` | Certificates, what they cover, and what people saw on the official page |
+| `laboratory_reports`, `laboratory_report_items`, `laboratory_report_checks`, `laboratory_report_messages` | Reports as documents, their containers, completeness check, questions and answers. `reports` holds the research reports |
+| `laboratory_state_changes` | Changes of state of laboratories, method versions and reports |
+| `laboratory_reminders` | One row for each reminder that was sent, so it is sent once |
+| `laboratories`, `laboratory_members`, `instruments`, `analytical_methods` | New columns: profile, contacts, state and version; role, dates and people without an account; intervals, room and responsible person; source, kind, technique and organization |
+| `analysis_uses`, `tracking_codes`, `attachments` | New columns: instrument, method version, authorization and permit of an analysis; code of an instrument; purpose and virus scan of a file |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash
@@ -753,6 +771,7 @@ php artisan db:seed
 | PermissionSeeder | 114 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
 | HeavyMetalSeeder | The 12 standard metals and chromium VI, every value with its source ([METALS.md](METALS.md#2-standard-metals-and-their-sources)) | `symbol` among the standard metals; what a person changed is kept |
 | PollutionIndexSeeder | HPI, HEI, CF, PLI, EF, Igeo, Nemerow, Custom: formula text and original reference, version 1.0 | `code` + `version` |
+| AnalyticalMethodSeeder | Eleven published methods of the U.S. EPA with their sources ([LABORATORY.md](LABORATORY.md#published-methods)) | `method_code` among the shared methods; what a person changed is kept |
 | ReferenceStandardSeeder | WHO drinking-water guideline values (7) and Turekian & Wedepohl (1961) average shale background (12) | authority + document; limit scope |
 
 All seeders are idempotent. They create no users, projects, samples or measurements, and no

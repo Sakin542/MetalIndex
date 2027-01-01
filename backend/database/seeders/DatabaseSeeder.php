@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             PermissionSeeder::class,
             HeavyMetalSeeder::class,
+            AnalyticalMethodSeeder::class,
             PollutionIndexSeeder::class,
             ReferenceStandardSeeder::class,
         ]);

@@ -41,7 +41,7 @@ class Attachment extends Model
         'taken_on',
         'is_cover',
         'distance_m',
-        'field_uuid', 'sampling_visit_id', 'field_category', 'photo_source', 'captured_at', 'latitude', 'longitude', 'gps_accuracy', 'original_sha256',
+        'field_uuid', 'sampling_visit_id', 'field_category', 'photo_source', 'captured_at', 'latitude', 'longitude', 'gps_accuracy', 'original_sha256', 'purpose', 'scan_state',
     ];
 
     protected static function booted(): void
@@ -68,6 +68,8 @@ class Attachment extends Model
         $access = ProjectAccess::for($user);
 
         $query
+            // Files of a laboratory have rules of their own: LaboratoryFiles.
+            ->whereNull('purpose')
             // limitRecords() adds nothing for them, and the "or" below would then be the only condition.
             ->when(! $access->seesAll(), fn (Builder $q) => $q->where(fn (Builder $any) => $any
                 ->where(fn (Builder $in) => $access->limitRecords($in))

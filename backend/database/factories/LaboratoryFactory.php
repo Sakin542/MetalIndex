@@ -2,7 +2,7 @@
 
 namespace Database\Factories;
 
-use App\Enums\RecordStatus;
+use App\Enums\LaboratoryState;
 use App\Models\Laboratory;
 
 /**
@@ -23,7 +23,7 @@ class LaboratoryFactory extends TenantFactory
             'name' => fake()->company().' Environmental Laboratory',
             'laboratory_code' => 'LAB-'.fake()->unique()->numerify('####'),
             'country' => 'BD',
-            'status' => RecordStatus::Active,
+            'status' => LaboratoryState::Active,
         ];
     }
 }

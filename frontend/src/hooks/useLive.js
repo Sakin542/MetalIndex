@@ -65,13 +65,13 @@ function join(path) {
 
 const channelOf = (subject, userId) => {
   if (subject === 'standard-metals') return `metals.0.${userId}`
-  return ['custody', 'metals'].includes(subject) ? `${subject}.${currentOrganization()}.${userId}` : `project.${currentOrganization()}.${subject}.${userId}`
+  return ['custody', 'metals', 'laboratory'].includes(subject) ? `${subject}.${currentOrganization()}.${userId}` : `project.${currentOrganization()}.${subject}.${userId}`
 }
 
 /**
  * Live messages about some projects. event: 'spatial', 'samples' or 'tracking'. Instead of a project: 'custody', for the
  * containers and transfers that this person may see in every project and laboratory; 'metals' for those of the organization
- * and the standard ones (event 'metals'); 'standard-metals', alone, on a page that belongs to no organization.
+ * and the standard ones (event 'metals'); 'laboratory', for those that this person may see; 'standard-metals', alone, on a page that belongs to no organization.
  * onChange(message or null): null when the channels were joined, also again after a lost connection, and at every check without one; then load the newest.
  * Returns { state, at }. state: 'live' (WebSocket, every channel joined), 'checking' (there is none: asks every 30 seconds), 'reconnecting' (it was lost: the same)
  * or 'offline' (the API does not answer). at: when the page was last sure to be up to date.

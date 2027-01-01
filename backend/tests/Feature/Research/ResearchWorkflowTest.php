@@ -61,9 +61,10 @@ class ResearchWorkflowTest extends ResearchTestCase
     public function test_a_result_is_entered_signed_off_and_approved_and_only_then_used(): void
     {
         $sample = $this->sample();
+        // An owner or admin of the organization sets these up: Laboratory\ProfileTest and MethodTest.
+        $laboratory = Models\Laboratory::factory()->create(['name' => 'Central'])->id;
+        $method = Models\AnalyticalMethod::factory()->create(['name' => 'ICP-MS'])->id;
         $this->actAs($this->analyst);
-        $laboratory = $this->ask('POST', '/laboratories', ['name' => 'Central', 'country' => 'BD'])->assertCreated()->json('data.id');
-        $method = $this->ask('POST', '/analytical-methods', ['name' => 'ICP-MS', 'technique' => 'ICP-MS'])->assertCreated()->json('data.id');
         $body = [
             'sample_id' => $sample->id, 'heavy_metal_id' => HeavyMetal::query()->where('symbol', 'Pb')->value('id'), 'laboratory_id' => $laboratory, 'analytical_method_id' => $method,
             'measured_value' => 0.05, 'unit' => 'mg/L', 'measurement_date' => '2026-03-05',

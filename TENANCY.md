@@ -277,6 +277,7 @@ Other research endpoints:
 | `/sync/*`, `/visits/{id}/*` of field work, `/projects/{id}/field-monitor`, `/held-records`, `/field/devices` | Field work: `FieldAccessTest`, `HeldRecordsTest` |
 | `/scan`, `/containers`, `/codes`, `/custody-events`, `/label-batches`, `/check-lists`, `/samples/{id}/timeline`, `/projects/{id}/labels`, `/tracking-board` | Tracking: `TrackingAccessTest` |
 | `/transfers`, `/storage-places`, `/disposals`, `/custody-laboratories`, `/me/custody`, `/custody-board`, `/samples/{id}/custody`, `/custody-problems`, `/custody-exports` and the container actions of custody | Custody: `CustodyAccessTest` |
+| `/laboratories/{id}/...`, `/laboratory-people`, `/laboratory-authorizations`, `/instruments/{id}/...`, `/laboratory-methods`, `/method-versions`, `/accreditations`, `/accreditation-bodies`, `/laboratory-reports`, `/laboratory-files`, `/capabilities`, `/containers/{id}/analysis-options` | Laboratories: `LaboratoryAccessTest` |
 | `/projects/{id}/objectives/{objective}`, `/milestones/{milestone}` | Projects: `test_objectives_and_milestones_of_another_project_are_not_found` |
 | `/measurements/{id}/sign-off`, `/review`, `/qaqc-records/{id}/review`, `/tasks/{id}/done` | Research: `test_records_of_others_...` |
 | `/datasets/{id}/download`, `/versions`, `/analyses/{id}/run`, `/reports/{id}/submit`, `/review`, `/refresh`, `/export` | Research: `test_records_of_others_...` |

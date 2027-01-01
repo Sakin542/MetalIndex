@@ -106,6 +106,8 @@ class RecordPolicy
         Models\ResearchNote::class => ['research_notes.view', 'research_notes.create', 'research_notes.create', 'research_notes.create'],
         Models\Citation::class => [null, 'citations.manage', 'citations.manage', 'citations.manage'],
         Models\Attachment::class => [null, null, null, null],
+        // Seen by its laboratory too; who may do what: LaboratoryReports.
+        Models\LaboratoryReport::class => ['laboratories.view', null, null, null],
         // Those of others only with gis.layers.manage, see holds().
         Models\MapLayer::class => ['gis.view', 'gis.layers.upload', 'gis.layers.upload', 'gis.layers.manage'],
         // Personal; MapViewController checks the owner.

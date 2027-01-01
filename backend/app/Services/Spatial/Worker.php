@@ -56,8 +56,10 @@ class Worker
     private function environment(): array
     {
         $keep = array_flip(['PATH', 'SYSTEMROOT', 'WINDIR', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LC_ALL', 'HOME', 'USERPROFILE']);
-        $off = array_filter(array_fill_keys(array_keys([...getenv(), ...$_ENV, ...$_SERVER]), false), fn ($v, $name) => ! isset($keep[strtoupper((string) $name)]), ARRAY_FILTER_USE_BOTH);
+        $kept = fn ($v, $name) => isset($keep[strtoupper((string) $name)]);
+        $off = array_filter(array_fill_keys(array_keys([...getenv(), ...$_ENV, ...$_SERVER]), false), fn ($v, $name) => ! $kept($v, $name), ARRAY_FILTER_USE_BOTH);
 
-        return [...$off, 'OMP_NUM_THREADS' => '2', 'OPENBLAS_NUM_THREADS' => '2'];
+        // Given by name: under a web server Process does not pass them on, and Python does not start on Windows without SystemRoot.
+        return [...$off, ...array_filter(getenv(), $kept, ARRAY_FILTER_USE_BOTH), 'OMP_NUM_THREADS' => '2', 'OPENBLAS_NUM_THREADS' => '2'];
     }
 }

@@ -90,7 +90,8 @@ class ResearchApiIsolationTest extends ResearchTestCase
         $before = DB::table($foreign->getTable())->orderBy('id')->get();
 
         foreach ($others as $record) {
-            foreach ([['GET', ''], ['PUT', ''], ['DELETE', ''], ...(self::ACTIONS[$module] ?? [])] as [$method, $path]) {
+            // Instruments are retired and published methods replaced; nobody deletes them.
+            foreach ([['GET', ''], ['PUT', ''], ...(in_array($module, ['instruments', 'analytical-methods'], true) ? [] : [['DELETE', '']]), ...(self::ACTIONS[$module] ?? [])] as [$method, $path]) {
                 $answer = $this->ask($method, "/{$module}/{$record->id}{$path}", ['title' => 'x', 'name' => 'x', 'reason' => 'x', 'decision' => 'approved'])->assertNotFound();
                 $this->assertSame($missing, $answer->json(), "{$method} {$path}");
             }
@@ -133,7 +134,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
                 ['/citations', ['project_id' => $project, 'title' => 'x']],
                 ['/tasks', ['project_id' => $project, 'kind' => 'task', 'title' => 'x']],
                 ['/datasets', ['project_id' => $project, 'name' => 'x', 'source_type' => 'upload', 'file' => UploadedFile::fake()->createWithContent('a.csv', "a,b\n1,2\n")]],
-                ['/instruments', ['laboratory_id' => $foreignLab->id, 'name' => 'x', 'instrument_type' => 'icp_ms']],
+                ["/laboratories/{$foreignLab->id}/instruments", ['name' => 'x', 'instrument_type' => 'ICP-MS', 'no_serial_reason' => 'x']],
                 ['/attachments', ['type' => 'sample', 'id' => $record->id]],
             ] as [$path, $body]) {
                 $answer = $this->ask('POST', $path, $body);
@@ -148,11 +149,12 @@ class ResearchApiIsolationTest extends ResearchTestCase
     public function test_new_records_belong_to_the_organization_of_the_header_whatever_the_body_says(): void
     {
         Models\Role::findBySlug('project_manager')->permissions()->sync(Models\Permission::query()->pluck('id'));
+        $this->org->members()->where('user_id', $this->manager->id)->update(['role' => 'admin']);
         $this->actAs($this->manager);
         foreach ([
             'projects' => ['name' => 'Mine', 'description' => 'x', 'start_date' => '2026-01-01'],
             'laboratories' => ['name' => 'Mine', 'laboratory_code' => 'MINE', 'country' => 'BD'],
-            'analytical-methods' => ['name' => 'Mine', 'method_code' => 'MINE', 'technique' => 'ICP-MS'],
+            'analytical-methods' => ['name' => 'Mine', 'method_code' => 'MINE', 'technique' => 'ICP-MS', 'kind' => 'measurement'],
         ] as $module => $body) {
             $id = $this->ask('POST', "/{$module}", [...$body, 'organization_id' => $this->b->id])->assertCreated()->json('data.id');
             $this->assertSame($this->org->id, DB::table(str_replace('-', '_', $module))->where('id', $id)->value('organization_id'), $module);
@@ -266,6 +268,7 @@ class ResearchApiIsolationTest extends ResearchTestCase
             ...array_keys(\Tests\Feature\Field\FieldAccessTest::ENDPOINTS),
             ...array_keys(\Tests\Feature\Custody\CustodyAccessTest::ENDPOINTS),
             ...array_keys(\Tests\Feature\Metals\MetalAccessTest::ENDPOINTS),
+            ...array_keys(\Tests\Feature\Laboratory\LaboratoryAccessTest::ENDPOINTS),
         ];
         foreach (array_keys(self::modules()) as $module) {
             array_push($proven, "GET {$module}", "POST {$module}", "GET {$module}/export", "GET {$module}/{}", "PUT {$module}/{}", "DELETE {$module}/{}");

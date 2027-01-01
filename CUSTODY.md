@@ -229,6 +229,10 @@ Only accepted containers can be taken for analysis. The record holds who, when, 
 much is left, and whether the rest went back or was used up. If the holding time is over or not set, a reason is needed.
 For chromium VI only its own rule counts, never the one of total chromium.
 
+An approved method and an instrument of the laboratory can be chosen. Then the server checks at that moment that the method is for these metals
+and this sample type, that the person is authorized for it, and that the instrument is available and its calibration is not late
+([LABORATORY.md](LABORATORY.md#3-people-and-authorizations)).
+
 Amounts can be written in another unit of the same kind (µL, mL, L or mg, g, kg). Volume is never turned into mass. More
 than what is left is refused.
 
@@ -421,7 +425,8 @@ got it.
 | Cancel a transfer | All of the project | Own | Own | |
 
 Administrators and the owners and admins of an organization can do everything in it, but they cannot approve a disposal
-that they requested. Only they choose the people of a laboratory. A Project Manager can also send what a person had who has
+that they requested. They and the manager of a laboratory choose its people
+([LABORATORY.md](LABORATORY.md#12-who-may-do-what)). A laboratory that is suspended gets no new transfers. A Project Manager can also send what a person had who has
 left the project.
 
 Permissions: `samples.transfer`, `samples.review` (receive), `samples.track`, and the new `custody.manage` and
