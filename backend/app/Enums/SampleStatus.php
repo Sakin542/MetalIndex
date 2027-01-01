@@ -28,9 +28,6 @@ enum SampleStatus: string
     /** What people set themselves. The others follow from a transfer or the work of the laboratory. */
     public const BY_HAND = [self::Planned, self::Collected, self::Stored, self::Cancelled, self::Lost, self::Damaged];
 
-    /** The sample left the field: a laboratory analyst can see it. */
-    public const AT_LABORATORY = [self::Sent, self::Received, self::InAnalysis, self::Completed];
-
     /** Something went wrong with it. */
     public const PROBLEMS = [self::Rejected, self::Lost, self::Damaged];
 
@@ -55,6 +52,16 @@ enum SampleStatus: string
             self::InAnalysis => [self::Completed, self::Lost, self::Damaged],
             self::Completed, self::Rejected, self::Damaged => [self::Disposed],
             self::Lost, self::Cancelled, self::Disposed => [],
+        };
+    }
+
+    /** Where its containers can take it, see SampleState. What people or results said about it stays. */
+    public function followsCustodyTo(self $to): bool
+    {
+        return $to !== $this && match ($this) {
+            self::Collected, self::Stored, self::Sent, self::Received, self::InAnalysis, self::Rejected, self::Lost, self::Disposed => $to !== self::Completed,
+            self::Completed, self::Damaged => $to === self::Disposed,
+            self::Planned, self::Cancelled => false,
         };
     }
 

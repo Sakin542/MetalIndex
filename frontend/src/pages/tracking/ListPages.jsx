@@ -9,6 +9,7 @@ import { can as may } from '../../lib/access.js'
 import { fmtTime, SAMPLE_STATUS } from '../../lib/research.js'
 import { newKey, SAMPLES_HOME, typeName, TYPES } from '../../lib/samples.js'
 import { showCode } from '../../lib/tracking.js'
+import { CUSTODY, placePath } from '../../lib/custody.js'
 import { Badge, BTN, BTN_GHOST, DataTable, Empty, Field, ICON_BTN, PageHeader, PANEL, TD, TH } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Notice, Pagination, Section } from '../../components/access/ui.jsx'
 import { FormDialog, Options } from '../../components/organization/parts.jsx'
@@ -21,6 +22,7 @@ import Scanner from '../../components/tracking/Scanner.jsx'
 
 const KIND = {
   check: { home: '/dashboard/check-lists', icon: ClipboardCheck, title: 'Check lists', one: 'check list', start: 'New check list', desc: 'Compare what is really there with what should be there.', none: 'No check lists yet' },
+  stock: { home: `${CUSTODY}/stock-checks`, icon: ClipboardCheck },
   batch: { home: '/dashboard/batch-scan', icon: ListChecks, title: 'Batch scan', one: 'batch', start: 'New batch', desc: 'Scan many containers into a list, then record one action for all of them.', none: 'No batches yet' },
 }
 /** result -> [icon, sound, look] */
@@ -132,7 +134,8 @@ function ScanLog({ rows, onRetry }) {
   )
 }
 
-const TABS = { check: [['missing', 'Missing'], ['found', 'Found'], ['unexpected', 'Unexpected']], batch: [['unexpected', 'Scanned']] }
+const CHECK_TABS = [['missing', 'Missing'], ['found', 'Found'], ['unexpected', 'Unexpected']]
+const TABS = { check: CHECK_TABS, stock: CHECK_TABS, batch: [['unexpected', 'Scanned']] }
 const inTab = { missing: (i) => i.expected && !i.found_at, found: (i) => i.expected && i.found_at, unexpected: (i) => !i.expected }
 const SHOWN = 100
 
@@ -144,9 +147,9 @@ function Items({ list, kind, canScan, onTake }) {
   if (tab !== 'missing') rows.sort((a, b) => new Date(b.found_at) - new Date(a.found_at))
   return (
     <section aria-label="Containers" className={PANEL}>
-      {kind === 'check' && (
+      {kind !== 'batch' && (
         <div role="group" aria-label="Show" className="grid grid-cols-3 gap-px border-b border-ink/12 bg-ink/12 [&>button:first-child]:rounded-tl-xl [&>button:last-child]:rounded-tr-xl">
-          {TABS.check.map(([key, label]) => (
+          {CHECK_TABS.map(([key, label]) => (
             <button key={key} type="button" aria-pressed={tab === key} onClick={() => { setTab(key); setMore(1) }} className={`px-3 py-3 text-left text-[13px] focus-visible:-outline-offset-2 ${tab === key ? 'bg-mint font-semibold' : 'bg-white hover:bg-mint/60'} text-ink`}>
               <span className="block font-display text-[24px] font-semibold leading-none tabular-nums">{list.counts[key]}</span> {label}
             </button>
@@ -188,7 +191,7 @@ function OpenList({ kind, request, list }) {
   const [message, setMessage] = useState({ ok: true, text: '' })
   const [results, setResults] = useState(null)
   const options = useTrackingOptions(list.project_id).data
-  const live = useTrackingLive(list.project_id, request.refresh, (m) => (m.type === 'list' ? m.id === list.id && m.version > list.version : m.type !== 'label'))
+  const live = useTrackingLive(list.project_id ?? 'custody', request.refresh, (m) => (m.type === 'list' ? m.id === list.id && m.version > list.version : m.type !== 'label'))
   // An answer can arrive after a newer one: it must not take the page back.
   const put = useCallback((next) => request.mutate((old) => (old && old.version > next.version ? old : next)), [request.mutate]) // eslint-disable-line react-hooks/exhaustive-deps
   const canScan = list.can.scan && !readOnly
@@ -219,8 +222,9 @@ function OpenList({ kind, request, list }) {
   const failed = results?.filter((r) => !r.ok) ?? []
   return (
     <div className="space-y-5 p-4 sm:p-6">
-      <PageHeader icon={words.icon} title={list.name} desc={<span className="flex flex-wrap items-center gap-x-4 gap-y-1"><Badge tone={list.status === 'open' ? 'green' : 'gray'}>{list.status === 'open' ? 'Open' : 'Closed'}</Badge><span>Started by {list.created_by}</span><LiveState live={live} /></span>}>
-        <Link to={`${words.home}?project_id=${list.project_id}`} className={BTN_GHOST}>All lists</Link>
+      <PageHeader icon={words.icon} title={list.name} desc={<span className="flex flex-wrap items-center gap-x-4 gap-y-1"><Badge tone={list.status === 'open' ? 'green' : 'gray'}>{list.status === 'open' ? 'Open' : 'Closed'}</Badge><span>{list.place ? `${list.place.path}, started` : 'Started'} by {list.created_by}</span><LiveState live={live} /></span>}>
+        <Link to={list.place ? `${words.home}?place_id=${list.place.id}` : `${words.home}?project_id=${list.project_id}`} className={BTN_GHOST}>All lists</Link>
+        {list.place && <Link to={placePath(list.place.id)} className={BTN_GHOST}>Open the place</Link>}
         {kind === 'batch' && rows.length > 0 && options?.can.print && <Link to={`/dashboard/labels?project_id=${list.project_id}&container_ids=${rows.map((c) => c.id).join(',')}`} className={BTN_GHOST}><Printer className="h-4 w-4" aria-hidden="true" /> Print labels</Link>}
         {canScan && <button type="button" className={BTN_GHOST} onClick={() => setDialog('close')}><Lock className="h-4 w-4" aria-hidden="true" /> Close list</button>}
         {kind === 'batch' && rows.length > 0 && options && may(user, 'samples.track') && !readOnly && options.can.track && <button type="button" className={BTN} onClick={() => { setResults(null); setDialog('custody') }}><PackageOpen className="h-4 w-4" aria-hidden="true" /> Record custody of all {rows.length}</button>}
@@ -246,7 +250,7 @@ function OpenList({ kind, request, list }) {
       </div>
       {dialog === 'close' && (
         <ConfirmDialog
-          title={`Close ${list.name}?`} confirmLabel="Close list" onClose={() => setDialog(null)} consequences={['Nobody can scan into it any more. It cannot be opened again.', kind === 'check' && list.counts.missing > 0 && `${list.counts.missing} containers are still missing.`]}
+          title={`Close ${list.name}?`} confirmLabel="Close list" onClose={() => setDialog(null)} consequences={['Nobody can scan into it any more. It cannot be opened again.', kind !== 'batch' && list.counts.missing > 0 && `${list.counts.missing} containers are still missing.`]}
           onConfirm={async () => { const { data } = await api.post(`/check-lists/${list.id}/close`); put(data.data); setDialog(null); setMessage({ ok: true, text: data.message }) }}
         />
       )}
@@ -265,5 +269,6 @@ export function ListPage({ kind }) {
 
 export const CheckLists = () => <ListsPage kind="check" />
 export const CheckList = () => <ListPage kind="check" />
+export const StockCheck = () => <ListPage kind="stock" />
 export const Batches = () => <ListsPage kind="batch" />
 export const Batch = () => <ListPage kind="batch" />

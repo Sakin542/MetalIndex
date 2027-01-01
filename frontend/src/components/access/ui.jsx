@@ -21,8 +21,11 @@ export function Avatar({ name, photoUrl, className = 'h-9 w-9 text-[12px]' }) {
     }
   }, [photoUrl])
 
+  // The photos in memory are cleared when the organization is set, also while this one is still being drawn.
+  const again = () => loadPhoto(photoUrl).then((next) => setSrc((now) => (now !== src ? now : next === src ? null : next)))
+
   const shape = `${className} shrink-0 rounded-full`
-  if (src) return <img src={src} alt="" className={`${shape} object-cover`} />
+  if (src) return <img src={src} alt="" onError={again} className={`${shape} object-cover`} />
   return (
     <span aria-hidden="true" className={`${shape} grid place-items-center bg-leaf-600 font-display font-bold text-white`}>
       {initials(name)}

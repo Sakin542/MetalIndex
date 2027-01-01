@@ -45,7 +45,8 @@ const open = (path, routes = {}, permissions = TRACK, user = {}) => renderApp(pa
 const calls = (app, key) => app.calls.filter((c) => c.key === key)
 const click = async (name, role = 'button') => userEvent.click(await screen.findByRole(role, { name }))
 const device = (text, target = document.body) => act(async () => { for (const key of [...text, 'Enter']) fireEvent.keyDown(target, { key }) })
-const enter = async (text) => { await userEvent.type(await screen.findByLabelText(/Code on the label/), text); await userEvent.click(screen.getByRole('button', { name: /^(Find|Add)$/ })) }
+// Pasted: typing without pauses looks like a USB scanner, which would send the code a second time.
+const enter = async (text) => { await userEvent.click(await screen.findByLabelText(/Code on the label/)); await userEvent.paste(text); await userEvent.click(screen.getByRole('button', { name: /^(Find|Add)$/ })) }
 
 beforeEach(() => { localStorage.clear(); wires.list = [] })
 afterEach(() => { vi.useRealTimers() })
@@ -162,21 +163,19 @@ describe('custody', () => {
     expect(first.data).toMatchObject({ type: 'taken' })
   })
 
-  test('somebody else was faster: the new holder is shown, a note is needed, and it is confirmed again', async () => {
+  test('somebody else was faster: the new holder is shown, and a transfer is needed', async () => {
     const app = await open(`scan/${CODE}`, { 'POST /containers/11/custody-events': reply.failure(409, 'Salma Soil has this container now. Look at it again and confirm.') })
     await click('I have this sample')
     const theirs = now(container({ holder: { id: 2, name: 'Salma Soil' }, last_event_id: 40, last_event_at: NOW }))
     app.on('GET /containers/11', theirs)
     await click('Save')
     const dialog = await screen.findByRole('dialog')
-    await waitFor(() => expect(within(dialog).getByText(/has this container now\. Write a note/)).toBeTruthy())
-    await click('Retry')
-    expect(await within(dialog).findByText('Say why you have it.')).toBeTruthy()
-    expect(calls(app, 'POST /containers/11/custody-events').length).toBe(1)
-    await userEvent.type(within(dialog).getByLabelText(/Note/), 'Handed over at the lab')
+    await waitFor(() => expect(within(dialog).getByText(/It changes hands with a transfer that the receiver accepts/)).toBeTruthy())
+    // Seeing it is still allowed.
+    await userEvent.click(within(dialog).getByRole('radio', { name: /Checked/ }))
     app.on('POST /containers/11/custody-events', { status: 201, body: { success: true, message: 'Saved.', data: {} } })
     await click('Retry')
-    await waitFor(() => expect(calls(app, 'POST /containers/11/custody-events')[1]?.data).toMatchObject({ holder_seen: 2, note: 'Handed over at the lab' }))
+    await waitFor(() => expect(calls(app, 'POST /containers/11/custody-events')[1]?.data).toMatchObject({ holder_seen: 2, type: 'checked' }))
   })
 
   test('damage needs a note, and a move needs a place', async () => {
@@ -250,6 +249,17 @@ const SAMPLE = {
   id: 3, sample_code: 'MI-2026-001-SW-0003', version: 4, project: { id: 7, name: PROJECT.name, project_code: 'MI' }, sampling_site: { id: 2, site_code: 'ST-0002', site_name: 'Sadarghat' }, sample_type: 'surface_water', status: 'collected', laboratory_status: 'not_sent', qc_kind: 'normal', warnings: [], collected_at: '2026-06-14T03:30:00Z', entered_at: '2026-06-14T04:00:00Z',
   can: { update: false, delete: false, correct: false, next: [], back: null },
 }
+
+test('a short gap in the network that the connection survived ends with Live, and what was missed is loaded', async () => {
+  const app = await open('samples/3?tab=timeline', { ...LIVE, 'GET /samples/3': reply.success(SAMPLE), 'GET /samples/3/timeline': timeline([entry(1, 'Taken into custody')]) })
+  expect((await screen.findAllByText('Live')).length).toBeGreaterThan(0)
+  await act(async () => { window.dispatchEvent(new Event('offline')) })
+  expect((await screen.findAllByText('Offline')).length).toBeGreaterThan(0)
+  const before = calls(app, 'GET /samples/3/timeline').length
+  await act(async () => { window.dispatchEvent(new Event('online')) })
+  expect((await screen.findAllByText('Live')).length).toBeGreaterThan(0)
+  await waitFor(() => expect(calls(app, 'GET /samples/3/timeline').length).toBeGreaterThan(before))
+})
 
 test('the timeline: new entries wait until the reader asks for them', async () => {
   const app = await open('samples/3?tab=timeline', { ...LIVE, 'GET /samples/3': reply.success(SAMPLE), 'GET /samples/3/timeline': timeline([entry(1, 'Taken into custody', { gap_seconds: 180000 })]) })

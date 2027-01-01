@@ -4,7 +4,8 @@ Every sample has one ID that never changes, a complete field record and a histor
 laboratory result can be traced to the place, time, depth and handling of its sample. Everybody in the project sees
 a change within about a second.
 
-Labels, scanning and custody tracking have a guide of their own: [TRACKING.md](TRACKING.md).
+Labels and scanning have a guide of their own: [TRACKING.md](TRACKING.md). Handovers, laboratory receipt, storage and
+disposal: [CUSTODY.md](CUSTODY.md).
 
 Related: [SITES.md](SITES.md) (sampling sites), [SAMPLING.md](SAMPLING.md) (plans and visits), [ACCESS.md](ACCESS.md)
 (platform roles), [TENANCY.md](TENANCY.md) (how data is kept apart), [DATABASE.md](DATABASE.md) (tables),
@@ -240,7 +241,8 @@ stateDiagram-v2
 | Completed, Rejected, Damaged | Disposed |
 
 - Rejected, Lost, Damaged, Cancelled and Disposed need a reason.
-- People set Planned, Collected, Stored, Cancelled, Lost and Damaged. Sent to Laboratory and Received come from a transfer.
+- People set Planned, Collected, Stored, Cancelled, Lost and Damaged. The others come from custody, see
+  [CUSTODY.md](CUSTODY.md#9-sample-status). A status set by hand must fit the containers.
 - **Collected** needs the site, type, date and time (or why it is unknown), depth where it applies, collector and a
   container.
 - A Project Manager can go back one status with a reason. The history stays and gets a new line.
@@ -299,6 +301,7 @@ are read-only: 409.
 | Warn when a sample is farther from its site than | 100 m |
 | Warn before the end of a holding time | 48 hours |
 | Report a custody gap after ([TRACKING.md](TRACKING.md#6-custody-events)) | 24 hours |
+| Transfer reminders, arrival temperature, how long samples are kept ([CUSTODY.md](CUSTODY.md#16-settings)) | see there |
 | Address of the safety procedure | empty |
 
 The settings for work on the phone (required GPS accuracy, usual readings) are in [FIELD.md](FIELD.md#14-settings).
@@ -335,6 +338,7 @@ All paths start with `/api/v1` and need the header `X-Organization-Id`.
 | `edit_conflict` | 409 | Somebody else changed the sample. The answer has the newest one |
 | `status_not_allowed` | 409 | This status does not follow the present one |
 | `status_not_by_hand` | 409 | Set by a transfer or the laboratory |
+| `custody_says_otherwise` | 409 | The status does not fit what was written down about the containers |
 | `details_removed` | 409 | Fields do not apply to the new type; send `confirm_details` to agree |
 | `results_exist` | 403, 409 | There are results |
 | `collection_incomplete` | 422 | The field record lacks something |

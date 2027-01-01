@@ -109,7 +109,7 @@ flowchart TB
 | 03 | Laravel 12 REST API foundation: `/api/v1`, JSON envelope, validation, error handling, metals and standards | **Done** |
 | 04 | Docker MySQL 8.4 + phpMyAdmin + Mailpit, Sanctum authentication, email verification, password reset, sessions | **Done** |
 | 05 | Database foundation: 28 Eloquent models, 31 migrations, roles and permissions, reference seeders ([docs](DATABASE.md)) | **Done** |
-| 06 | User and role management: 5 roles, 110 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
+| 06 | User and role management: 5 roles, 112 permissions, invitations, role requests, activity log ([docs](ACCESS.md)) | **Done** |
 | 07 | Organization management: members, invitations, departments, research teams, settings, 4 organization roles ([docs](ORGANIZATIONS.md)) | **Done** |
 | 08 | Multi-tenant isolation of organizations, projects and people ([docs](TENANCY.md)), and the research pages for all five roles: projects, sampling, laboratory, results, QA/QC, indices, statistics, maps, datasets, reports | **Done** |
 | 09 | Project management: drafts, status rules, objectives, study area, researchers, timeline, change history, import of browser-saved projects ([docs](PROJECTS.md)) | **Done** |
@@ -120,7 +120,8 @@ flowchart TB
 | 14 | Sample management: safe IDs, field record per type, containers, holding times, status workflow and board, live updates, CSV import and export ([docs](SAMPLES.md)) | **Done** |
 | 15 | QR and barcode tracking: codes per container, labels, scanning, custody tracking, timeline, check lists, tracking board, live updates ([docs](TRACKING.md)) | **Done** |
 | 16 | Field data collection: installable Field Mode for phones that also works offline, GPS, photos, notes, sync without duplicates, field record signature, live field monitor, PDF ([docs](FIELD.md)) | **Done** |
-| 17+ | Transfer between people with signatures, management of standards and indices, AI/ML | Planned |
+| 17 | Chain of custody: transfers with acceptance and signatures, laboratory receipt, storage, analysis use, sub-samples, disposal, verifiable history, problems, live custody board, PDF ([docs](CUSTODY.md)) | **Done** |
+| 18+ | Laboratory workflow, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -145,7 +146,8 @@ What works today:
 - Spatial analyses that follow the approved results by themselves: a newly approved result redraws the open maps and the dashboard map within seconds, without a refresh. Each map names its data, method, limits and uncertainty.
 - Samples with an ID that is never used twice, a field record for each type, containers with holding times, and a status history that nobody can edit. Open pages show the change of somebody else within about a second.
 - A sampling visit on a phone, with or without internet: position, containers, readings, labels, photos, notes and signature. Nothing is lost or saved twice, and the team follows it live.
-- Tests: 1,074 for the API, 516 for the website, 17 in a real browser for Field Mode, and 30 for the spatial calculations.
+- Every handover of a container is confirmed by the person who receives it. The team sees live who has each bottle, and the history shows when an entry was changed.
+- Tests: 1,167 for the API, 536 for the website, 25 in a real browser, and 30 for the spatial calculations.
 
 ---
 
@@ -752,7 +754,7 @@ Photos
 Notes
 ```
 
-Each container has a tracking code for its QR or barcode label. Labels, scanning and custody tracking: **[TRACKING.md](TRACKING.md)**.
+Each container has a tracking code for its QR or barcode label. Labels and scanning: **[TRACKING.md](TRACKING.md)**.
 The transfer with acceptance and signatures follows in a later step.
 
 ### Sample Types
@@ -770,7 +772,8 @@ IDs, fields per type, status rules, holding times, live updates and CSV: **[SAMP
 
 # Chain of Custody
 
-Track the complete sample lifecycle:
+For each container: who had it, where, when and in what condition. A handover counts when the receiver confirms it. How it
+works, with setup, rules and API: **[CUSTODY.md](CUSTODY.md)**.
 
 ```mermaid
 %%{init: {'theme':'base','themeVariables':{'primaryColor':'#013847','primaryTextColor':'#ffffff','primaryBorderColor':'#8fd05f','lineColor':'#4c9a3f','secondaryColor':'#0a2c39','tertiaryColor':'#eef6e6','clusterBkg':'#eef6e6','clusterBorder':'#4c9a3f','titleColor':'#0f3445','edgeLabelBackground':'#fefdf3','fontFamily':'Trebuchet MS, Verdana, sans-serif','fontSize':'15px'}}}%%
@@ -1641,7 +1644,8 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/samples`, `/projects/{id}/samples`, `/visits/{id}/samples`, `/samples/{id}/status`, `/containers`, `/readings`, `/photos`, `/history`, `/samples/import`, `/preservation-rules` | People of the project, by project role ([SAMPLES.md](SAMPLES.md#14-api-reference)) |
 | `*` | `/scan/{code}`, `/samples/{id}/timeline`, `/containers/{id}/codes`, `/custody-events`, `/projects/{id}/labels`, `/label-batches`, `/check-lists`, `/tracking-board` | People of the project, by project role ([TRACKING.md](TRACKING.md#14-api-reference)) |
 | `*` | `/visits/{id}/offline-package`, `/start`, `/finish`, `/reopen`, `/notes`, `/signatures`, `/validation`, `/field-record`, `/sync/batch`, `/sync/status`, `/sync/photos`, `/projects/{id}/field-monitor` | People of the project, by project role ([FIELD.md](FIELD.md#17-api-reference)) |
-| `*` | `/sample-transfers`, `/tasks` | People of the project, with the matching permission |
+| `*` | `/transfers`, `/projects/{id}/transfers`, `/storage-places`, `/disposals`, `/containers/{id}/analysis-use`, `/sub-samples`, `/samples/{id}/custody`, `/projects/{id}/custody-board`, `/me/custody` | People of the project or laboratory, by role and holder ([CUSTODY.md](CUSTODY.md#19-api-reference)) |
+| `*` | `/sample-transfers` (read only), `/tasks` | People of the project, with the matching permission |
 | `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
 | `*` | `/spatial-analyses`, `/projects/{id}/spatial-analyses`, `/projects/{id}/spatial-options`, `/broadcasting/config` | People of the project; viewers see what is shared ([SPATIAL.md](SPATIAL.md#10-api-reference)) |
@@ -2048,10 +2052,11 @@ MAIL_FROM_ADDRESS="you@gmail.com"
 | 4 | `MetalIndex/backend` | `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | |
 | 5 | `MetalIndex/backend` | `php artisan queue:work --queue=live --sleep=0.2` | |
 | 6 | `MetalIndex/backend` | `php artisan reverb:start` | `:8090` |
+| 7 | `MetalIndex/backend` | `php artisan schedule:work` | |
 
 </div>
 
-Terminal 4 is for spatial analyses, long imports and PDF field records, 5 and 6 are for live updates. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses and labels also need Python: [SPATIAL.md](SPATIAL.md#1-setup), [TRACKING.md](TRACKING.md#1-setup).
+Terminal 4 is for spatial analyses, long imports and PDF field records, 5 and 6 are for live updates, and 7 is for reminders and late transfers. Settings: [SAMPLES.md](SAMPLES.md#1-setup). Spatial analyses and labels also need Python: [SPATIAL.md](SPATIAL.md#1-setup), [TRACKING.md](TRACKING.md#1-setup).
 Later steps add the Python analytics service (`uvicorn main:app --port 8001`) and Laravel Horizon.
 
 ---
@@ -2102,6 +2107,10 @@ MetalIndex/
 ├── PROJECTS.md                   Projects: status, objectives, study area, people, timeline
 ├── SITES.md                      Sampling sites: coordinates, depths, photos, notes, import
 ├── SAMPLING.md                   Sampling plans: methods, formulas, limits, schedule, export
+├── SAMPLES.md                    Samples: IDs, field record, containers, status, import
+├── TRACKING.md                   Codes, labels, scanning, custody events, check lists
+├── FIELD.md                      Field Mode on the phone, offline work, sync, signature
+├── CUSTODY.md                    Chain of custody: transfers, receipt, storage, disposal, history
 ├── SPATIAL.md                    Spatial analysis: formulas, limits, live updates, setup
 ├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
@@ -2897,8 +2906,8 @@ flowchart LR
 | Project type | Environmental research platform |
 | Domain | Heavy-metal pollution, environmental data science, GIS, laboratory management |
 | Architecture | React SPA + Laravel REST API + Python analytics microservice (planned) |
-| Completed | STEP 01 to STEP 16 (see [Current Progress](#current-progress)) |
-| Next | STEP 17 |
+| Completed | STEP 01 to STEP 17 (see [Current Progress](#current-progress)) |
+| Next | STEP 18 |
 | Development | Active |
 
 </div>

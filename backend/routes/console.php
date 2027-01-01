@@ -10,6 +10,9 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Needs one cron entry on the server: * * * * * php artisan schedule:run
+// Transfers that are not accepted or late, and gaps in the custody
+Schedule::command('metalindex:custody-watch')->everyFiveMinutes()->withoutOverlapping();
+
 Schedule::command('metalindex:lift-suspensions')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('metalindex:spatial-recover')->everyMinute()->withoutOverlapping();
 Schedule::command('metalindex:end-support-visits')->everyFiveMinutes()->withoutOverlapping();

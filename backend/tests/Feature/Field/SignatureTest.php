@@ -41,9 +41,9 @@ class SignatureTest extends FieldTestCase
         $this->ask('PUT', "/samples/{$sample->id}/status", ['status' => 'cancelled', 'version' => $sample->version, 'reason' => 'x'])->assertConflict();
         // Work that follows the field is not part of what was signed.
         $this->move(['id' => $sample->id], 'stored')->assertOk();
-        $this->custody($sample->containers()->firstOrFail()->id, 'taken')->assertCreated();
+        $this->by($this->researcher)->custody($sample->containers()->firstOrFail()->id, 'taken')->assertCreated();
         // The same signature is not used twice.
-        $this->assertSame('field_record_signed', $this->by($this->researcher)->send($this->signature())['code']);
+        $this->assertSame('field_record_signed', $this->send($this->signature())['code']);
     }
 
     public function test_a_correction_keeps_the_old_signature_and_needs_a_new_one(): void

@@ -193,6 +193,10 @@ class FieldSync
         } catch (ApiException $e) {
             $answer = ['status' => 'attention', 'code' => $e->errorCode() ?? ($e->status() === 403 ? 'forbidden' : 'conflict'), 'message' => $e->getMessage(), 'errors' => $e->errors()];
 
+            if ($kind === FieldRecordKind::Custody && $answer['code'] === 'holder_changed') {
+                $this->custody->claimed($user, $this->find(SampleContainer::class, $item['values']['container'], $visit), $item['values']['type'], Carbon::parse($item['recorded_at']), $item['uuid']);
+            }
+
             return $answer['code'] === 'edit_conflict' ? [...$answer, 'current' => $this->current($user, $visit, $kind, $item)] : $answer;
         } catch (HttpResponseException $e) {
             $data = $e->getResponse()->getData(true);
@@ -224,7 +228,7 @@ class FieldSync
             FieldRecordKind::Status => $this->status($user, $visit, $v),
             FieldRecordKind::Code => $this->code($user, $visit, $v),
             FieldRecordKind::Custody => ['id' => $this->custody->record($user, $this->find(SampleContainer::class, $v['container'], $visit),
-                [...CustodyRequest::values(array_diff_key($v, ['container' => 0])), 'device_at' => $at->toIso8601String()], isset($v['holder_seen']) ? (int) $v['holder_seen'] : null, $uuid, null, $at)->id],
+                [...CustodyRequest::values(array_diff_key($v, ['container' => 0])), 'device_at' => $at->toIso8601String()], $uuid, null, $at)->id],
             FieldRecordKind::Note => $this->note($user, $visit, $uuid, $v, $at),
             FieldRecordKind::Finish => ['id' => $visit->id, 'version' => $this->visits->finish($user, $visit, Carbon::parse($v['at']), $v['reasons'] ?? [], $item['device_id'] ?? null)->version],
             FieldRecordKind::Signature => ['id' => $this->signatures->sign($user, $visit, $uuid, $v, $item['device_id'] ?? null)->id],

@@ -62,8 +62,8 @@ export function Options({ list }) {
   return list.map(([value, label]) => <option key={value} value={value}>{label}</option>)
 }
 
-/** A form in a dialog. children(form) renders the fields. */
-export function FormDialog({ title, submitLabel, initial, send, onDone, onClose, wide, children }) {
+/** A form in a dialog. children(form) renders the fields. clear: says that it is being sent, and that it was not saved. */
+export function FormDialog({ title, submitLabel, initial, send, onDone, onClose, wide, clear = false, children }) {
   const form = useForm(initial, send, onDone)
   const id = useId()
   return (
@@ -75,13 +75,13 @@ export function FormDialog({ title, submitLabel, initial, send, onDone, onClose,
         <>
           <button type="button" className={BTN_GHOST} onClick={onClose} disabled={form.busy}>Cancel</button>
           <button type="submit" form={id} className={BTN} disabled={form.busy}>
-            {form.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} {submitLabel}
+            {form.busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} {clear && form.busy ? 'Sending…' : clear && form.failure ? 'Try again' : submitLabel}
           </button>
         </>
       }
     >
       <form id={id} onSubmit={form.submit} noValidate className="space-y-3.5">
-        <Notice>{form.failure}</Notice>
+        <Notice>{form.failure && (clear ? `Not saved. ${form.failure}` : form.failure)}</Notice>
         {children(form)}
       </form>
     </Modal>

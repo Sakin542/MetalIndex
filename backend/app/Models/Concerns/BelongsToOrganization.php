@@ -131,12 +131,16 @@ trait BelongsToOrganization
         $projectId = null;
 
         foreach ($parents as $column => $class) {
-            $parent = $class === null ? null : $class::query()
-                ->when(in_array(SoftDeletes::class, class_uses_recursive($class), true), fn (Builder $q) => $q->withTrashed())
-                ->find($this->getAttributes()[$column]);
-            $parentProject = $parent !== null && method_exists($parent, 'projectId') ? $parent->projectId() : null;
+            $found = $class === null ? null : TenantContext::current()->parent($class, $this->getAttributes()[$column], function () use ($class, $column) {
+                $parent = $class::query()
+                    ->when(in_array(SoftDeletes::class, class_uses_recursive($class), true), fn (Builder $q) => $q->withTrashed())
+                    ->find($this->getAttributes()[$column]);
 
-            if ($parent === null || ($projectId !== null && $parentProject !== null && $parentProject !== $projectId)) {
+                return $parent === null ? null : [method_exists($parent, 'projectId') ? $parent->projectId() : null];
+            });
+            $parentProject = $found[0] ?? null;
+
+            if ($found === null || ($projectId !== null && $parentProject !== null && $parentProject !== $projectId)) {
                 throw ValidationException::withMessages([$column => ['The selected '.Str::of($column)->beforeLast('_id')->replace('_', ' ').' is invalid.']]);
             }
 

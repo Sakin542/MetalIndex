@@ -13,10 +13,9 @@ class TimelineTest extends TrackingTestCase
         [$a, $b] = $this->bottles(2);
         $sample = $this->box1($a)->sample;
         $url = "/samples/{$sample->id}/timeline";
-        $this->custody($a, 'taken');
+        $this->by($this->researcher)->custody($a, 'taken');
         $this->travel(30)->hours();
         $this->custody($a, 'stored', ['location' => 'Fridge']);
-        $this->move(['id' => $sample->id], 'stored')->assertOk();
         $data = $this->ask('GET', $url)->assertOk()->assertJsonPath('meta.timezone', 'Asia/Dhaka')->json();
         $entries = collect($data['data']['entries']);
         $this->assertEqualsCanonicalizing(['created', 'collected', 'status', 'label', 'custody'], $entries->pluck('kind')->unique()->values()->all());
@@ -24,7 +23,7 @@ class TimelineTest extends TrackingTestCase
         $this->assertSame($entries->count(), $entries->pluck('key')->unique()->count());
         $this->assertSame(30 * 3600, $entries->firstWhere('title', 'Placed in storage')['gap_seconds']);
         $this->assertSame([2], collect($this->ask('GET', "{$url}?container_id={$b}")->json('data.entries'))->pluck('container')->unique()->all());
-        $this->ask('GET', "{$url}?kinds[]=custody&limit=1")->assertJsonCount(1, 'data.entries')->assertJsonPath('meta.total', 2);
+        $this->ask('GET', "{$url}?kinds[]=custody&limit=1")->assertJsonCount(1, 'data.entries')->assertJsonPath('meta.total', 4);
         $this->by($this->viewer)->ask('GET', $url)->assertOk()->assertJsonPath('meta.can_export', false);
         $this->by($this->newcomer())->ask('GET', $url)->assertNotFound();
     }
@@ -45,7 +44,8 @@ class TimelineTest extends TrackingTestCase
     public function test_the_export(): void
     {
         $id = $this->bottles()[0];
-        $this->custody($id, 'taken', ['note' => '=1+1']);
+        $this->by($this->researcher)->custody($id, 'taken', ['note' => '=1+1']);
+        $this->actAs($this->manager);
         $url = "/samples/{$this->box1($id)->sample_id}/timeline/export";
         $csv = $this->ask('GET', "{$url}?format=csv")->assertOk()->streamedContent();
         $this->assertStringContainsString('Taken into custody', $csv);
@@ -75,11 +75,11 @@ class TimelineTest extends TrackingTestCase
         $this->custody($b, 'stored', ['location' => 'Fridge']);
         $this->custody($b, 'checked', ['condition' => 'leaking', 'note' => 'Cap']);
         $board = fn (string $query = '') => $this->ask('GET', "{$this->path}/tracking-board{$query}")->assertOk();
-        $board()->assertJsonPath('data.counts', ['containers' => 3, 'held' => 1, 'untracked' => 1, 'gaps' => 1, 'holding' => 0, 'problems' => 1])->assertJsonPath('data.events.0.type', 'checked');
-        $board("?holder={$this->researcher->id}")->assertJsonPath('data.counts.containers', 1);
+        $board()->assertJsonPath('data.counts', ['containers' => 3, 'held' => 3, 'untracked' => 0, 'gaps' => 1, 'holding' => 0, 'problems' => 1])->assertJsonPath('data.events.0.type', 'checked');
+        $board("?holder={$this->researcher->id}")->assertJsonPath('data.counts.containers', 3);
         $board('?location=Fridge')->assertJsonPath('data.counts.containers', 1);
         $this->travel(25)->hours();
-        $board()->assertJsonPath('data.counts.gaps', 3);
+        $board()->assertJsonPath('data.counts.gaps', 2); // not the one in the fridge
         $this->org->settings()->updateOrCreate(['key' => 'custody_gap_hours'], ['value' => 100]);
         \Illuminate\Support\Facades\Cache::flush();
         $board()->assertJsonPath('data.counts.gaps', 0)->assertJsonPath('data.gap_hours', 100);

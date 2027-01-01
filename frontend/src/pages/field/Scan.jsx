@@ -33,6 +33,7 @@ export default function Scan() {
   return (
     <Screen title="Scan a label" progress="Works without a connection">
       <Scanner onCode={take} sound={sound} action="Find" />
+      <Link className={SIDE} to="/field/transfer">Prepare a transfer</Link>
       {code && (
         <Block title={showCode(code)}>
           <p role="status" className="text-ink">{views.some(({ view }) => isKnownFree(view, code)) ? 'This is a free pre-printed label. Choose its container.' : 'This phone does not know the label. It may be new, or belong to another visit. The server checks it when it is sent.'}</p>

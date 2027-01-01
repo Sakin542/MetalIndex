@@ -22,16 +22,11 @@ const ACTIVE = { params: () => ({ status: 'active' }) }
 
 const SAMPLE = record('sample_id', 'Sample', '/samples', (s) => `${s.sample_code} · ${s.sampling_site?.site_name ?? ''}`, 'sample', { required: true, fixed: true, record: { empty: 'Samples are registered on the page Samples.' } })
 
+/** Only what was written down before the chain of custody. New ones are on the page Transfers. */
 export const TRANSFERS = {
-  path: 'sample-transfers', icon: Truck, title: 'Transfers', one: 'transfer', newLabel: 'Record transfer', desc: '', empty: 'Record a transfer when a sample changes hands.', project: true,
+  path: 'sample-transfers', icon: Truck, title: 'Transfers', one: 'transfer', desc: '', empty: 'There are no earlier transfers.', project: true,
   name: (r) => r.sample?.sample_code,
   columns: [['Sample', (r) => r.sample?.sample_code], ['From', (r) => r.from_location], ['To', (r) => r.to_location], ['Date', (r, p) => R.fmtDay(r.transfer_date, p)], ['Handed over by', (r) => r.sender?.name], ['Received by', (r) => r.receiver?.name], ['Condition', (r) => r.sample_condition ?? r.transfer_condition]],
-  fields: [SAMPLE, date('transfer_date', 'Date', { required: true, initial: today() }), text('from_location', 'From'), text('to_location', 'To', { required: true }), text('transfer_condition', 'Condition', { hint: 'e.g. cooled at 4 °C, sealed' }), area('remarks', 'Notes')],
-  steps: [{
-    key: 'receive', label: 'Receive', icon: PackageCheck, can: 'receive', title: (r) => `Receive ${r.sample?.sample_code}`, submitLabel: 'Save',
-    fields: [choice('accepted', 'Decision', [['1', 'Accept'], ['0', 'Reject']], { required: true, initial: '1' }), text('sample_condition', 'Condition on arrival', { required: true, hint: 'When a sample is rejected, its collector gets this text.' }), area('remarks', 'Notes')],
-    send: (r, v) => api.post(`/sample-transfers/${r.id}/receive`, { ...v, accepted: v.accepted === '1' }),
-  }],
 }
 
 export const LABORATORIES = {

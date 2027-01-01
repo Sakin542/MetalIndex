@@ -27,7 +27,7 @@ class Laboratory extends Model
         'address',
         'city',
         'country',
-        'status',
+        'status', 'temperature_min', 'temperature_max', 'sample_number_format',
     ];
 
     /**
@@ -42,8 +42,14 @@ class Laboratory extends Model
     protected function casts(): array
     {
         return [
-            'status' => RecordStatus::class,
+            'status' => RecordStatus::class, 'temperature_min' => 'decimal:2', 'temperature_max' => 'decimal:2',
         ];
+    }
+
+    /** @return HasMany<LaboratoryMember, $this> */
+    public function members(): HasMany
+    {
+        return $this->hasMany(LaboratoryMember::class);
     }
 
     /** @return HasMany<Instrument, $this> */

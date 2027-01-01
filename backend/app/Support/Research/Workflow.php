@@ -42,7 +42,6 @@ final class Workflow
     private static function actions(Model $record): array
     {
         return ['update', 'delete', ...match ($record::class) {
-            Models\SampleTransfer::class => ['receive'],
             Models\Measurement::class => ['sign_off', 'approve', 'flag'],
             Models\QAQCRecord::class => ['review'],
             Models\Dataset::class => ['add_version', 'download'],
@@ -119,10 +118,7 @@ final class Workflow
                 'delete' => $record->measurement_status === Enums\MeasurementStatus::Pending ? null : 'A signed-off result is part of the scientific record and stays.',
                 default => $record->validation_status === Enums\ValidationStatus::Approved ? 'An approved result cannot be changed.' : null,
             },
-            $record instanceof Models\SampleTransfer => match ($action) {
-                'receive' => $record->received_by === null ? null : 'This transfer was already received.',
-                default => 'A transfer is part of the chain of custody and stays as it is.',
-            },
+            $record instanceof Models\SampleTransfer => 'A transfer is part of the chain of custody and stays as it is.',
             $record instanceof Models\QAQCRecord => $record->reviewed_at === null ? null : 'This record was already reviewed.',
             $record instanceof Models\Report => match ($action) {
                 'review' => $status === 'in_review' ? null : 'Only a submitted report can be reviewed.',

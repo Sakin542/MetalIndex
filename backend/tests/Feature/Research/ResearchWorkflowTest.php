@@ -51,14 +51,10 @@ class ResearchWorkflowTest extends ResearchTestCase
         $this->ask('POST', "/projects/{$this->project->id}/samples", [...$body, 'collection_date' => '2099-01-01'])->assertUnprocessable()->assertJsonValidationErrors('collection_time');
         $this->ask('PUT', "/samples/{$sample}", ['notes' => 'Clear', 'version' => 1])->assertOk()->assertJsonPath('data.notes', 'Clear');
 
-        $transfer = $this->ask('POST', '/sample-transfers', ['sample_id' => $sample, 'to_location' => 'Central laboratory', 'transfer_date' => '2026-03-02'])->assertCreated()->json('data.id');
-        $this->assertSame('sent_to_laboratory', Models\Sample::query()->find($sample)->status->value);
-
-        $this->actAs($this->analyst);
-        $this->ask('POST', "/sample-transfers/{$transfer}/receive", ['accepted' => false])->assertUnprocessable()->assertJsonValidationErrors('sample_condition');
-        $this->ask('POST', "/sample-transfers/{$transfer}/receive", ['accepted' => true, 'sample_condition' => 'Sealed'])->assertOk();
-        $this->assertSame('received', Models\Sample::query()->find($sample)->status->value);
-        $this->ask('POST', "/sample-transfers/{$transfer}/receive", ['accepted' => true, 'sample_condition' => 'Again'])->assertConflict();
+        // From before the chain of custody: readable, and nothing more. New ones: TransferTest.
+        $transfer = Models\SampleTransfer::factory()->create(['sample_id' => $sample]);
+        $this->ask('GET', "/sample-transfers/{$transfer->id}")->assertOk()->assertJsonPath('data.to_location', 'Laboratory');
+        $this->ask('POST', '/sample-transfers', [])->assertMethodNotAllowed();
         $this->assertDatabaseHas('activity_logs', ['organization_id' => $this->org->id, 'action' => 'sample_created', 'subject_id' => $sample]);
     }
 

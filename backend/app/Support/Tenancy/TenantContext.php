@@ -20,6 +20,9 @@ final class TenantContext
 
     private bool $everything = false;
 
+    /** Parents that were found already, while rememberParents() runs. @var array<string, array{0: ?int}>|null */
+    private ?array $parents = null;
+
     public static function current(): self
     {
         return app(self::class);
@@ -105,6 +108,40 @@ final class TenantContext
     public function restore(array $before): void
     {
         [$this->id, $this->organization, $this->everything] = $before;
+    }
+
+    /**
+     * One transaction that writes many records under the same parents: each parent is looked up once.
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback  With the project locked, so that its records do not move
+     * @return T
+     */
+    public function rememberParents(Closure $callback): mixed
+    {
+        $before = $this->parents;
+        $this->parents ??= [];
+        try {
+            return $callback();
+        } finally {
+            $this->parents = $before;
+        }
+    }
+
+    /**
+     * @internal For BelongsToOrganization. Only a parent that was found is remembered, for its organization.
+     *
+     * @param  Closure(): (array{0: ?int}|null)  $find  The project of the parent in an array, or NULL when there is none
+     * @return array{0: ?int}|null
+     */
+    public function parent(string $class, int|string $id, Closure $find): ?array
+    {
+        $key = "{$this->id}|{$class}|{$id}";
+        $found = $this->parents[$key] ?? $find();
+        $found !== null && $this->parents !== null && $this->parents[$key] = $found;
+
+        return $found;
     }
 
     private function within(Organization|int|null $organization, bool $everything, Closure $callback): mixed

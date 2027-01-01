@@ -39,6 +39,8 @@ Built so far:
   **[TRACKING.md](TRACKING.md)**. Labels need the Python packages in `labels/requirements.txt`.
 - **STEP 16:** field data collection: offline visits, sync, field notes, signatures, checks, field monitor and PDF. See
   **[FIELD.md](FIELD.md)**. The PDF needs a worker for the queue `default`.
+- **STEP 17:** chain of custody: transfers with acceptance, laboratory receipt, storage, analysis use, disposal, verifiable
+  history, problems, custody board and PDF. See **[CUSTODY.md](CUSTODY.md)**. Reminders need `php artisan schedule:work`.
 
 Paths in this guide are relative to `backend/` unless they start with another folder.
 
@@ -396,6 +398,7 @@ other organizations and of projects the person is not in answer 404.
 
 Sampling sites, sampling plans, samples and maps have their own endpoints: [SITES.md, section 14](SITES.md#14-api-reference),
 [SAMPLING.md, section 16](SAMPLING.md#16-api-reference), [SAMPLES.md, section 14](SAMPLES.md#14-api-reference), [TRACKING.md, section 14](TRACKING.md#14-api-reference), [FIELD.md, section 17](FIELD.md#17-api-reference),
+[CUSTODY.md, section 19](CUSTODY.md#19-api-reference),
 [MAPS.md, section 10](MAPS.md#10-api-reference) and [SPATIAL.md, section 10](SPATIAL.md#10-api-reference). The other 14
 modules share the same six:
 
@@ -409,7 +412,7 @@ modules share the same six:
 | Module | Filters |
 |---|---|
 | `projects` | See [PROJECTS.md](PROJECTS.md#11-api-reference), also for its objectives, study area, people and milestones |
-| `sample-transfers`, `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
+| `sample-transfers` (read only, see [CUSTODY.md](CUSTODY.md#19-api-reference)), `laboratories`, `instruments`, `analytical-methods`, `qaqc-records`, `datasets`, `reports`, `research-notes`, `citations`, `tasks` | `project_id` where the record has a project; the rest is in `app/Support/Research/ResearchModules.php` |
 | `measurements` | `project_id`, `sample_id`, `heavy_metal_id`, `laboratory_id`, `measurement_status`, `validation_status` |
 | `analyses` | `project_id`, `analysis_type` |
 | `index-results` | `project_id`, `analysis_id`, `pollution_index_id`, `sample_id`. Created only by `/index-runs` |
@@ -417,7 +420,6 @@ modules share the same six:
 | Method | Endpoint | Description |
 |---|---|---|
 | POST | `/measurements/import` | `project_id`, `file` (CSV, 1000 rows). All or nothing; errors name the row |
-| POST | `/sample-transfers/{id}/receive` | The laboratory confirms the arrival |
 | POST | `/measurements/{id}/sign-off`, `/review` | Analyst signs off; manager approves, rejects or flags. Only approved results are used in calculations |
 | POST | `/qaqc-records/{id}/review`, `/tasks/{id}/done` | |
 | POST | `/reports/{id}/refresh`, `/submit`, `/review` | Draft, review, published |
@@ -537,6 +539,7 @@ backend/
 │   │   ├── Controllers/Api/V1/     Health, Metal, Standard, Attachment
 │   │   │   ├── Project/            Project, ProjectPlan (objectives, study area, milestones), ProjectMember
 │   │   │   ├── Samples/            Sample, SamplePhoto, SampleTransfer (CSV), SavedFilter, PreservationRule
+│   │   │   ├── Custody/            Transfer, Receipt, Storage, ContainerWork, LaboratoryTeam, CustodyRecord
 │   │   │   ├── Research/           Record (14 modules), Workflow, Analysis, Import, Workspace
 │   │   │   ├── Access/             User, Role, Invitation, RoleRequest, AccessLog
 │   │   │   ├── Organization/       Organization, Member, Department, Team, Setting, Invitation, MyOrganization

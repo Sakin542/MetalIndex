@@ -12,10 +12,10 @@ use App\Services\Organizations\OrganizationSettingsService;
 use App\Services\Projects\ProjectHistory;
 use App\Services\Projects\ProjectTransaction;
 use App\Support\Field\FieldText;
+use App\Support\Field\SignaturePicture;
 use App\Support\Projects\ProjectAccess;
 use App\Support\Tenancy\TenantContext;
 use App\Support\Tenancy\TenantFiles;
-use GdImage;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
@@ -27,14 +27,12 @@ use Illuminate\Validation\ValidationException;
  */
 class FieldSignatures
 {
-    private const MAX_PIXELS = 4_000_000;
-
     public function __construct(private readonly ProjectHistory $history, private readonly FieldLive $live, private readonly FieldVisits $visits, private readonly OrganizationSettingsService $settings) {}
 
     /** @param  array<string, mixed>  $v  Checked with SyncRules */
     public function sign(User $actor, SamplingVisit $visit, string $uuid, array $v, ?int $deviceId = null): FieldSignature
     {
-        $picture = $v['method'] === 'drawn' ? self::picture((string) $v['image']) : null;
+        $picture = $v['method'] === 'drawn' ? SignaturePicture::from((string) $v['image']) : null;
         $path = null;
 
         try {
@@ -93,37 +91,5 @@ class FieldSignatures
             $signed->firstWhere('role', 'collector')->user_id !== $actor->id || throw ApiException::conflict('The second signature is from another person than the collector.');
             $visit->team()->where('user_id', $actor->id)->where('is_leader', true)->exists() || ProjectAccess::for($actor)->manages($visit->projectId()) || throw ApiException::forbidden('Only the leader of the team or a Project Manager signs as leader.');
         }
-    }
-
-    /** Drawn again from its pixels, so that it is a picture and nothing else. */
-    private static function picture(string $text): string
-    {
-        $fail = fn (string $why) => throw ValidationException::withMessages(['image' => [$why]]);
-        $raw = base64_decode((string) preg_replace('#^data:image/png;base64,#', '', $text), true) ?: $fail('The signature is not a picture that can be read.');
-        $size = @getimagesizefromstring($raw);
-        $size !== false && $size[2] === IMAGETYPE_PNG && $size[0] * $size[1] <= self::MAX_PIXELS || $fail('The signature is not a picture that can be read.');
-        $image = @imagecreatefromstring($raw) ?: $fail('The signature is not a picture that can be read.');
-        self::isEmpty($image) && $fail('The signature is empty. Sign once more.');
-        imagesavealpha($image, true);
-        ob_start();
-        imagepng($image);
-
-        return (string) ob_get_clean();
-    }
-
-    /** Whether every place has the same colour. */
-    private static function isEmpty(GdImage $image): bool
-    {
-        [$width, $height] = [imagesx($image), imagesy($image)];
-        $first = imagecolorat($image, 0, 0);
-        for ($y = 0; $y < $height; $y++) {
-            for ($x = 0; $x < $width; $x++) {
-                if (imagecolorat($image, $x, $y) !== $first) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
     }
 }

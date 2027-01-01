@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { Loader2, LocateFixed } from 'lucide-react'
+import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
 import { newKey } from '../../lib/samples.js'
 import { CONDITIONS } from '../../lib/tracking.js'
@@ -44,6 +45,7 @@ export default function CustodyDialog({ containers, options, type: first = 'take
   const [values, setValues] = useState({ type: first, location: '', condition: '', temperature: '', note: '' })
   const [photo, setPhoto] = useState(null)
   const [place, setPlace] = useState(null)
+  const [spot, setSpot] = useState({ id: '', warning: '', confirmed: false })
   const [errors, setErrors] = useState({})
   const [failure, setFailure] = useState('')
   const [state, setState] = useState('') // '', sending, failed
@@ -51,19 +53,21 @@ export default function CustodyDialog({ containers, options, type: first = 'take
   const set = (name) => (e) => { setValues((v) => ({ ...v, [name]: e.target.value })); setErrors(({ [name]: _gone, ...rest }) => rest) }
   const bind = (name) => ({ value: values[name], onChange: set(name), className: INPUT, 'aria-invalid': !!errors[name] })
   const others = containers.filter((c) => c.holder && c.holder.id !== user.id)
+  const storing = values.type === 'stored' && !onSave
+  // A laboratory keeps its containers in its own places.
+  const storage = (useApi(storing ? '/storage-places' : null, {}, 'places', { live: false }).data?.places ?? []).filter((x) => x.is_active && x.can.work && containers.every((c) => (c.laboratory?.id ?? null) === x.laboratory_id))
   const problem = options.conditions.find((c) => c.value === values.condition)?.problem
-  const needsNote = others.length > 0 || problem
-  const needsPlace = options.types.find((t) => t.value === values.type)?.needs_location
+  const needsPlace = options.types.find((t) => t.value === values.type)?.needs_location && !(storing && spot.id)
 
   const submit = async (e) => {
     e.preventDefault()
     e.stopPropagation()
-    const missing = { ...(needsPlace && !values.location.trim() ? { location: 'Say where it is now.' } : {}), ...(needsNote && !values.note.trim() ? { note: others.length ? 'Say why you have it.' : 'Describe what is wrong.' } : {}) }
+    const missing = { ...(needsPlace && !values.location.trim() ? { location: 'Say where it is now.' } : {}), ...(problem && !values.note.trim() ? { note: 'Describe what is wrong.' } : {}) }
     setErrors(missing)
     setFailure('')
     if (Object.keys(missing).length) return
     setState('sending')
-    const body = Object.fromEntries(Object.entries({ ...values, ...place, device_at: new Date().toISOString(), request_key: key.current }).filter(([, value]) => value !== '' && value !== null))
+    const body = Object.fromEntries(Object.entries({ ...values, ...place, ...(storing && spot.id ? { storage_place_id: Number(spot.id), confirmed: spot.confirmed ? 1 : '' } : {}), device_at: new Date().toISOString(), request_key: key.current }).filter(([, value]) => value !== '' && value !== null))
     try {
       if (onSave) {
         const { device_at: _at, request_key: _key, ...values_ } = body
@@ -83,7 +87,10 @@ export default function CustodyDialog({ containers, options, type: first = 'take
       setErrors(fields)
       setFailure(Object.keys(fields).some((name) => name in values) ? '' : `Not saved. ${message}`)
       setState('failed')
-      if (err.response?.status === 409) onRefresh?.() // the new holder is shown, and the person confirms again
+      if (err.response?.data?.code === 'storage_warning') {
+        setSpot((s) => ({ ...s, warning: message }))
+        setFailure('')
+      } else if (err.response?.status === 409) onRefresh?.() // the new holder is shown, and the person confirms again
     }
   }
   const busy = state === 'sending'
@@ -96,7 +103,7 @@ export default function CustodyDialog({ containers, options, type: first = 'take
       <form id={id} onSubmit={submit} noValidate className="space-y-3.5">
         <Notice>{failure}</Notice>
         {!many && <p className="text-[13px] text-ink wrap-anywhere">{containerName(one)}</p>}
-        {others.length > 0 && <p role="alert" className="rounded-lg border border-[#c46a14]/45 bg-white px-3.5 py-2.5 text-[13px] text-ink">{many ? `${others.length} of these containers are with somebody else.` : <><strong>{one.holder.name}</strong> has this container now.</>} Write a note. {many ? 'They' : one.holder.name} will be told.</p>}
+        {others.length > 0 && <p role="alert" className="rounded-lg border border-[#c46a14]/45 bg-white px-3.5 py-2.5 text-[13px] text-ink">{many ? `${others.length} of these containers are with somebody else.` : <><strong>{one.holder.name}</strong> has this container now.</>} It changes hands with a transfer that the receiver accepts. You can still record a check.{onSave && ' Another entry is checked when it is sent, and it may then need attention.'}</p>}
         <fieldset>
           <legend className="mb-1.5 text-[12.5px] font-semibold text-ink">What did you do?</legend>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -108,13 +115,15 @@ export default function CustodyDialog({ containers, options, type: first = 'take
             ))}
           </div>
         </fieldset>
+        {storing && storage.length > 0 && <Field label="Storage place" error={errors.storage_place_id}><select value={spot.id} onChange={(e) => setSpot({ id: e.target.value, warning: '', confirmed: false })} className={INPUT}><option value="">Not in the list</option><Options list={storage.map((x) => [x.id, x.path])} /></select></Field>}
+        {(spot.warning || (many && storing && spot.id)) && <label className="flex items-start gap-2.5 rounded-lg border border-[#c46a14]/45 bg-white px-3.5 py-2.5 text-[13px] text-ink"><input type="checkbox" className="mt-0.5 h-4 w-4 shrink-0 accent-leaf-600" checked={spot.confirmed} onChange={(e) => setSpot((s) => ({ ...s, confirmed: e.target.checked }))} /> <span>{spot.warning} Store {many ? 'them' : 'it'} there {many ? 'even if the place is full or does not fit the preservation.' : 'anyway.'}</span></label>}
         <Field label="Location" required={needsPlace} error={errors.location} hint="Choose one from the list or type a new one."><input list="custody-places" maxLength={255} {...bind('location')} /></Field>
         <datalist id="custody-places">{options.locations.map((name) => <option key={name} value={name} />)}</datalist>
         <div className="grid gap-3.5 sm:grid-cols-2">
           <Field label="Condition" error={errors.condition}><select {...bind('condition')}><option value="">Not checked</option><Options list={options.conditions.map((c) => [c.value, CONDITIONS[c.value]?.[0] ?? c.label])} /></select></Field>
           <Field label="Temperature (°C)" error={errors.temperature}><input type="number" step="any" min={-100} max={100} inputMode="decimal" {...bind('temperature')} /></Field>
         </div>
-        <Field label="Note" required={needsNote} error={errors.note} hint={problem ? 'The Project Managers are told.' : undefined}><textarea rows={2} maxLength={1000} {...bind('note')} /></Field>
+        <Field label="Note" required={problem} error={errors.note} hint={problem ? 'The Project Managers are told.' : undefined}><textarea rows={2} maxLength={1000} {...bind('note')} /></Field>
         {!many && !onSave && <Field label="Photo (optional)" error={errors.photo} hint="JPEG, PNG or WebP. The place and time inside the file are removed."><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => setPhoto(e.target.files[0] ?? null)} className={INPUT} /></Field>}
         <Position value={place} onChange={setPlace} />
       </form>

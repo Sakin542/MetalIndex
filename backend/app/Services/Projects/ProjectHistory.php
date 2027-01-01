@@ -6,6 +6,7 @@ use App\Models\HeavyMetal;
 use App\Models\Project;
 use App\Models\ProjectStudyArea;
 use App\Models\Sample;
+use App\Models\SampleTransfer;
 use App\Models\SamplingPlan;
 use App\Models\SamplingSite;
 use App\Models\SamplingVisit;
@@ -34,10 +35,10 @@ class ProjectHistory
     public function __construct(private readonly ActivityLogger $activity) {}
 
     /** @param  array<string, mixed>|null  $old  @param  array<string, mixed>|null  $new */
-    public function add(Project|SamplingSite|SamplingPlan|Sample $subject, string $action, string $description, ?array $old = null, ?array $new = null, ?string $reason = null, ?User $actor = null): void
+    public function add(Project|SamplingSite|SamplingPlan|Sample|SampleTransfer $subject, string $action, string $description, ?array $old = null, ?array $new = null, ?string $reason = null, ?User $actor = null): void
     {
         $module = match ($subject::class) {
-            Project::class => 'projects', SamplingSite::class => 'sites', SamplingPlan::class => 'sampling', Sample::class => 'samples',
+            Project::class => 'projects', SamplingSite::class => 'sites', SamplingPlan::class => 'sampling', Sample::class, SampleTransfer::class => 'samples',
         };
         $this->activity->log($module, $action, $description, $subject, $old ?: null, $new ?: null, $reason, $actor);
     }

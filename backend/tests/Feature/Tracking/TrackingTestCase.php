@@ -60,9 +60,12 @@ abstract class TrackingTestCase extends SampleTestCase
         return $this->ask('POST', "{$this->path}/label-batches", ['size' => 'small', 'symbols' => 'qr', 'fields' => [], 'count' => $count, 'request_key' => (string) Str::uuid(), ...$values]);
     }
 
+    /** The analyst works in a laboratory that received it. */
     protected function atLaboratory(int $container): void
     {
-        Sample::query()->whereKey($this->box1($container)->sample_id)->toBase()->update(['status' => 'received']);
+        $laboratory = $this->inLaboratory($this->analyst);
+        $this->sentTo($laboratory, $this->box1($container)->sample_id);
+        SampleContainer::query()->whereKey($container)->toBase()->update(['custody_state' => 'received', 'laboratory_id' => $laboratory->id, 'holder_id' => $this->analyst->id]);
     }
 
     /** A container of another organization. */
@@ -84,16 +87,23 @@ abstract class TrackingTestCase extends SampleTestCase
         return $this->inOrganization(DB::table('sample_containers')->where('id', $container)->value('organization_id'), fn () => $this->code($container)->code);
     }
 
+    /** People with an open page of the project. */
     protected function live(User ...$listening): void
     {
+        $this->liveIn('project', ...$listening);
+    }
+
+    /** "custody": an open page of a laboratory, a transfer or storage. */
+    protected function liveIn(string $kind, User ...$listening): void
+    {
         Event::fake([TrackingChanged::class]);
-        $this->app->instance(LiveChannels::class, new class(array_map(fn (User $u) => $u->id, $listening)) extends LiveChannels
+        $this->app->instance(LiveChannels::class, new class($kind, array_map(fn (User $u) => $u->id, $listening)) extends LiveChannels
         {
-            public function __construct(private readonly array $ids) {}
+            public function __construct(private readonly string $kind, private readonly array $ids) {}
 
             protected function listening(string $prefix): array
             {
-                return $this->ids;
+                return str_starts_with($prefix, $this->kind) ? $this->ids : [];
             }
         });
     }

@@ -10,6 +10,7 @@ use App\Models\SampleContainer;
 use App\Models\TrackingCode;
 use App\Policies\RecordPolicy;
 use App\Services\Projects\ProjectHistory;
+use App\Services\Custody\CustodyAccess;
 use App\Services\Tracking\Labels;
 use App\Services\Tracking\Scans;
 use App\Services\Tracking\Timeline;
@@ -124,7 +125,7 @@ class TrackingController extends ResearchController
     public function timeline(Request $request, Sample $sample, Timeline $timeline, TrackedContainer $present): JsonResponse
     {
         $values = $request->validate([...self::timelineRules(), 'limit' => ['nullable', 'integer', 'between:1,2000']]);
-        $all = $timeline->of($sample, $values['kinds'] ?? null, isset($values['container_id']) ? (int) $values['container_id'] : null);
+        $all = $timeline->of($sample, $values['kinds'] ?? null, isset($values['container_id']) ? (int) $values['container_id'] : null, CustodyAccess::of($this->access())->seesInternal($sample->project_id, ...$sample->containers()->pluck('laboratory_id')->all()), ! $this->access()->seesProject($sample->project_id));
         $containers = TrackedContainer::load($sample->containers()->withTrashed()->getQuery())->get();
 
         return $this->answer([
@@ -149,7 +150,7 @@ class TrackingController extends ResearchController
         if ($values['format'] === 'csv') {
             return Csv::download($name, ['date_time', 'time_zone', 'event', 'container', 'person', 'details', 'note'], $rows);
         }
-        $pdf = $labels->draw(['task' => 'timeline', 'title' => "Timeline of {$sample->sample_code}", 'about' => ["Project: {$sample->project->name}", "Times are in {$zone}. Custody tracking; it is no legal proof of custody.", 'Made on '.now()->setTimezone($zone)->format('Y-m-d H:i')." by {$request->user()->name}"],
+        $pdf = $labels->draw(['task' => 'timeline', 'title' => "Timeline of {$sample->sample_code}", 'about' => ["Project: {$sample->project->name}", "Times are in {$zone}. Chain-of-custody record: what people recorded in MetalIndex.", 'Made on '.now()->setTimezone($zone)->format('Y-m-d H:i')." by {$request->user()->name}"],
             'footer' => "MetalIndex, {$sample->sample_code}", 'columns' => [['Date and time', 29], ['Event', 45], ['Container', 17], ['Person', 28], ['Details', 35], ['Note', 32]], 'rows' => array_map(fn (array $r) => [$r[0], $r[2], $r[3], $r[4], $r[5], $r[6]], $rows)]);
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => "attachment; filename=\"{$name}\"", 'X-Content-Type-Options' => 'nosniff']);

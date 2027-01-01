@@ -170,24 +170,34 @@ class Sample extends Model
     }
 
     /**
-     * Of the samples of a project they see, analysts get those that went to a laboratory.
-     *
-     * shortcut: a person is not linked to a laboratory yet, so it is every laboratory of the
-     * organization; narrow it down here once such a link exists.
+     * The samples of the own projects, and what was sent to a laboratory of the person. An
+     * analyst of a project gets only the second, and samples that have results already.
      *
      * @param  Builder<self>  $query
      */
     public function scopeVisibleTo(Builder $query, User $user): void
     {
         $access = ProjectAccess::for($user);
-        $access->limitRecords($query);
         if ($access->seesAll()) {
             return;
         }
-        $query->where(fn (Builder $q) => $q
-            ->whereNotIn($q->qualifyColumn('project_id'), ProjectMember::query()->select('project_id')->where('user_id', $user->getKey())->where('member_role', ProjectMemberRole::Analyst))
-            ->orWhereIn($q->qualifyColumn('status'), SampleStatus::AT_LABORATORY)
-            ->orWhereHas('transfers')->orWhereHas('measurements'));
+        $laboratories = $access->laboratoryIds();
+        $query->where(function (Builder $any) use ($access, $user, $laboratories) {
+            $any->where(function (Builder $own) use ($access, $user) {
+                $access->limitRecords($own);
+                $own->where(fn (Builder $q) => $q
+                    ->whereNotIn($q->qualifyColumn('project_id'), ProjectMember::query()->select('project_id')->where('user_id', $user->getKey())->where('member_role', ProjectMemberRole::Analyst))
+                    ->orWhereHas('measurements'));
+            });
+            $laboratories === [] || $any->orWhereIn($any->qualifyColumn('id'), self::sentTo($laboratories));
+        });
+    }
+
+    /** Samples with a container that was sent to one of these laboratories. @param  list<int>  $laboratories  @return Builder<SampleTransferItem> */
+    private static function sentTo(array $laboratories): Builder
+    {
+        return SampleTransferItem::query()->select('sample_containers.sample_id')->join('sample_transfers', 'sample_transfers.id', '=', 'sample_transfer_items.sample_transfer_id')
+            ->join('sample_containers', 'sample_containers.id', '=', 'sample_transfer_items.sample_container_id')->whereIn('sample_transfers.to_laboratory_id', $laboratories)->whereNotNull('sample_transfers.sent_at');
     }
 
     /** Taken from the environment: no quality control sample, and none that is only planned or was cancelled. @param  Builder<self>  $query */

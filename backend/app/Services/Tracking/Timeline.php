@@ -2,9 +2,11 @@
 
 namespace App\Services\Tracking;
 
+use App\Enums\CustodyEventType as Type;
 use App\Models\ActivityLog;
 use App\Models\Attachment;
 use App\Models\CustodyEvent;
+use App\Models\FieldSignature;
 use App\Models\Sample;
 use App\Models\SampleStatusChange;
 use App\Models\SampleTransfer;
@@ -38,13 +40,16 @@ class Timeline
         return $sample->collected_timezone ?? $this->settings->all(TenantContext::current()->organization())['timezone'];
     }
 
-    /** @param  list<string>|null  $kinds  @return Collection<int, array<string, mixed>> */
-    public function of(Sample $sample, ?array $kinds = null, ?int $container = null): Collection
+    /** Entries after which a container may stay without a new one: nobody carries it. */
+    private const RESTS = [Type::Stored, Type::Received, Type::Rejected, Type::AnalysisReturned, Type::UsedUp, Type::Disposed];
+
+    /** @param  list<string>|null  $kinds  @param  bool  $internal  Notes of the custody are only for people who work with the samples  @param  bool  $custodyOnly  For a laboratory: nothing else about the sample  @return Collection<int, array<string, mixed>> */
+    public function of(Sample $sample, ?array $kinds = null, ?int $container = null, bool $internal = true, bool $custodyOnly = false): Collection
     {
         $containers = $sample->containers()->withTrashed()->get();
         $numbers = $containers->pluck('number', 'id');
 
-        return collect([...$this->ofSample($sample), ...$this->ofCodes($numbers), ...$this->ofCustody($sample), ...$this->ofLog($sample, $numbers->flip())])
+        return collect($custodyOnly ? $this->ofCustody($sample, $internal) : [...$this->ofSample($sample), ...$this->ofCodes($numbers), ...$this->ofCustody($sample, $internal), ...$this->ofLog($sample, $numbers->flip())])
             // At the same second: in the order in which things usually happen.
             ->map(fn (array $e) => [...$e, 'container' => $e['container_id'] === null ? null : ($numbers[$e['container_id']] ?? null)])
             ->filter(fn (array $e) => ($kinds === null || in_array($e['kind'], $kinds, true)) && ($container === null || $e['container_id'] === $container))
@@ -97,9 +102,10 @@ class Timeline
     }
 
     /** @return list<array<string, mixed>> */
-    private function ofCustody(Sample $sample): array
+    private function ofCustody(Sample $sample, bool $internal): array
     {
-        $events = CustodyEvent::query()->where('sample_id', $sample->id)->with(['user:id,name', 'container:id,organization_id,number', 'previousHolder:id,name'])->orderBy('id')->get();
+        $events = CustodyEvent::query()->where('sample_id', $sample->id)->with(TrackingBoard::EVENT)->orderBy('id')->get();
+        $signatures = FieldSignature::query()->whereIn('sample_transfer_id', $events->pluck('sample_transfer_id')->filter()->unique())->get(['id', 'organization_id', 'sample_transfer_id', 'role', 'printed_name', 'signed_at'])->groupBy('sample_transfer_id');
         $corrections = $events->whereNotNull('corrects_id')->keyBy('corrects_id');
         $limit = 3600 * ContainerFilter::gapHours();
         $entries = $last = [];
@@ -107,18 +113,40 @@ class Timeline
             $isFix = $e->corrects_id !== null;
             $fix = $corrections[$e->id] ?? null;
             $gap = $isFix || ! isset($last[$e->sample_container_id]) ? null : (int) $last[$e->sample_container_id]->diffInSeconds($e->occurred_at, true);
-            $isFix || $fix?->did_not_happen || $last[$e->sample_container_id] = $e->occurred_at;
+            if (! $isFix && ! $e->is_late && ! $fix?->did_not_happen) {
+                $last[$e->sample_container_id] = $e->storage_place_id !== null || $e->laboratory_id !== null || in_array($e->type, self::RESTS, true) ? null : $e->occurred_at;
+            }
             $details = array_filter([
                 $e->location, $e->condition === null ? null : "Condition: {$e->condition->label()}", $e->temperature === null ? null : (float) $e->temperature.' °C',
-                $e->previousHolder === null ? null : "Was with {$e->previousHolder->name}", $e->device_at === null ? null : "Clock of the device: {$e->device_at->copy()->setTimezone($this->timezone($sample))->format('Y-m-d H:i')}",
+                ...self::handover($e), $e->seal_number === null ? null : "Seal {$e->seal_number}", $e->transfer?->number, $e->is_late ? 'Reached the server '.$e->created_at->copy()->setTimezone($this->timezone($sample))->format('Y-m-d H:i') : null, $e->source === 'existing' ? 'Created from existing record' : null,
+                $e->device_at === null ? null : "Clock of the device: {$e->device_at->copy()->setTimezone($this->timezone($sample))->format('Y-m-d H:i')}",
             ]);
             $title = $isFix ? 'Correction: '.($e->did_not_happen ? "\"{$e->type->label()}\" did not happen" : $e->type->label()) : $e->type->label();
-            $entries[] = self::entry($isFix ? 'correction' : 'custody', 'custody', $e->id, $e->occurred_at, $title, $e->user->name, $e->sample_container_id, $e->note, $details === [] ? null : implode(', ', $details), [
-                'event' => TrackingBoard::event($e), 'corrects' => $isFix ? "custody-{$e->corrects_id}" : null, 'corrected_by' => $fix === null ? null : "custody-{$fix->id}", 'gap_seconds' => $gap !== null && $gap > $limit ? $gap : null,
+            $entries[] = self::entry($isFix ? 'correction' : 'custody', 'custody', $e->id, $e->occurred_at, $title, $e->user->name, $e->sample_container_id, $internal ? $e->note : null, $details === [] ? null : implode(', ', $details), [
+                'event' => TrackingBoard::event($e, $internal), 'signatures' => self::signed($e, $signatures[$e->sample_transfer_id] ?? null), 'corrects' => $isFix ? "custody-{$e->corrects_id}" : null, 'corrected_by' => $fix === null ? null : "custody-{$fix->id}", 'gap_seconds' => $gap !== null && $gap > $limit ? $gap : null,
             ]);
         }
 
         return $entries;
+    }
+
+    /** @return list<?string> */
+    private static function handover(CustodyEvent $e): array
+    {
+        $from = $e->previousHolder?->name ?? $e->fromPlace?->path ?? $e->from_outside;
+        $to = $e->toUser?->name ?? $e->place?->path ?? ($e->outside_holder === null ? null : "{$e->outside_holder} (not verified by login)");
+
+        return [$from === null || $from === $to ? null : "From {$from}", $to === null || $from === $to ? null : "To {$to}"];
+    }
+
+    /** The sender signs when it is sent, the receiver when it is accepted or received. @param  Collection<int, FieldSignature>|null  $all  @return list<array<string, mixed>> */
+    private static function signed(CustodyEvent $e, ?Collection $all): array
+    {
+        $role = match ($e->type) {
+            Type::Sent => 'sender', Type::Accepted, Type::Received, Type::Rejected => 'receiver', default => null
+        };
+
+        return $all === null || $role === null ? [] : $all->where('role', $role)->map(fn (FieldSignature $s) => ['id' => $s->id, 'role' => $s->role, 'printed_name' => $s->printed_name, 'signed_at' => $s->signed_at->toIso8601String()])->values()->all();
     }
 
     /** @param  Collection<int, int>  $ids  Number of a container => its ID  @return list<array<string, mixed>> */

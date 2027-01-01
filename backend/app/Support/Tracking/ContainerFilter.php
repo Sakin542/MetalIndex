@@ -3,6 +3,7 @@
 namespace App\Support\Tracking;
 
 use App\Enums\CustodyCondition;
+use App\Enums\CustodyState;
 use App\Enums\LaboratoryStatus;
 use App\Enums\SampleStatus;
 use App\Enums\SampleType;
@@ -72,10 +73,11 @@ final class ContainerFilter
         $rows->whereIn('sample_containers.sample_id', Sample::query()->select('samples.id')->whereNotIn('status', self::UNWATCHED));
     }
 
-    /** Nobody wrote anything down for longer than the organization allows; without any event since the collection. @param  Builder<SampleContainer>  $rows */
+    /** A person has it, and nobody wrote anything down for longer than the organization allows; without any event since the collection. In storage and in a laboratory it may stay. @param  Builder<SampleContainer>  $rows */
     public static function gaps(Builder $rows): void
     {
         self::current($rows);
+        $rows->where(fn (Builder $any) => $any->whereNull('custody_state')->orWhere('custody_state', CustodyState::Held));
         $since = now('UTC')->subHours(self::gapHours());
         $rows->where(fn (Builder $any) => $any->where('last_event_at', '<', $since)->orWhere(fn (Builder $q) => $q->whereNull('last_event_at')
             ->whereIn('sample_containers.sample_id', Sample::query()->select('samples.id')->whereRaw('COALESCE(collected_at, entered_at) < ?', [$since]))));

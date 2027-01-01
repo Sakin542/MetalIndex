@@ -1,12 +1,13 @@
-// What the browser tests of Field Mode share: the installed Chrome, two people, and a visit made through the API.
+// What the browser tests share: the installed Chrome, two people, and a visit made through the API.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 
-const need = (name) => process.env[name] ?? (console.error(`Set ${name}. FIELD.md says how.`), process.exit(2))
+const need = (name) => process.env[name] ?? (console.error(`Set ${name}. FIELD.md and CUSTODY.md say how.`), process.exit(2))
 export const BASE = need('E2E_URL').replace(/\/$/, '')
 const PASSWORD = need('E2E_PASSWORD')
 export const MANAGER = process.env.E2E_MANAGER ?? 'manager@example.test'
 export const RESEARCHER = process.env.E2E_RESEARCHER ?? 'researcher@example.test'
+export const ANALYST = process.env.E2E_ANALYST ?? 'analyst@example.test'
 // The tests write samples: only a test copy on this computer is allowed.
 assert.match(new URL(BASE).hostname, /^(localhost|127\.0\.0\.1|.+\.(localhost|test))$/, 'E2E_URL must be a test copy on this computer.')
 

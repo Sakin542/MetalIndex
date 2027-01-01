@@ -49,6 +49,15 @@ final class SettingsCatalogue
             'holding_warning_hours' => 48,
             // Hours without a custody event before a container is shown as a gap.
             'custody_gap_hours' => 24,
+            // Hours after sending until both are reminded that a transfer is not accepted.
+            'transfer_reminder_hours' => 24,
+            // Hours after the planned arrival.
+            'transfer_late_hours' => 2,
+            // Degrees Celsius, when a laboratory has no range of its own. Empty: no range is set.
+            'arrival_temperature_min' => null,
+            'arrival_temperature_max' => null,
+            // Days after the collection. Empty: no date. Nothing is ever disposed of by itself.
+            'sample_keep_days' => null,
             'safety_procedure_url' => null,
             // Metres. Empty: the accuracy is shown, but nobody is warned about it.
             'field_gps_accuracy_m' => null,
@@ -91,6 +100,11 @@ final class SettingsCatalogue
             'sample_gps_warning_m' => ['integer', 'between:5,100000'],
             'holding_warning_hours' => ['integer', 'between:1,2000'],
             'custody_gap_hours' => ['integer', 'between:1,2000'],
+            'transfer_reminder_hours' => ['integer', 'between:1,2000'],
+            'transfer_late_hours' => ['integer', 'between:0,2000'],
+            'arrival_temperature_min' => ['nullable', 'numeric', 'decimal:0,2', 'between:-200,100', 'required_with:arrival_temperature_max'],
+            'arrival_temperature_max' => ['nullable', 'numeric', 'decimal:0,2', 'between:-200,100', 'required_with:arrival_temperature_min', 'gte:arrival_temperature_min'],
+            'sample_keep_days' => ['nullable', 'integer', 'between:1,36500'],
             'safety_procedure_url' => ['nullable', 'url:https,http', 'max:500'],
             'field_gps_accuracy_m' => ['nullable', 'integer', 'between:1,10000'],
             'field_keep_days' => ['integer', 'between:1,90'],

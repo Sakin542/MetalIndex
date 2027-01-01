@@ -24,7 +24,9 @@ class CustodyRequest extends ApiRequest
     public static function event(): array
     {
         return [
-            'type' => ['required', Rule::enum(CustodyEventType::class)], ...self::details(),
+            'type' => ['required', Rule::enum(CustodyEventType::class)->only(CustodyEventType::BY_HAND)], ...self::details(),
+            // For "stored": a place that is set up. "confirmed": although it is full or does not fit the preservation.
+            'storage_place_id' => ['nullable', 'integer'], 'confirmed' => ['sometimes', 'boolean'],
             'latitude' => ['nullable', 'required_with:longitude', 'numeric', 'between:-90,90'], 'longitude' => ['nullable', 'required_with:latitude', 'numeric', 'between:-180,180'], 'gps_accuracy' => ['nullable', 'numeric', 'between:0,99999'],
             // Made by the browser for each action, so that sending twice makes one entry.
             'request_key' => ['required', 'uuid'],

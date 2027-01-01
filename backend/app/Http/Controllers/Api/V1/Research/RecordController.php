@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api\V1\Research;
 
 use App\Enums\MeasurementStatus;
-use App\Enums\SampleStatus;
 use App\Enums\ValidationStatus;
 use App\Exceptions\ApiException;
 use App\Http\Responses\ApiResponse;
@@ -13,7 +12,6 @@ use App\Services\Access\ActivityLogger;
 use App\Services\Research\Notifier;
 use App\Services\Research\RecordRules;
 use App\Services\Research\ReportBuilder;
-use App\Services\Samples\SampleStatuses;
 use App\Support\CommonRules;
 use App\Support\Csv;
 use App\Support\Projects\ProjectAccess;
@@ -97,10 +95,6 @@ class RecordController extends ResearchController
 
         DB::transaction(function () use ($record) {
             $record->save();
-            if ($record instanceof Models\SampleTransfer) {
-                $sample = Models\Sample::query()->lockForUpdate()->findOrFail($record->sample_id);
-                app(SampleStatuses::class)->move($sample, SampleStatus::Sent, $this->user());
-            }
             $this->log($record, 'created');
         });
         if ($record instanceof Models\ProjectTask) {

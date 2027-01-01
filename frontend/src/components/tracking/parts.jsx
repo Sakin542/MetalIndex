@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2, CircleDashed, CircleSlash, FlaskConical, Inbox, MapPin, Trash2, Truck, UserRound } from 'lucide-react'
+import { Archive, CheckCircle2, CircleDashed, CircleSlash, FlaskConical, Inbox, MapPin, Trash2, Truck, UserRound } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { fmtDay, fmtTime } from '../../lib/research.js'
 import { collectedOf, depthOf, nameOf, SAMPLES_HOME, spanOf, typeName, zoneOf } from '../../lib/samples.js'
+import { waits } from '../../lib/custody.js'
 import { CONDITIONS, LAB_STATUS } from '../../lib/tracking.js'
 import { Badge, DataTable, TD, TH, TONE } from '../dashboard/ui.jsx'
 import { LINK } from '../research/RecordPage.jsx'
@@ -32,8 +33,11 @@ export function Since({ at, now }) {
 
 export function Holder({ container: c }) {
   const { user } = useWorkspace()
-  const text = c.holder ? (c.holder.id === user.id ? 'You' : c.holder.name) : c.last_event_id ? 'Nobody' : 'Not recorded yet'
-  return <span className="inline-flex items-center gap-1.5"><UserRound className="h-4 w-4 shrink-0 text-ink/55" aria-hidden="true" /> {text}</span>
+  const [Icon, text] = c.holder ? [UserRound, c.holder.id === user.id ? 'You' : c.holder.name] : c.outside_holder ? [Truck, `${c.outside_holder} (not verified by login)`]
+    : c.place ? [Archive, c.place.path] : c.laboratory ? [FlaskConical, c.laboratory.name] : [UserRound, c.last_event_id ? 'Nobody' : 'Not recorded yet']
+  return (
+    <span className="inline-flex items-start gap-1.5"><Icon className="mt-0.5 h-4 w-4 shrink-0 text-ink/55" aria-hidden="true" /> <span className="wrap-anywhere">{text}{c.transfer && waits(c.transfer) && <span className="block text-[12px] text-ink/75">Waiting for acceptance, {c.transfer.number}</span>}</span></span>
+  )
 }
 export const Place = ({ container: c }) => (c.last_location ? <span className="inline-flex items-center gap-1.5 wrap-anywhere"><MapPin className="h-4 w-4 shrink-0 text-ink/55" aria-hidden="true" /> {c.last_location}</span> : <span className="text-ink/65">Not recorded yet</span>)
 
@@ -45,9 +49,9 @@ const preservationOf = ({ method, chemical, temperature }) => [method && nameOf(
 export const containerRows = (c, p, now, hours) => [
   ['Holder now', <Holder key="h" container={c} />], ['Last location', <Place key="p" container={c} />], ['Last event', <Since key="s" at={c.last_event_at} now={now} />], ['Condition', c.last_condition && <Condition key="c" value={c.last_condition} />],
   ['Holding time', c.sample.ended ? 'Does not run any more' : <HoldingLeft key="t" sample={c.sample} now={now} warnHours={hours} />], ['Laboratory', <LabStatus key="l" value={c.sample.laboratory_status} />],
-  ['Container', `${c.number}, ${nameOf(c.type)}`], ['Type', typeName(c.sample.sample_type)], ['Project', `${c.project.name} (${c.project.project_code})`], ['Site', c.sampling_site && `${c.sampling_site.site_name} (${c.sampling_site.site_code})`],
+  ['Container', `${c.number}, ${nameOf(c.type)}`], ['Type', typeName(c.sample.sample_type)], c.project && ['Project', `${c.project.name} (${c.project.project_code})`], c.project && ['Site', c.sampling_site && `${c.sampling_site.site_name} (${c.sampling_site.site_code})`],
   ['Sampled', collectedOf(c.sample, p) ? `${collectedOf(c.sample, p)}${zoneOf(c.sample) ? ` (${zoneOf(c.sample)})` : ''}` : c.sample.planned_date && `Planned for ${fmtDay(c.sample.planned_date, p)}`], ['Depth', depthOf(c.sample, p)], ['Preservation', preservationOf(c.preservation)], ['Field ID', c.sample.field_code],
-]
+].filter(Boolean)
 
 /** Rows of containers. extra: [head, cell(container)] in front of or after the usual columns. */
 export function ContainerTable({ rows, now, hours, before = [], after = [], columns = ['holder', 'place', 'since', 'holding', 'status'] }) {

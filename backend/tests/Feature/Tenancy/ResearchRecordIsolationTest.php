@@ -221,9 +221,10 @@ class ResearchRecordIsolationTest extends OrganizationTestCase
     {
         $project = Project::factory()->create();
         $site = Models\SamplingSite::factory()->create(['project_id' => $project->id]);
-        // Researchers only change samples they took; analysts see what went to a laboratory.
+        // Researchers only change samples they took; analysts see what went to their laboratory, or has a result.
         $this->actingMe();
         $sample = Models\Sample::factory()->create(['sampling_site_id' => $site->id, 'collected_by' => $this->me->user_id, 'status' => 'received']);
+        Models\Measurement::factory()->create(['sample_id' => $sample->id]);
         $body = fn (string $code) => ['project_id' => $project->id, 'sampling_site_id' => $site->id, 'sample_code' => $code];
 
         foreach (['viewer' => 403, 'reviewer' => 403, 'analyst' => 403, 'researcher' => 200, 'manager' => 200] as $role => $status) {

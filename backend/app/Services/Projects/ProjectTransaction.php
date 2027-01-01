@@ -34,9 +34,29 @@ final class ProjectTransaction
         }
     }
 
+    /** Whose rights count for what this person does. */
+    public static function answering(User $actor): User
+    {
+        return self::$manager ?? $actor;
+    }
+
     public static function isOnBehalf(): bool
     {
         return self::$manager !== null;
+    }
+
+    /**
+     * The same lock for custody. Who may do it is asked by CustodyAccess, because laboratories
+     * work with containers of projects they are not in, and because it goes on after a project is closed.
+     *
+     * @template T
+     *
+     * @param  Closure(Project): T  $change
+     * @return T
+     */
+    public static function locked(int $projectId, Closure $change): mixed
+    {
+        return DB::transaction(fn () => $change(Project::query()->withTrashed()->lockForUpdate()->findOrFail($projectId)));
     }
 
     /**

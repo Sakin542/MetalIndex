@@ -7,6 +7,7 @@ use App\Http\Requests\Tracking\CustodyRequest;
 use App\Http\Responses\ApiResponse;
 use App\Models\CustodyEvent;
 use App\Models\SampleContainer;
+use App\Services\Custody\CustodyAccess;
 use App\Services\Tracking\CheckLists;
 use App\Services\Tracking\CustodyService;
 use App\Services\Tracking\TrackingBoard;
@@ -21,15 +22,17 @@ class CustodyController extends Controller
 {
     public function __construct(private readonly CustodyService $custody) {}
 
-    public function index(SampleContainer $container): JsonResponse
+    public function index(Request $request, SampleContainer $container): JsonResponse
     {
-        return ApiResponse::success($container->custodyEvents()->with(['user:id,name', 'container:id,organization_id,number'])->reorder()->latest('id')->limit(100)->get()->map(TrackingBoard::event(...))->all(), meta: ['server_time' => now()->toIso8601String()]);
+        $internal = CustodyAccess::for($request->user())->seesInternal($container->sample->project_id, $container->laboratory_id);
+
+        return ApiResponse::success($container->custodyEvents()->with(TrackingBoard::EVENT)->reorder()->latest('id')->limit(100)->get()->map(fn (CustodyEvent $e) => TrackingBoard::event($e, $internal))->all(), meta: ['server_time' => now()->toIso8601String()]);
     }
 
     public function store(CustodyRequest $request, SampleContainer $container): JsonResponse
     {
         $values = $request->validated();
-        $event = $this->custody->record($request->user(), $container, CustodyRequest::values($values), isset($values['holder_seen']) ? (int) $values['holder_seen'] : null, $values['request_key'], $request->file('photo'));
+        $event = $this->custody->record($request->user(), $container, CustodyRequest::values($values), $values['request_key'], $request->file('photo'));
 
         return ApiResponse::created($this->saved($event), "Saved: {$event->type->label()}.");
     }
@@ -40,7 +43,7 @@ class CustodyController extends Controller
         $values = $request->validate([
             ...CustodyRequest::event(), 'items' => ['required', 'array', 'list', 'min:1', 'max:'.CheckLists::MAX_BATCH], 'items.*.container_id' => ['required', 'integer', 'distinct'], 'items.*.holder_seen' => ['nullable', 'integer'],
         ], ['type.required' => 'Choose what you did.', 'items.required' => 'Scan at least one container.']);
-        $results = $this->custody->batch($request->user(), array_column(array_map(fn (array $i) => ['id' => (int) $i['container_id'], 'seen' => isset($i['holder_seen']) ? (int) $i['holder_seen'] : null], $values['items']), 'seen', 'id'), CustodyRequest::values($values), $values['request_key']);
+        $results = $this->custody->batch($request->user(), array_map(intval(...), array_column($values['items'], 'container_id')), CustodyRequest::values($values), $values['request_key']);
         $done = count(array_filter($results, fn (array $r) => $r['ok']));
 
         return ApiResponse::success($results, "{$done} of ".count($results).' containers saved.', meta: ['done' => $done, 'failed' => count($results) - $done]);
@@ -67,6 +70,6 @@ class CustodyController extends Controller
     {
         $container = TrackedContainer::load(SampleContainer::query()->withTrashed()->whereKey($event->sample_container_id))->firstOrFail();
 
-        return ['event' => TrackingBoard::event($event->load(['user:id,name', 'container:id,organization_id,number'])), 'container' => app(TrackedContainer::class)->row($container)];
+        return ['event' => TrackingBoard::event($event->load(TrackingBoard::EVENT), true), 'container' => app(TrackedContainer::class)->row($container)];
     }
 }

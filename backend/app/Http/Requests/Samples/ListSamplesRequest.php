@@ -13,6 +13,7 @@ use App\Models\SamplingSite;
 use App\Models\SamplingVisit;
 use App\Services\Organizations\OrganizationSettingsService;
 use App\Services\Samples\HoldingTimes;
+use App\Support\Projects\ProjectAccess;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
@@ -57,6 +58,8 @@ class ListSamplesRequest extends ApiListRequest
         $soon = now('UTC')->addHours((int) $settings['holding_warning_hours']);
         $notSet = app(HoldingTimes::class)->whereNotSet(...);
         $query = Sample::query()->visibleTo($this->user());
+        // What only came to a laboratory of the person is on the pages of the custody.
+        ProjectAccess::ofRequest($this)->limitRecords($query);
 
         foreach (['project_id', 'sampling_site_id', 'sampling_visit_id', 'collected_by'] as $column) {
             isset($f[$column]) && $query->where("samples.{$column}", $f[$column]);
