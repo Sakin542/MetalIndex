@@ -21,7 +21,7 @@ class SpatialLimits
     }
 
     /** @return Builder<StandardLimit> */
-    private function matching(int $metalId, SampleType $environment): Builder
+    public function matching(int $metalId, SampleType $environment): Builder
     {
         $medium = $environment->medium();
         $media = $medium === EnvironmentalMedium::Water ? [$medium] : [$medium, EnvironmentalMedium::Solid];

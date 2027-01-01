@@ -28,13 +28,13 @@ class LaboratoryTeamController extends CustodyPages
         $names = LaboratoryTeam::names($access);
         $people = $names ? User::query()->whereIn('id', OrganizationMember::query()->select('user_id'))->orderBy('name')->get()->filter(fn (User $u) => $u->isActive() && CustodyAccess::for($u)->access->may('samples.review')) : collect();
 
-        return $this->answer(Laboratory::query()->with('members.user:id,name')->orderBy('name')->get()->map(function (Laboratory $l) use ($access, $names, $receipts) {
+        return $this->answer(Laboratory::query()->visibleTo($this->user())->with('openMembers.user:id,name')->orderBy('name')->get()->map(function (Laboratory $l) use ($access, $names, $receipts) {
             [$min, $max] = $receipts->range($l);
 
             return [
                 ...$l->only(['id', 'name', 'laboratory_code', 'accreditation_number', 'accreditation_body', 'email', 'phone', 'address', 'city', 'country', 'sample_number_format']), 'status' => $l->status->value,
                 'temperature_min' => $l->temperature_min === null ? null : (float) $l->temperature_min, 'temperature_max' => $l->temperature_max === null ? null : (float) $l->temperature_max, 'range' => Receipts::words($min, $max),
-                'members' => $l->members->map(fn ($m) => $m->user->only(['id', 'name']))->sortBy('name')->values()->all(),
+                'members' => $l->openMembers->map(fn ($m) => $m->user->only(['id', 'name']))->sortBy('name')->values()->all(),
                 'can' => ['board' => $access->access->seesAll() || in_array($l->id, $access->access->laboratoryIds(), true), 'members' => $names, 'settings' => LaboratoryTeam::setsUp($access, $l)],
             ];
         })->all(), meta: ['people' => $people->map->only(['id', 'name'])->values()->all()]);

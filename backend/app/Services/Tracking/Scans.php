@@ -3,11 +3,13 @@
 namespace App\Services\Tracking;
 
 use App\Exceptions\ApiException;
+use App\Models\Instrument;
 use App\Models\Project;
 use App\Models\SampleContainer;
 use App\Models\TrackingCode;
 use App\Models\User;
 use App\Services\Access\ActivityLogger;
+use App\Services\Laboratory\LaboratoryAccess;
 use App\Support\Tracking\CodeFormat;
 use Illuminate\Support\Facades\RateLimiter;
 
@@ -48,6 +50,10 @@ class Scans
 
     private function sees(User $user, TrackingCode $code): bool
     {
+        if ($code->instrument_id !== null) {
+            return Instrument::query()->visibleTo($user)->whereKey($code->instrument_id)->exists() && LaboratoryAccess::for($user)->reads();
+        }
+
         return $code->sample_container_id === null
             ? Project::query()->visibleTo($user)->whereKey($code->project_id)->exists()
             : SampleContainer::query()->withTrashed()->visibleTo($user)->whereKey($code->sample_container_id)->exists();

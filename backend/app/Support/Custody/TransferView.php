@@ -53,7 +53,7 @@ final class TransferView
         $t = self::load(SampleTransfer::query())->with(['signatures', 'seals', 'temperatures.user:id,name', 'items.counter:id,name', 'items.decider:id,name', 'items.container' => fn ($q) => $q->with(['sample' => fn ($s) => $s->withTrashed(), 'seals', 'code:id,organization_id,active_container_id,code'])])->findOrFail($transfer->id);
         $access = $this->access();
         $internal = $access->seesInternal($t->project_id, $t->from_laboratory_id, $t->to_laboratory_id);
-        $outside = $t->to_laboratory_id !== null && LaboratoryMember::query()->where('laboratory_id', $t->to_laboratory_id)->doesntExist();
+        $outside = $t->to_laboratory_id !== null && LaboratoryMember::query()->whereNotNull('open_user_id')->where('laboratory_id', $t->to_laboratory_id)->doesntExist();
         [$min, $max] = $t->to_laboratory_id === null ? [null, null] : $this->receipts->range($t->toLaboratory);
         $sees = $access->access->seesAll() || $access->access->roleIn($t->project_id) !== null;
 

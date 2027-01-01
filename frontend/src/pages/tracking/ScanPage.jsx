@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { BadgeCheck, Barcode, CircleCheck, ClipboardList, History, Link2, ListChecks, PackageOpen, Printer, QrCode, RefreshCw, SearchX, TestTube, TriangleAlert, Truck } from 'lucide-react'
+import { BadgeCheck, Barcode, CircleCheck, ClipboardList, Gauge, History, Link2, ListChecks, PackageOpen, Printer, QrCode, RefreshCw, SearchX, TestTube, TriangleAlert, Truck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { useScanSound } from '../../hooks/useScanner.js'
 import { useServerNow, useTrackingLive } from '../../hooks/useTracking.js'
@@ -17,6 +17,8 @@ import { ChooseContainer, CodesDialog, LinkCodeDialog, ReplaceDialog } from '../
 import CustodyDialog from '../../components/tracking/CustodyDialog.jsx'
 import { containerRows, useTrackingOptions } from '../../components/tracking/parts.jsx'
 import Scanner from '../../components/tracking/Scanner.jsx'
+import { InstrumentState } from '../../components/laboratory/parts.jsx'
+import { instrumentPath } from '../../lib/laboratory.js'
 
 const BUSY = 'Finish or close the open form first. The scan was not used.'
 
@@ -25,6 +27,16 @@ const ScanWarnings = ({ rows }) => rows.length > 0 && (
   <div role="alert" className="rounded-xl border-2 border-[#c46a14] bg-white px-4 py-3 text-ink">
     {rows.map((text) => <p key={text} className="flex items-start gap-2 py-0.5 text-[14px] font-semibold wrap-anywhere"><TriangleAlert className="mt-0.5 h-4.5 w-4.5 shrink-0 text-[#9a4a06]" aria-hidden="true" /> {text}</p>)}
   </div>
+)
+
+/** The label is on an instrument of a laboratory. The code alone gives no access: the page asks for the permission again. */
+const Instrument = ({ instrument: i }) => (
+  <Section icon={Gauge} title="Instrument">
+    <div className="space-y-3 p-4 text-[13.5px] text-ink sm:p-5" role="status">
+      <p className="flex flex-wrap items-center gap-3"><strong className="font-display text-[20px] wrap-anywhere">{i.name}</strong> {i.instrument_code} <InstrumentState value={i.state} /></p>
+      <Link to={instrumentPath(i.id)} className={BTN}>Open its logbook</Link>
+    </div>
+  </Section>
 )
 
 function NotFound({ message, retry }) {
@@ -91,6 +103,7 @@ function Result({ text, onBusy, scanned }) {
   const { code } = scan.data
   const can = shown.can
   const done = (text) => (body) => { setDialog(null); setNews(''); setOwn(`${body?.data?.event?.id}`); setMessage(body?.message ?? text); scan.reload(); newest.refresh() }
+  if (scan.data.instrument) return <Instrument instrument={scan.data.instrument} />
   if (!container) return <Unused code={code} project={scan.data.project} can={can} onLinked={done('Label linked.')} />
 
   const mine = container.holder?.id === user.id

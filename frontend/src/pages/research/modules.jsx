@@ -1,7 +1,7 @@
 // What each list of research records shows and asks for. The API has the same rules
 // (backend: App\Support\Research\ResearchModules) and decides on every request.
 import {
-  BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, Gauge, Microscope, NotebookPen, PackageCheck, PenLine, Quote, Ruler, ShieldCheck, Truck,
+  BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, NotebookPen, PenLine, Quote, ShieldCheck, Truck,
 } from 'lucide-react'
 import { useMetalsLive } from '../../hooks/useMetals.js'
 import { api } from '../../lib/api.js'
@@ -30,42 +30,7 @@ export const TRANSFERS = {
   columns: [['Sample', (r) => r.sample?.sample_code], ['From', (r) => r.from_location], ['To', (r) => r.to_location], ['Date', (r, p) => R.fmtDay(r.transfer_date, p)], ['Handed over by', (r) => r.sender?.name], ['Received by', (r) => r.receiver?.name], ['Condition', (r) => r.sample_condition ?? r.transfer_condition]],
 }
 
-export const LABORATORIES = {
-  path: 'laboratories', icon: Microscope, title: 'Laboratories', one: 'laboratory', empty: 'Add the laboratory that analyses your samples.', name: (r) => r.name,
-  columns: [['Name', (r) => r.name], ['Code', (r) => r.laboratory_code], ['City', (r) => r.city], ['Country', (r) => r.country], ['Accreditation', (r) => r.accreditation_number], ['Status', (r) => <Status value={r.status} />]],
-  filters: [filter('status', 'All statuses', R.RECORD_STATUS)], preset: ({ org }) => ({ country: org.country }),
-  fields: [
-    text('name', 'Name', { required: true }), code('laboratory_code', 'LAB'), text('accreditation_number', 'Accreditation number'), text('accreditation_body', 'Accredited by'), text('email', 'Email', { type: 'email' }), text('phone', 'Phone'),
-    text('address', 'Address'), text('city', 'City'), { key: 'country', label: 'Country', type: 'country', required: true }, choice('status', 'Status', R.RECORD_STATUS, { initial: 'active' }),
-  ],
-  details: (r) => [['Code', r.laboratory_code], ['Status', <Status key="s" value={r.status} />], ['Accreditation', [r.accreditation_number, r.accreditation_body].filter(Boolean).join(', ')], ['Email', r.email], ['Phone', r.phone], ['Address', [r.address, r.city, r.country].filter(Boolean).join(', ')]],
-}
 const LABORATORY = record('laboratory_id', 'Laboratory', '/laboratories', (l) => l.name, 'laboratory', { required: true, record: { ...ACTIVE, empty: 'Laboratories are added on the page Laboratories.' } })
-
-export const INSTRUMENTS = {
-  path: 'instruments', icon: Gauge, title: 'Instruments', one: 'instrument', empty: 'Add the instruments used for measurements.', name: (r) => r.name,
-  columns: [
-    ['Name', (r) => r.name], ['Code', (r) => r.instrument_code], ['Type', (r) => r.instrument_type], ['Laboratory', (r) => r.laboratory?.name], ['Calibrated', (r, p) => R.fmtDay(r.calibration_date, p)],
-    ['Next calibration', (r, p) => (r.next_calibration_date && r.next_calibration_date < today() ? <span className="font-semibold text-red-700">{R.fmtDay(r.next_calibration_date, p)} (overdue)</span> : R.fmtDay(r.next_calibration_date, p))], ['Status', (r) => <Status value={r.operational_status} />],
-  ],
-  filters: [filter('operational_status', 'All statuses', R.INSTRUMENT_STATUS)],
-  fields: [
-    LABORATORY, text('name', 'Name', { required: true }), code('instrument_code', 'INS'), text('instrument_type', 'Type', { required: true, hint: 'e.g. ICP-MS, AAS, XRF' }), text('manufacturer', 'Manufacturer'), text('model', 'Model'), text('serial_number', 'Serial number'),
-    choice('operational_status', 'Status', R.INSTRUMENT_STATUS, { initial: 'operational' }), date('calibration_date', 'Calibrated on'), date('next_calibration_date', 'Next calibration'), area('remarks', 'Notes on maintenance'),
-  ],
-  details: (r, { p }) => [['Laboratory', r.laboratory?.name], ['Code', r.instrument_code], ['Type', r.instrument_type], ['Model', [r.manufacturer, r.model].filter(Boolean).join(' ')], ['Serial number', r.serial_number], ['Status', <Status key="s" value={r.operational_status} />], ['Calibrated', R.fmtDay(r.calibration_date, p)], ['Next calibration', R.fmtDay(r.next_calibration_date, p)], ['Notes', r.remarks, true]],
-}
-
-export const METHODS = {
-  path: 'analytical-methods', icon: Ruler, title: 'Methods', one: 'method', empty: 'Add the analytical methods of your laboratories.', name: (r) => r.name,
-  columns: [['Name', (r) => r.name], ['Code', (r) => r.method_code], ['Technique', (r) => r.technique], ['Reference', (r) => r.reference_standard], ['Version', (r) => r.version], ['Status', (r) => <Status value={r.status} />]],
-  filters: [filter('status', 'All statuses', R.RECORD_STATUS)],
-  fields: [
-    text('name', 'Name', { required: true }), code('method_code', 'M'), text('technique', 'Technique', { required: true, hint: 'e.g. ICP-MS' }), text('reference_standard', 'Reference', { hint: 'e.g. EPA 200.8' }), text('digestion_method', 'Digestion'), text('detection_range', 'Detection range'),
-    text('version', 'Version', { initial: '1.0' }), choice('status', 'Status', R.RECORD_STATUS, { initial: 'active' }), area('description', 'Description'),
-  ],
-  details: (r) => [['Code', r.method_code], ['Technique', r.technique], ['Reference', r.reference_standard], ['Digestion', r.digestion_method], ['Detection range', r.detection_range], ['Version', r.version], ['Description', r.description, true]],
-}
 
 const BELOW = (v) => v.value_qualifier === '<LOD'
 export const REVIEW_STEP = {

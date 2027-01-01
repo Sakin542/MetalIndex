@@ -59,31 +59,17 @@ final class ResearchModules
             ),
             'laboratories' => new Module(
                 Models\Laboratory::class, 'Laboratory', [], ['name', 'laboratory_code', 'city'], ['status'],
-                fn (?Model $r) => [
-                    'name' => ['required', 'string', 'max:255'], 'laboratory_code' => $code(Models\Laboratory::class, 'laboratory_code', $r),
-                    'accreditation_number' => $text(100), 'accreditation_body' => $text(150), 'email' => ['nullable', ...CommonRules::email()], 'phone' => $text(40),
-                    'address' => $text(), 'city' => $text(100), 'country' => ['required', ...CommonRules::countryCode()], 'status' => [Rule::enum(Enums\RecordStatus::class)],
-                ],
-                code: ['laboratory_code', 'LAB'],
+                fn () => [], // listed, created and changed by LaboratoryController
+                limit: fn (Builder $q, ProjectAccess $a) => $q->visibleTo($a->user),
             ),
             'instruments' => new Module(
                 Models\Instrument::class, 'Instrument', ['laboratory:id,name'], ['name', 'instrument_code', 'serial_number'], ['laboratory_id', 'operational_status'],
-                fn (?Model $r) => [
-                    'laboratory_id' => ['required', 'integer'], 'name' => ['required', 'string', 'max:255'], 'instrument_code' => $code(Models\Instrument::class, 'instrument_code', $r),
-                    'instrument_type' => ['required', 'string', 'max:50'], 'manufacturer' => $text(100), 'model' => $text(100), 'serial_number' => $text(100),
-                    'calibration_date' => ['nullable', 'date_format:Y-m-d'], 'next_calibration_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:calibration_date'],
-                    'operational_status' => [Rule::enum(Enums\InstrumentStatus::class)], 'remarks' => $text(5000),
-                ],
-                code: ['instrument_code', 'INS'],
+                fn () => [], // created and changed by InstrumentController
+                limit: fn (Builder $q, ProjectAccess $a) => $q->visibleTo($a->user),
             ),
             'analytical-methods' => new Module(
                 Models\AnalyticalMethod::class, 'Method', [], ['name', 'method_code', 'technique'], ['status'],
-                fn (?Model $r) => [
-                    'name' => ['required', 'string', 'max:255'], 'method_code' => $code(Models\AnalyticalMethod::class, 'method_code', $r), 'technique' => ['required', 'string', 'max:100'],
-                    'description' => $text(5000), 'reference_standard' => $text(), 'digestion_method' => $text(), 'detection_range' => $text(100),
-                    'version' => ['string', 'max:20'], 'status' => [Rule::enum(Enums\RecordStatus::class)],
-                ],
-                code: ['method_code', 'M'],
+                fn () => [], // listed, created and changed by MethodController
             ),
             'measurements' => new Module(
                 Models\Measurement::class, 'Result',

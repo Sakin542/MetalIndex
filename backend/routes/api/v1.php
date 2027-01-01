@@ -63,6 +63,13 @@ use App\Http\Controllers\Api\V1\Custody\StorageController;
 use App\Http\Controllers\Api\V1\Custody\LaboratoryTeamController;
 use App\Http\Controllers\Api\V1\Custody\ContainerWorkController;
 use App\Http\Controllers\Api\V1\Custody\CustodyRecordController;
+use App\Http\Controllers\Api\V1\Laboratory\AccreditationController;
+use App\Http\Controllers\Api\V1\Laboratory\InstrumentController;
+use App\Http\Controllers\Api\V1\Laboratory\LaboratoryController;
+use App\Http\Controllers\Api\V1\Laboratory\LaboratoryFileController;
+use App\Http\Controllers\Api\V1\Laboratory\LaboratoryPeopleController;
+use App\Http\Controllers\Api\V1\Laboratory\LaboratoryReportController;
+use App\Http\Controllers\Api\V1\Laboratory\MethodController;
 use App\Support\Research\ResearchModules;
 use Illuminate\Support\Facades\Route;
 
@@ -690,6 +697,115 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
         });
     });
 
+    // Laboratories. The services ask for the role in the laboratory; one that the person cannot see is not found.
+    Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['laboratory', 'member', 'authorization', 'instrument', 'method', 'version', 'body', 'accreditation', 'line', 'report', 'file', 'container', 'laboratoryMethod'])->group(function () {
+        Route::controller(LaboratoryController::class)->group(function () {
+            Route::get('laboratory-options', 'options')->name('laboratories.options');
+            Route::get('capabilities', 'capabilities')->name('capabilities.index');
+            Route::prefix('laboratories')->name('laboratories.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::post('/', 'store')->name('store');
+                Route::post('duplicates', 'duplicates')->name('duplicates');
+                Route::get('{laboratory}', 'show')->name('show');
+                Route::put('{laboratory}', 'update')->name('update');
+                Route::delete('{laboratory}', 'destroy')->name('destroy');
+                Route::put('{laboratory}/state', 'state')->name('state');
+                Route::get('{laboratory}/history', 'history')->name('history');
+                Route::get('{laboratory}/logo', 'logo')->name('logo.show');
+                Route::post('{laboratory}/logo', 'saveLogo')->middleware('throttle:uploads')->name('logo.store');
+                Route::delete('{laboratory}/logo', 'removeLogo')->name('logo.destroy');
+                Route::get('{laboratory}/dashboard', 'dashboard')->name('dashboard');
+                Route::get('{laboratory}/capabilities', 'capabilities')->name('capabilities');
+            });
+        });
+        Route::controller(LaboratoryPeopleController::class)->group(function () {
+            Route::get('laboratories/{laboratory}/people', 'index')->name('laboratories.people.index');
+            Route::post('laboratories/{laboratory}/people', 'store')->name('laboratories.people.store');
+            Route::put('laboratory-people/{member}', 'update')->name('laboratory-people.update');
+            Route::post('laboratory-people/{member}/end', 'end')->name('laboratory-people.end');
+            Route::get('laboratories/{laboratory}/authorizations', 'authorizations')->name('laboratories.authorizations.index');
+            Route::post('laboratories/{laboratory}/authorizations', 'authorizeWork')->name('laboratories.authorizations.store');
+            Route::post('laboratory-authorizations/{authorization}/end', 'endAuthorization')->name('laboratory-authorizations.end');
+        });
+        Route::controller(InstrumentController::class)->group(function () {
+            Route::get('laboratories/{laboratory}/instruments', 'index')->name('laboratories.instruments.index');
+            Route::post('laboratories/{laboratory}/instruments', 'store')->name('laboratories.instruments.store');
+            Route::prefix('instruments/{instrument}')->name('instruments.')->group(function () {
+                Route::get('/', 'show')->name('show');
+                Route::put('/', 'update')->name('update');
+                Route::put('state', 'state')->name('state');
+                Route::get('logs', 'logs')->name('logs.index');
+                Route::post('logs', 'write')->name('logs.store');
+                Route::get('logs/export', 'exportLogs')->name('logs.export');
+                Route::get('calibrations', 'calibrations')->name('calibrations.index');
+                Route::post('calibrations', 'calibrate')->name('calibrations.store');
+                Route::post('permits', 'permit')->name('permits.store');
+                Route::get('label', 'label')->name('label');
+                Route::post('code', 'relabel')->name('code.store');
+            });
+        });
+        Route::controller(MethodController::class)->group(function () {
+            Route::prefix('analytical-methods')->name('analytical-methods.')->group(function () {
+                Route::get('/', 'catalogue')->name('index');
+                Route::post('/', 'storePublished')->name('store');
+                Route::get('{method}', 'showPublished')->name('show');
+                Route::put('{method}', 'updatePublished')->name('update');
+            });
+            Route::get('laboratories/{laboratory}/methods', 'index')->name('laboratories.methods.index');
+            Route::post('laboratories/{laboratory}/methods', 'store')->name('laboratories.methods.store');
+            Route::get('laboratory-methods/{laboratoryMethod}', 'show')->name('laboratory-methods.show');
+            Route::post('laboratory-methods/{laboratoryMethod}/versions', 'next')->name('laboratory-methods.versions.store');
+            Route::prefix('method-versions/{version}')->name('method-versions.')->group(function () {
+                Route::put('/', 'update')->name('update');
+                Route::put('performances', 'performance')->name('performances.update');
+                Route::post('submit', 'submit')->name('submit');
+                Route::post('approve', 'approve')->name('approve');
+                Route::post('return', 'sendBack')->name('return');
+            });
+            Route::get('containers/{container}/analysis-options', 'options')->middleware('can:view,container')->name('containers.analysis-options');
+        });
+        Route::controller(AccreditationController::class)->group(function () {
+            Route::get('accreditation-bodies', 'bodies')->name('accreditation-bodies.index');
+            Route::post('accreditation-bodies', 'saveBody')->name('accreditation-bodies.store');
+            Route::put('accreditation-bodies/{body}', 'saveBody')->name('accreditation-bodies.update');
+            Route::get('laboratories/{laboratory}/accreditations', 'index')->name('laboratories.accreditations.index');
+            Route::post('laboratories/{laboratory}/accreditations', 'store')->name('laboratories.accreditations.store');
+            Route::put('accreditations/{accreditation}', 'update')->name('accreditations.update');
+            Route::post('accreditations/{accreditation}/scope-lines', 'addLine')->name('accreditations.scope-lines.store');
+            Route::post('accreditations/{accreditation}/scope-lines/{line}/end', 'endLine')->name('accreditations.scope-lines.end');
+            Route::post('accreditations/{accreditation}/checks', 'check')->name('accreditations.checks.store');
+        });
+        // "reports" are the research reports of a project.
+        Route::controller(LaboratoryReportController::class)->group(function () {
+            Route::get('laboratories/{laboratory}/reports', 'ofLaboratory')->name('laboratories.reports.index');
+            Route::post('laboratories/{laboratory}/reports', 'store')->name('laboratories.reports.store');
+            Route::get('laboratories/{laboratory}/report-options', 'options')->name('laboratories.reports.options');
+            Route::prefix('laboratory-reports')->name('laboratory-reports.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('export', 'export')->name('export');
+                Route::prefix('{report}')->group(function () {
+                    Route::get('/', 'show')->name('show');
+                    Route::put('/', 'update')->name('update');
+                    Route::get('file', 'file')->name('file.show');
+                    Route::post('file', 'upload')->middleware('throttle:uploads')->name('file.store');
+                    Route::post('submit', 'submit')->name('submit');
+                    Route::post('review', 'review')->name('review');
+                    Route::put('checks', 'mark')->name('checks.update');
+                    Route::post('accept', 'accept')->name('accept');
+                    Route::post('question', 'question')->name('question');
+                    Route::post('answer', 'reply')->name('answer');
+                    Route::post('withdraw', 'withdraw')->name('withdraw');
+                    Route::post('replace', 'replace')->name('replace');
+                });
+            });
+        });
+        Route::controller(LaboratoryFileController::class)->prefix('laboratory-files')->name('laboratory-files.')->group(function () {
+            Route::post('/', 'store')->middleware('throttle:uploads')->name('store');
+            Route::get('{file}', 'show')->name('show');
+            Route::delete('{file}', 'destroy')->name('destroy');
+        });
+    });
+
     // Chain of custody. Who may do what depends on who has the container, so the services say it. What a person cannot see is not found.
     Route::withoutMiddleware('throttle:api')->middleware('throttle:map')->whereNumber(['project', 'sample', 'container', 'transfer', 'photo', 'signature', 'place', 'laboratory', 'person', 'use', 'disposal', 'problem', 'export'])->group(function () {
         Route::controller(TransferController::class)->group(function () {
@@ -867,8 +983,15 @@ Route::middleware(['auth:sanctum', 'active', 'verified', 'tenant'])->whereNumber
 
     foreach (array_diff(ResearchModules::NAMES, ['projects', 'sampling-sites', 'samples']) as $module) {
         Route::controller(RecordController::class)->prefix($module)->name("{$module}.")->group(function () use ($module) {
-            Route::get('/', 'index')->defaults('module', $module)->name('index');
             Route::get('export', 'export')->defaults('module', $module)->name('export');
+            // Laboratories and published methods have pages and rules of their own, above.
+            if (in_array($module, ['laboratories', 'analytical-methods'], true)) {
+                return;
+            }
+            Route::get('/', 'index')->defaults('module', $module)->name('index');
+            if ($module === 'instruments') {
+                return;
+            }
             Route::get('{id}', 'show')->defaults('module', $module)->name('show');
             Route::put('{id}', 'update')->defaults('module', $module)->name('update');
             Route::delete('{id}', 'destroy')->defaults('module', $module)->name('destroy');

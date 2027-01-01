@@ -63,7 +63,7 @@ const tests = {
     const { sample } = await bottles(3)
     const lab = await laboratory()
     const { page: a, ctx: actx } = await desk(ANALYST)
-    await at(a, `/receipt?laboratory=${lab.id}`)
+    await at(a, `/receipt?laboratory_id=${lab.id}`)
     const { page: r, ctx } = await desk(RESEARCHER)
     await at(r, '/new-transfer')
     if (await r.getByRole('button', { name: 'Start again' }).count()) await r.getByRole('button', { name: 'Start again' }).click()

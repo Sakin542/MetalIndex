@@ -12,8 +12,8 @@ class MetalMigrationTest extends TestCase
 {
     use DatabaseMigrations;
 
-    /** The three migrations of STEP 18. */
-    private const STEPS = 3;
+    /** The three migrations of STEP 18 and the two of STEP 19, which come after them. */
+    private const STEPS = 5;
 
     private const TABLES = ['heavy_metals', 'standard_limits', 'preservation_rules', 'projects', 'measurements', 'samples'];
 

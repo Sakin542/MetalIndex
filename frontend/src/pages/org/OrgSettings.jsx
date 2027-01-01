@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Settings, Smartphone, TestTube, Trash2, Truck, UserCheck } from 'lucide-react'
+import { AlertTriangle, Building2, Camera, Database, FlaskConical, Globe, Loader2, Microscope, Settings, Smartphone, TestTube, Trash2, Truck, UserCheck } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
 import { api, apiError } from '../../lib/api.js'
 import { BTN, BTN_DANGER, BTN_GHOST, Field, INPUT, PageHeader } from '../../components/dashboard/ui.jsx'
@@ -313,6 +313,16 @@ function SettingsPage({ org }) {
                     <Field label="Lowest arrival temperature (°C)" error={form.errors.arrival_temperature_min}><input type="number" step="any" {...form.bind('arrival_temperature_min')} /></Field>
                     <Field label="Highest arrival temperature (°C)" error={form.errors.arrival_temperature_max} hint="Both empty: range not set. A laboratory can set its own."><input type="number" step="any" {...form.bind('arrival_temperature_max')} /></Field>
                     <Field label="Keep samples for (days)" error={form.errors.sample_keep_days} hint="After the collection. Empty: no date. Nothing is disposed of automatically."><input type="number" min={1} {...form.bind('sample_keep_days')} /></Field>
+                  </div>
+                )}
+              </SettingsGroup>
+              <SettingsGroup
+                {...group} settings={Object.fromEntries(Object.entries(settings).map(([key, value]) => [key, value ?? '']))} icon={Microscope} title="Laboratories" keys={['laboratory_warning_days', 'accreditation_warning_days', 'accreditation_recheck_days', 'laboratory_median_reports']}
+                toBody={(v) => Object.fromEntries(Object.entries(v).map(([key, value]) => [key, value === '' ? null : Number(value)]))}
+              >
+                {(form) => (
+                  <div className="grid gap-3.5 sm:grid-cols-2">
+                    {[['laboratory_warning_days', 'Warn before a calibration or an authorization ends (days)', 365], ['accreditation_warning_days', 'Accreditation “Ends soon” before its end (days)', 730], ['accreditation_recheck_days', 'Remind to check an accreditation again after (days)', 1095], ['laboratory_median_reports', 'Reports needed before a median time is shown', 100]].map(([key, label, max]) => <Field key={key} label={label} error={form.errors[key]}><input type="number" min={key === 'laboratory_median_reports' ? 2 : 1} max={max} {...form.bind(key)} /></Field>)}
                   </div>
                 )}
               </SettingsGroup>

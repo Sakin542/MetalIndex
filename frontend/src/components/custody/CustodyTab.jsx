@@ -6,6 +6,7 @@ import { useCustodyLive, useServerNow } from '../../hooks/useTracking.js'
 import { api, apiError } from '../../lib/api.js'
 import { amountOf, filled, SUB_KINDS, treeOf, UNITS, unitOf } from '../../lib/custody.js'
 import { fmtDay, fmtTime, labelOf } from '../../lib/research.js'
+import { INSTRUMENT_STATES } from '../../lib/laboratory.js'
 import { nameOf, SAMPLES_HOME } from '../../lib/samples.js'
 import { BTN_GHOST, Empty, Field, INPUT, Table } from '../dashboard/ui.jsx'
 import { Loadable, Section } from '../access/ui.jsx'
@@ -14,6 +15,7 @@ import { MetalChecks } from '../metals/select.jsx'
 import { LINK } from '../research/RecordPage.jsx'
 import { useWorkspace } from '../research/context.js'
 import { LiveState } from '../samples/parts.jsx'
+import { Warning } from '../laboratory/parts.jsx'
 import { Holder, Place, Since } from '../tracking/parts.jsx'
 import { DisposalTable } from './DisposalTable.jsx'
 import { ActionDialog, Check, CustodyState, ExportButtons, Mark, NeedsConnection, ProblemList, Reason, TransferTable, useMessage } from './parts.jsx'
@@ -31,11 +33,27 @@ function AmountFields({ form, value, unit, label, required, hint }) {
 }
 
 /** Taken for analysis: for which metals. Chromium VI is not the same as total chromium. */
-function AnalysisFields({ form }) {
-  const { errors, values, set } = form
+function AnalysisFields({ form, container }) {
+  const { errors, values, set, bind } = form
+  const chosen = values.metal_ids
+  const o = useApi(chosen.length ? `/containers/${container.id}/analysis-options` : null, { metal_ids: chosen }, chosen.join()).data // what the laboratory has for these metals and this sample type
+  const method = o?.methods.find((m) => String(m.id) === String(values.laboratory_method_version_id))
+  const instruments = (o?.instruments ?? []).filter((i) => !method?.instrument_ids.length || method.instrument_ids.includes(i.id))
+  const instrument = instruments.find((i) => String(i.id) === String(values.instrument_id))
+  const state = (i) => [labelOf(INSTRUMENT_STATES, i.state).toLowerCase(), i.late && (i.permit ? 'calibration late, allowed once' : 'calibration late')].filter(Boolean).join(', ')
   return (
     <>
-      <MetalChecks label="For which metals?" value={values.metal_ids} onChange={(ids) => set('metal_ids', ids)} error={errors.metal_ids} />
+      <MetalChecks label="For which metals?" value={chosen} onChange={(ids) => set('metal_ids', ids)} error={errors.metal_ids} />
+      {o && (o.methods.length > 0 || o.instruments.length > 0) && (
+        <div className="grid gap-3.5 sm:grid-cols-2">
+          <Field label="Method" error={errors.laboratory_method_version_id} hint={method && !method.authorized ? undefined : 'Only approved methods for all these metals.'}>
+            <select {...bind('laboratory_method_version_id')}><option value="">Not chosen</option><Options list={o.methods.map((m) => [m.id, `${m.code}, version ${m.number}${m.authorized ? '' : ' (you are not authorized)'}`])} /></select>
+          </Field>
+          <Field label="Instrument" error={errors.instrument_id}><select {...bind('instrument_id')}><option value="">Not chosen</option><Options list={instruments.map((i) => [i.id, `${i.name} (${state(i)})`])} /></select></Field>
+        </div>
+      )}
+      {method && !method.authorized && <p role="status"><Warning>You have no valid authorization for this method and sample type. A manager or quality person of the laboratory can add one.</Warning></p>}
+      {instrument && !instrument.usable && <p role="status"><Warning>{instrument.name} cannot be used now: {state(instrument)}.</Warning></p>}
       <Reason form={form} required={false} label="Reason" hint="Needed when a holding time is over or not set." />
     </>
   )
@@ -92,7 +110,7 @@ function WorkDialog({ kind, container: c, use, ...rest }) {
   const forms = {
     seal: { title: `Seal ${name(c)}`, submitLabel: 'Save seal', url: `${at}/seal`, initial: { number: '' }, children: ({ errors, bind }) => <Field label="Seal number" required error={errors.number} hint="Each number is used once in the organization."><input maxLength={50} {...bind('number')} /></Field> },
     hold: { title: c.on_hold ? `Remove the hold of ${name(c)}?` : `Hold ${name(c)}`, submitLabel: c.on_hold ? 'Remove hold' : 'Hold', url: `${at}/hold`, method: 'put', initial: { reason: '' }, body: (v) => ({ ...v, on: !c.on_hold }), children: (form) => <><p className="text-[13px] text-ink">{c.on_hold ? `Held: ${c.hold_reason}` : 'It cannot be disposed of until the hold is removed.'}</p><Reason form={form} /></> },
-    analyse: { title: `Take ${name(c)} for analysis`, submitLabel: 'Take for analysis', url: `${at}/analysis-use`, initial: { metal_ids: [], reason: '' }, body: (v) => ({ ...v, reason: v.reason.trim() || null }), children: (form) => <AnalysisFields form={form} /> },
+    analyse: { title: `Take ${name(c)} for analysis`, submitLabel: 'Take for analysis', url: `${at}/analysis-use`, initial: { metal_ids: [], laboratory_method_version_id: '', instrument_id: '', reason: '' }, body: filled, children: (form) => <AnalysisFields form={form} container={c} /> },
     end: { title: `End the analysis of ${name(c)}`, submitLabel: 'Save', url: `/analysis-uses/${use?.id}/end`, initial: { outcome: 'returned', amount: '', unit: c.unit ?? 'mL', storage_place_id: '', confirmed: false, note: '' }, body: ({ unit, storage_place_id, confirmed, ...v }) => ({ ...filled(v), ...(v.amount === '' ? {} : { unit }), ...(storage_place_id && v.outcome === 'returned' ? { storage_place_id: Number(storage_place_id), confirmed } : {}) }), children: (form) => <EndFields form={form} container={c} /> },
     divide: { title: `Sub-samples of ${name(c)}`, submitLabel: 'Make sub-samples', url: `${at}/sub-samples`, initial: { parts: [part(c)] }, body: ({ parts }) => ({ parts: parts.map((x) => ({ sub_kind: x.sub_kind, purpose: x.purpose.trim() || null, ...(x.amount === '' ? {} : { amount: x.amount, unit: x.unit }), ...(x.taken === '' ? {} : { taken: x.taken, taken_unit: x.taken_unit }) })) }), children: (form) => <DivideFields form={form} container={c} /> },
     disposal: { title: `Ask to dispose of ${name(c)}`, submitLabel: 'Ask for disposal', url: `${at}/disposal`, initial: { reason: '' }, children: (form) => <><p className="text-[13px] text-ink">Another person has to approve it.</p><Reason form={form} /></> },

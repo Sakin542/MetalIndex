@@ -2,9 +2,11 @@
 
 namespace Tests\Feature\Custody;
 
+use App\Jobs\BroadcastTrackingChanges;
 use App\Models\CustodyEvent;
 use App\Models\Disposal;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Bus;
 
 /** In the laboratory: analysis, sub-samples, hold and disposal. */
 class LaboratoryWorkTest extends CustodyTestCase
@@ -31,6 +33,21 @@ class LaboratoryWorkTest extends CustodyTestCase
         $record = $this->by($this->manager)->ask('GET', "/samples/{$this->box1($a)->sample_id}/custody")->assertOk();
         $record->assertJsonPath('data.completeness.complete', true)->assertJsonCount(1, 'data.transfers')->assertJsonCount(1, 'data.uses')->assertJsonCount(1, 'data.disposals');
         $this->ask('GET', "/samples/{$this->box1($a)->sample_id}/custody/verify")->assertOk()->assertJsonPath('data.ok', true);
+    }
+
+    /** No custody event is written for these, and the laboratory is not in the project: it hears them through the sample. */
+    public function test_the_laboratory_hears_every_step_of_a_disposal(): void
+    {
+        [$a] = $this->bottles();
+        $this->delivered([$a]);
+        Bus::fake([BroadcastTrackingChanges::class]);
+        $said = fn (int $version) => Bus::assertDispatched(BroadcastTrackingChanges::class, fn (BroadcastTrackingChanges $job) => $job->type === 'disposal' && $job->version === $version && $job->samples === [$this->box1($a)->sample_id]);
+
+        $asked = $this->act('POST', "/containers/{$a}/disposal", ['reason' => 'Work finished'])->assertCreated()->json('data');
+        $said($asked['version']);
+        $approved = $this->by($this->manager)->ask('POST', "/disposals/{$asked['id']}/decide", ['approve' => true, 'version' => $asked['version']])->assertOk()->json('data');
+        $said($approved['version']);
+        $this->assertNotSame($asked['version'], $approved['version']);
     }
 
     public function test_only_what_is_there_can_be_used(): void

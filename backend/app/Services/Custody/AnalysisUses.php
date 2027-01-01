@@ -9,6 +9,7 @@ use App\Models\HeavyMetal;
 use App\Models\Project;
 use App\Models\SampleContainer;
 use App\Models\User;
+use App\Services\Laboratory\AnalysisSetup;
 use App\Services\Projects\ProjectHistory;
 use App\Services\Samples\HoldingTimes;
 use App\Services\Samples\SampleService;
@@ -18,23 +19,25 @@ use Illuminate\Validation\ValidationException;
 /** What a laboratory takes from a container: when, by whom, for which metals and how much. The results come in STEP 22. */
 class AnalysisUses
 {
-    public function __construct(private readonly Ledger $ledger, private readonly HoldingTimes $holding, private readonly StorageService $storage, private readonly SampleService $samples, private readonly ProjectHistory $history) {}
+    public function __construct(private readonly Ledger $ledger, private readonly HoldingTimes $holding, private readonly StorageService $storage, private readonly SampleService $samples, private readonly ProjectHistory $history, private readonly AnalysisSetup $setup) {}
 
-    /** @param  list<int>  $metals */
-    public function start(User $actor, SampleContainer $container, array $metals, ?string $reason, string $key): AnalysisUse
+    /** The instrument and the method are optional; what is chosen is checked. @param  list<int>  $metals */
+    public function start(User $actor, SampleContainer $container, array $metals, ?string $reason, string $key, ?int $methodVersion = null, ?int $instrument = null): AnalysisUse
     {
         $key = "{$actor->id}:{$key}";
 
-        return $this->ledger->run($actor, $container->sample->project_id, function (Project $project) use ($actor, $container, $metals, $reason, $key) {
+        return $this->ledger->run($actor, $container->sample->project_id, function (Project $project) use ($actor, $container, $metals, $reason, $key, $methodVersion, $instrument) {
             if (($before = AnalysisUse::query()->where('request_key', $key)->first()) !== null) {
                 return $before; // sent twice
             }
             $c = $this->mine($actor, $container);
             $warnings = $this->holdingProblems($c, $metals);
             $warnings === [] || self::filled($reason) || throw new ApiException(implode(' ', $warnings).' Say why it is analysed anyway.', 422, ['reason' => $warnings], errorCode: 'needs_reason');
+            $with = $this->setup->prepare($actor, $c, $metals, $methodVersion, $instrument);
             $this->ledger->write($actor, $c, Type::AnalysisStarted, ['note' => $reason, 'request_key' => $key]);
             $use = AnalysisUse::query()->create(['project_id' => $project->id, 'sample_container_id' => $c->id, 'laboratory_id' => $c->laboratory_id, 'open_container_id' => $c->id, 'taken_by' => $actor->id, 'taken_at' => now(),
-                'metal_ids' => $metals, 'reason' => $warnings === [] ? null : mb_substr($reason.' ('.implode(' ', $warnings).')', 0, 500), 'unit' => $c->unit, 'request_key' => $key]);
+                'metal_ids' => $metals, 'reason' => $warnings === [] ? null : mb_substr($reason.' ('.implode(' ', $warnings).')', 0, 500), 'unit' => $c->unit, 'request_key' => $key, ...$with]);
+            $this->setup->done($actor, $use, Ledger::name($c));
             $this->history->add($c->sample, 'analysis_use_started', Ledger::name($c).' taken for analysis: '.HeavyMetal::query()->whereKey($metals)->orderBy('symbol')->pluck('symbol')->implode(', '), null, null, $use->reason);
 
             return $use;

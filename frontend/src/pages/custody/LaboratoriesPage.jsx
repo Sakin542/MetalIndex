@@ -5,13 +5,15 @@ import { useApi } from '../../hooks/useApi.js'
 import { useCustodyLive } from '../../hooks/useTracking.js'
 import { api } from '../../lib/api.js'
 import { CUSTODY, filled } from '../../lib/custody.js'
-import { Badge, BTN_GHOST, Empty, Field, ICON_BTN, PageHeader, PANEL } from '../../components/dashboard/ui.jsx'
+import { labPath } from '../../lib/laboratory.js'
+import { BTN_GHOST, Empty, Field, ICON_BTN, PageHeader, PANEL } from '../../components/dashboard/ui.jsx'
 import { ConfirmDialog, Loadable, Section } from '../../components/access/ui.jsx'
 import { FormDialog, Options } from '../../components/organization/parts.jsx'
 import { Details } from '../../components/research/fields.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { LiveState } from '../../components/samples/parts.jsx'
 import { useMessage } from '../../components/custody/parts.jsx'
+import { LabState } from '../../components/laboratory/parts.jsx'
 
 /** Who works in which laboratory, and how it receives samples. The address and contact are on the page Laboratories. */
 export default function LaboratoriesPage() {
@@ -25,13 +27,13 @@ export default function LaboratoriesPage() {
   const people = request.meta?.people ?? []
   return (
     <div className="space-y-5 p-4 sm:p-6">
-      <PageHeader icon={Microscope} title="Laboratories and people" desc={<LiveState live={live} />}><Link to="/dashboard/laboratories" className={BTN_GHOST}>Edit laboratories</Link></PageHeader>
+      <PageHeader icon={Microscope} title="Laboratories and people" desc={<LiveState live={live} />}><Link to="/dashboard/laboratories" className={BTN_GHOST}>All laboratories</Link></PageHeader>
       {notice}
       <Loadable request={request} empty={<section className={PANEL}><Empty icon={Microscope} title="No laboratories yet">Add them on the page <Link to="/dashboard/laboratories" className="font-semibold text-leaf-700 underline">Laboratories</Link>.</Empty></section>}>
         {(rows) => (
           <div className="grid auto-rows-fr gap-5 xl:grid-cols-2">
             {rows.map((l) => (
-              <Section key={l.id} icon={Microscope} title={l.name} action={<Badge tone={l.status === 'active' ? 'green' : 'gray'}>{l.status === 'active' ? 'Active' : 'Not active'}</Badge>}>
+              <Section key={l.id} icon={Microscope} title={l.name} action={<LabState value={l.status} />}>
                 <div className="flex flex-1 flex-col gap-4 p-4 sm:p-5">
                   <Details rows={[['Code', l.laboratory_code], ['Accreditation', [l.accreditation_number, l.accreditation_body].filter(Boolean).join(', ')], ['Address', [l.address, l.city, l.country].filter(Boolean).join(', ')], ['Contact', [l.email, l.phone].filter(Boolean).join(', ')], ['Arrival temperature', l.range], ['Sample numbers', l.sample_number_format ?? 'Typed by hand']]} />
                   <div>
@@ -41,6 +43,7 @@ export default function LaboratoriesPage() {
                     )}
                   </div>
                   <div className="btn-row mt-auto">
+                    <Link to={labPath(l.id)} className={BTN_GHOST}>Profile</Link>
                     {l.can.board && <Link to={`${CUSTODY}/board?laboratory=${l.id}`} className={BTN_GHOST}>Open its board</Link>}
                     {l.can.members && !readOnly && <button type="button" className={BTN_GHOST} onClick={() => setDialog({ kind: 'add', laboratory: l })}><UserPlus className="h-4 w-4" aria-hidden="true" /> Add a person</button>}
                     {l.can.settings && !readOnly && <button type="button" className={BTN_GHOST} onClick={() => setDialog({ kind: 'settings', laboratory: l })}><Settings className="h-4 w-4" aria-hidden="true" /> Receipt settings</button>}

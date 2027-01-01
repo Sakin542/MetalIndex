@@ -58,6 +58,13 @@ final class SettingsCatalogue
             // Days after the collection. Empty: no date. Nothing is ever disposed of by itself.
             'sample_keep_days' => null,
             'safety_procedure_url' => null,
+            // Days before a calibration or an authorization ends.
+            'laboratory_warning_days' => 30,
+            'accreditation_warning_days' => 90,
+            // Days after a person looked at the page of the accreditation body, until they are asked to look again.
+            'accreditation_recheck_days' => 180,
+            // Reports before the median time from receipt to report is shown.
+            'laboratory_median_reports' => 5,
             // Metres. Empty: the accuracy is shown, but nobody is warned about it.
             'field_gps_accuracy_m' => null,
             // Days after the last sync until a prepared visit is removed from the phone. What was not sent stays.
@@ -105,6 +112,10 @@ final class SettingsCatalogue
             'arrival_temperature_max' => ['nullable', 'numeric', 'decimal:0,2', 'between:-200,100', 'required_with:arrival_temperature_min', 'gte:arrival_temperature_min'],
             'sample_keep_days' => ['nullable', 'integer', 'between:1,36500'],
             'safety_procedure_url' => ['nullable', 'url:https,http', 'max:500'],
+            'laboratory_warning_days' => ['integer', 'between:1,365'],
+            'accreditation_warning_days' => ['integer', 'between:1,730'],
+            'accreditation_recheck_days' => ['integer', 'between:1,1095'],
+            'laboratory_median_reports' => ['integer', 'between:2,100'],
             'field_gps_accuracy_m' => ['nullable', 'integer', 'between:1,10000'],
             'field_keep_days' => ['integer', 'between:1,90'],
             'field_second_signature' => ['string', Rule::in(self::SECOND_SIGNATURE)],

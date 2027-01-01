@@ -25,7 +25,7 @@ class InstrumentFactory extends TenantFactory
             'name' => 'Test instrument',
             'instrument_code' => 'INS-'.fake()->unique()->numerify('#####'),
             'instrument_type' => 'ICP-MS',
-            'operational_status' => InstrumentStatus::Operational,
+            'operational_status' => InstrumentStatus::Available,
         ];
     }
 }

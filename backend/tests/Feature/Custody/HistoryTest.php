@@ -108,7 +108,8 @@ class HistoryTest extends CustodyTestCase
     public function test_the_people_of_a_laboratory_are_chosen_by_the_organization(): void
     {
         $other = $this->inLaboratory();
-        $this->by($this->analyst)->act('POST', "/laboratories/{$other->id}/members", ['user_id' => $this->analyst->id])->assertForbidden();
+        $this->by($this->analyst)->act('POST', "/laboratories/{$other->id}/members", ['user_id' => $this->analyst->id])->assertNotFound(); // works in one laboratory only, so the others do not exist
+        $this->act('POST', "/laboratories/{$this->laboratory->id}/members", ['user_id' => $this->manager->id])->assertForbidden();
         $this->by($this->manager)->act('POST', "/laboratories/{$other->id}/members", ['user_id' => $this->analyst->id])->assertForbidden();
         $this->by($this->owner())->act('POST', "/laboratories/{$other->id}/members", ['user_id' => $this->viewer->id])->assertStatus(422);
         $this->act('POST', "/laboratories/{$other->id}/members", ['user_id' => $this->analyst->id])->assertOk();

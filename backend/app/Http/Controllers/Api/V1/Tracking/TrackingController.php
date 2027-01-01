@@ -37,6 +37,9 @@ class TrackingController extends ResearchController
         $this->requireView('samples.view');
         $code = $scans->find($request->user(), $text);
         $found = ['code' => ['id' => $code->id, 'text' => $code->code, 'status' => $code->status, 'replaced_at' => $code->replaced_at?->toIso8601String(), 'replace_reason' => $code->replace_reason]];
+        if ($code->instrument_id !== null) {
+            return $this->answer([...$found, 'container' => null, 'instrument' => [...$code->instrument->only(['id', 'name', 'instrument_code']), 'state' => $code->instrument->operational_status->value]]);
+        }
         if ($code->sample_container_id === null) {
             $project = Project::query()->findOrFail($code->project_id);
 

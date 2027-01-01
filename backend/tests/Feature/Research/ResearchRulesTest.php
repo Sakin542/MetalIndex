@@ -34,7 +34,7 @@ class ResearchRulesTest extends ResearchTestCase
         }
         $this->actAs($this->viewer);
         foreach (str_replace('sampling-sites', 'sites', ResearchModules::NAMES) as $module) {
-            $this->assertSame(in_array($module, ['laboratories', 'instruments', 'analytical-methods', 'qaqc-records', 'research-notes'], true) ? 403 : 200, $this->ask('GET', "/{$module}")->status(), $module);
+            $this->assertSame(in_array($module, ['qaqc-records', 'research-notes'], true) ? 403 : 200, $this->ask('GET', "/{$module}")->status(), $module);
         }
         $this->ask('GET', '/reviews')->assertForbidden();
     }

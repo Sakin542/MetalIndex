@@ -3,6 +3,7 @@
 namespace App\Services\Tracking;
 
 use App\Exceptions\ApiException;
+use App\Models\Instrument;
 use App\Models\Project;
 use App\Models\Sample;
 use App\Models\SampleContainer;
@@ -33,6 +34,18 @@ class TrackingCodes
         $this->live->note($sample->project_id, 'code', $sample->id, TrackingLive::now());
 
         return $code;
+    }
+
+    /** The label of an instrument. The one it has is only replaced with a reason. */
+    public function giveInstrument(Instrument $instrument, User $actor, ?string $replace = null): TrackingCode
+    {
+        $old = $instrument->code()->first();
+        if ($old !== null && $replace === null) {
+            return $old;
+        }
+        $old === null || $old->forceFill(['status' => TrackingCode::REPLACED, 'active_instrument_id' => null, 'replaced_by' => $actor->id, 'replaced_at' => now(), 'replace_reason' => $replace])->save();
+
+        return $this->make(['instrument_id' => $instrument->id, 'active_instrument_id' => $instrument->id, 'status' => TrackingCode::ACTIVE, 'created_by' => $actor->id]);
     }
 
     /** Containers from before STEP 15. Doing it again only adds what is missing. @return int How many were made */

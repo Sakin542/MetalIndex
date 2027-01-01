@@ -9,6 +9,8 @@ use App\Policies\LaboratoryPolicy;
 use App\Policies\MetalPolicy;
 use App\Policies\RecordPolicy;
 use App\Services\Custody\Ledger;
+use App\Services\Laboratory\LaboratoryLive;
+use App\Services\Laboratory\LimitComparison;
 use App\Services\Map\Places\NominatimSearch;
 use App\Services\Map\Places\NoPlaceSearch;
 use App\Services\Map\Places\PlaceSearch;
@@ -49,6 +51,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->scoped(FieldLive::class);
         $this->app->scoped(Ledger::class);
         $this->app->scoped(MetalLive::class);
+        $this->app->scoped(LaboratoryLive::class);
+        $this->app->scoped(LimitComparison::class); // remembers the limits of one request
         $this->app->scoped(UnitPreferences::class);
 
         // Another place search: write a class for it and choose it here.
@@ -163,6 +167,14 @@ class AppServiceProvider extends ServiceProvider
             'custody_problem' => Models\CustodyProblem::class,
             'custody_export' => Models\CustodyExport::class,
             'laboratory_member' => Models\LaboratoryMember::class,
+            'laboratory_authorization' => Models\LaboratoryAuthorization::class,
+            'instrument_calibration' => Models\InstrumentCalibration::class,
+            'laboratory_method' => Models\LaboratoryMethod::class,
+            'laboratory_method_version' => Models\LaboratoryMethodVersion::class,
+            'accreditation_body' => Models\AccreditationBody::class,
+            'accreditation' => Models\Accreditation::class,
+            'accreditation_check' => Models\AccreditationCheck::class,
+            'laboratory_report' => Models\LaboratoryReport::class,
             'field_note' => Models\FieldNote::class,
             'field_signature' => Models\FieldSignature::class,
             'preservation_rule' => Models\PreservationRule::class,

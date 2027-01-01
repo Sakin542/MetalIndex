@@ -46,7 +46,7 @@ class Ledger
 
     private ?string $reason = null;
 
-    /** @var array{type: string, id: ?int, version: int}|null */
+    /** @var array{type: string, id: ?int, version: int, sample: ?int}|null */
     private ?array $about = null;
 
     private int $newest = 0;
@@ -254,10 +254,10 @@ class Ledger
         $this->messages[] = compact('user', 'kind', 'title', 'what', 'text', 'path');
     }
 
-    /** What the open pages hear instead of one message for each sample: a transfer, a storage place. */
-    public function about(string $type, ?int $id, int $version): void
+    /** What the open pages hear instead of one message for each sample: a transfer, a storage place. $sample: whoever sees it hears it too, also when no custody event is written. */
+    public function about(string $type, ?int $id, int $version, ?int $sample = null): void
     {
-        $this->about = compact('type', 'id', 'version');
+        $this->about = compact('type', 'id', 'version', 'sample');
     }
 
     /** Why a sample gets a status that needs a reason. */
@@ -274,7 +274,7 @@ class Ledger
             $status === null || $this->statuses->follow($sample, $status, $actor, $this->reason ?? ($status->needsReason() ? SampleState::summary($sample, $sample->containers) : null));
         }
         if ($this->about !== null) {
-            $this->live->note($project->id, $this->about['type'], $this->about['id'], $this->about['version'], samples: array_keys($this->samples));
+            $this->live->note($project->id, $this->about['type'], $this->about['id'], $this->about['version'], samples: array_values(array_unique(array_filter([...array_keys($this->samples), $this->about['sample']]))));
         } else {
             foreach (array_keys($this->samples) as $id) {
                 $this->live->note($project->id, 'custody', $id, $this->newest, samples: [$id]);

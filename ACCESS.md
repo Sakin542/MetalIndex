@@ -258,8 +258,11 @@ current state. "Step N" means the permission exists, but its feature is built in
 
 | Permission | What it allows | Status | Admin | PM | Researcher | Analyst | Viewer |
 |---|---|---|:---:|:---:|:---:|:---:|:---:|
-| `laboratories.view` | View laboratories | **Now** | ✓ | ✓ | ✓ | ✓ |  |
+| `laboratories.view` | View laboratories | **Now** | ✓ | ✓ | ✓ | ✓ | ✓ |
 | `laboratories.manage` | Manage laboratories | **Now** | ✓ |  |  | ✓ |  |
+
+What a person may do in a laboratory depends on their role **there**: Manager, Quality, Analyst or Read only. See
+[LABORATORY.md, section 12](LABORATORY.md#12-who-may-do-what).
 
 ### Measurements
 

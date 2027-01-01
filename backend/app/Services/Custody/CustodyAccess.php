@@ -45,7 +45,7 @@ final class CustodyAccess
 
     public function inLaboratory(?int $laboratoryId): bool
     {
-        return $laboratoryId !== null && $this->access->organization->allowUnlessReadOnly()->allowed() && ($this->access->runsOrganization() || in_array($laboratoryId, $this->access->laboratoryIds(), true));
+        return $laboratoryId !== null && $this->access->organization->allowUnlessReadOnly()->allowed() && ($this->access->runsOrganization() || in_array($laboratoryId, $this->access->workLaboratoryIds(), true));
     }
 
     /** Take, move, store and check a container. */

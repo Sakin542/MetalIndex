@@ -96,13 +96,14 @@ final class CustodyRecord
     /** @return list<array<string, mixed>> */
     public static function uses($query): array
     {
-        $uses = $query->with(['taker:id,name', 'ender:id,name', 'container.sample:id,organization_id,sample_code'])->orderByDesc('id')->limit(200)->get();
+        $uses = $query->with(['taker:id,name', 'ender:id,name', 'container.sample:id,organization_id,sample_code', 'instrument:id,organization_id,name,instrument_code', 'methodVersion.method'])->orderByDesc('id')->limit(200)->get();
         $metals = HeavyMetal::query()->whereKey($uses->pluck('metal_ids')->flatten()->unique())->pluck('symbol', 'id');
 
         return $uses->map(fn (AnalysisUse $u) => [
             'id' => $u->id, 'container_id' => $u->sample_container_id, 'container' => $u->container->number, 'sample_id' => $u->container->sample_id, 'sample_code' => $u->container->sample->sample_code, 'metals' => array_values(array_map(fn (int $id) => $metals[$id] ?? '?', $u->metal_ids)),
             'taken_by' => $u->taker->only(['id', 'name']), 'taken_at' => $u->taken_at->toIso8601String(), 'reason' => $u->reason, 'outcome' => $u->outcome, 'ended_by' => $u->ender?->name, 'ended_at' => $u->ended_at?->toIso8601String(),
             'amount_used' => $u->amount_used === null ? null : (float) $u->amount_used, 'amount_left' => $u->amount_left === null ? null : (float) $u->amount_left, 'unit' => $u->unit,
+            'instrument' => $u->instrument?->only(['id', 'name', 'instrument_code']), 'method' => $u->methodVersion === null ? null : ['id' => $u->methodVersion->laboratory_method_id, 'code' => $u->methodVersion->method->code, 'version' => $u->methodVersion->number], 'late_calibration' => $u->calibration_permit_id !== null,
         ])->all();
     }
 

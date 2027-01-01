@@ -42,7 +42,6 @@ const ListPage = page(() => import('./pages/research/ListPages.jsx'), 'ListPage'
 const inbox = () => import('./pages/research/InboxPages.jsx')
 const reports = () => import('./pages/research/ReportPages.jsx')
 const analyses = () => import('./pages/research/AnalysesPages.jsx')
-const lists = () => import('./pages/research/ListPages.jsx')
 const ProjectsPage = page(() => import('./pages/projects/ProjectsPage.jsx'))
 const wizard = () => import('./pages/projects/ProjectWizard.jsx')
 const NewProject = page(wizard, 'NewProject')
@@ -57,6 +56,7 @@ const sampleForms = () => import('./pages/samples/SampleForm.jsx')
 const NewSample = page(sampleForms, 'NewSample')
 const ImportSamples = page(() => import('./pages/samples/ImportSamples.jsx'))
 const planBuilder = () => import('./pages/sampling/PlanBuilder.jsx')
+const labMethods = () => import('./pages/laboratory/MethodPage.jsx')
 const trackingLists = () => import('./pages/tracking/ListPages.jsx')
 const trackingLabels = () => import('./pages/tracking/LabelPages.jsx')
 const ScanPage = page(() => import('./pages/tracking/ScanPage.jsx'))
@@ -122,7 +122,14 @@ const RESEARCH = {
   'custody/stock-checks': { 'custody/stock-checks': page(storage, 'StockChecksPage'), 'custody/stock-checks/:id': page(trackingLists, 'StockCheck') },
   'custody/disposal': { 'custody/disposal': page(() => import('./pages/custody/DisposalPage.jsx')) },
   'custody/laboratories': { 'custody/laboratories': page(() => import('./pages/custody/LaboratoriesPage.jsx')) },
-  laboratories: { laboratories: page(lists, 'LaboratoriesPage') },
+  laboratories: {
+    laboratories: page(() => import('./pages/laboratory/LaboratoriesPage.jsx')),
+    'laboratories/:id': page(() => import('./pages/laboratory/LaboratoryPage.jsx')),
+    'laboratories/instruments/:id': page(() => import('./pages/laboratory/InstrumentPage.jsx')),
+    'laboratories/methods/:id': page(labMethods, 'LaboratoryMethodPage'),
+    'laboratories/catalogue/:id': page(labMethods, 'PublishedMethodPage'),
+    'laboratories/reports/:id': page(() => import('./pages/laboratory/ReportPage.jsx')),
+  },
   anomalies: { anomalies: page(inbox, 'AnomaliesPage') },
   reviews: { reviews: page(inbox, 'ReviewsPage') },
   notifications: { notifications: page(inbox, 'NotificationsPage') },

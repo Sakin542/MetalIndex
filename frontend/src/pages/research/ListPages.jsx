@@ -1,20 +1,9 @@
-import { Microscope } from 'lucide-react'
-import { PageHeader } from '../../components/dashboard/ui.jsx'
-import RecordPage, { Tabs } from '../../components/research/RecordPage.jsx'
-import { CITATIONS, DATASETS, INSTRUMENTS, LABORATORIES, MEASUREMENTS, METHODS, NOTES, QAQC, TASKS } from './modules.jsx'
+import RecordPage from '../../components/research/RecordPage.jsx'
+import { CITATIONS, DATASETS, MEASUREMENTS, NOTES, QAQC, TASKS } from './modules.jsx'
 
 // Pages that are one list, or a few lists in tabs.
 const CONFIGS = { measurements: MEASUREMENTS, qaqc: QAQC, datasets: DATASETS, 'research-notes': NOTES, citations: CITATIONS, tasks: TASKS }
 
 export function ListPage({ page }) {
   return <RecordPage config={CONFIGS[page]} />
-}
-
-export function LaboratoriesPage() {
-  return (
-    <div className="space-y-5 p-4 sm:p-6">
-      <PageHeader icon={Microscope} title="Laboratories" desc="Laboratories of the organization with their instruments and methods." />
-      <Tabs label="Laboratories" tabs={[['laboratories', 'Laboratories', LABORATORIES], ['instruments', 'Instruments', INSTRUMENTS], ['methods', 'Methods', METHODS]].map(([key, label, config]) => [key, label, <RecordPage key={key} embedded config={config} />])} />
-    </div>
-  )
 }

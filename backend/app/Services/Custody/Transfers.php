@@ -136,7 +136,7 @@ class Transfers
         return $this->act($actor, $transfer, $key, function (SampleTransfer $t) use ($actor, $values, $key) {
             $this->requireSender($actor, $t);
             $t->type->toLaboratory() || throw ApiException::conflict('This transfer is accepted by its receiver.');
-            LaboratoryMember::query()->where('laboratory_id', $t->to_laboratory_id)->doesntExist() || throw ApiException::conflict("{$t->toLaboratory->name} has people with an account, so they receive it themselves.");
+            LaboratoryMember::query()->whereNotNull('open_user_id')->where('laboratory_id', $t->to_laboratory_id)->doesntExist() || throw ApiException::conflict("{$t->toLaboratory->name} has people with an account, so they receive it themselves.");
             self::may($t, State::Received, 'received');
             $at = self::happened($t, $values['at'] ?? null);
             $t->fill(array_intersect_key($values, array_flip(['outside_name', 'outside_organization', 'outside_proof'])));
@@ -340,7 +340,7 @@ class Transfers
     public function receivers(SampleTransfer $t): Collection
     {
         return $t->type->toLaboratory()
-            ? User::query()->whereIn('id', LaboratoryMember::query()->select('user_id')->where('laboratory_id', $t->to_laboratory_id))->get()->filter(fn (User $u) => $u->isActive() && CustodyAccess::for($u)->receives($t))->values()
+            ? User::query()->whereIn('id', LaboratoryMember::query()->select('open_user_id')->whereNotNull('open_user_id')->where('laboratory_id', $t->to_laboratory_id))->get()->filter(fn (User $u) => $u->isActive() && CustodyAccess::for($u)->receives($t))->values()
             : User::query()->whereKey($t->to_user_id)->get();
     }
 

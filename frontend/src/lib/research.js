@@ -22,7 +22,6 @@ const named = (values, labels = {}) => values.split(' ').map((v) => [v, labels[v
 export const PROJECT_STATUS = named('draft active on_hold completed archived')
 export const SAMPLE_TYPES = named('drinking_water surface_water groundwater wastewater soil sediment other')
 export const SAMPLE_STATUS = named('planned collected stored sent_to_laboratory received in_analysis completed rejected lost damaged cancelled disposed')
-export const INSTRUMENT_STATUS = named('operational maintenance calibration out_of_service retired')
 export const RECORD_STATUS = named('active inactive archived')
 export const REVIEW_STATUS = named('pending approved flagged rejected')
 export const QAQC_TYPES = named('blank duplicate certified_reference_material spike_recovery calibration_check laboratory_control_sample other')

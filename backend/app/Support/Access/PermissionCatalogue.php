@@ -79,8 +79,8 @@ final class PermissionCatalogue
             'field_data.import' => ['Import field data', 'Import samples from CSV', null],
         ],
         'laboratory' => [
-            'laboratories.view' => ['View laboratories', 'See laboratories, instruments and methods', null],
-            'laboratories.manage' => ['Manage laboratories', 'Manage instruments, calibration, maintenance and methods', null],
+            'laboratories.view' => ['View laboratories', 'See the profile, instruments, methods, accreditation and capabilities of laboratories', null],
+            'laboratories.manage' => ['Manage laboratories', 'Work in the laboratories one belongs to. What exactly depends on the role there, see LABORATORY.md', null],
         ],
         'measurements' => [
             'measurements.view' => ['View measurements', 'See laboratory results', null],
@@ -209,12 +209,12 @@ final class PermissionCatalogue
     /** Read access to approved research data, shared by every role. */
     private const READ = [
         'projects.view', 'sampling_sites.view', 'sampling_plans.view', 'samples.view', 'measurements.view', 'standards.view',
-        'indices.view', 'gis.view', 'analyses.view', 'analyses.compare', 'datasets.view', 'datasets.download',
+        'laboratories.view', 'indices.view', 'gis.view', 'analyses.view', 'analyses.compare', 'datasets.view', 'datasets.download',
         'reports.view', 'reports.export', 'ai.summaries.view', 'notifications.update_preferences',
     ];
 
     /** Extra read access of everyone who works on research data. */
-    private const READ_WORKING = ['unapproved_data.view', 'qaqc.view', 'laboratories.view', 'research_notes.view'];
+    private const READ_WORKING = ['unapproved_data.view', 'qaqc.view', 'research_notes.view'];
 
     /** @return list<array{slug: string, name: string, module: string, description: string, is_available: bool, available_in_step: int|null}> */
     public static function all(): array

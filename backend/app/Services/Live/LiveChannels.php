@@ -45,6 +45,9 @@ class LiveChannels
         if (preg_match('/^private-metals\.(\d+)\.(\d+)$/D', $channel, $part) === 1) {
             return (int) $part[1] === (TenantContext::current()->id() ?? 0) && (int) $part[2] === $user->getKey() ? $this->sign($channel, $socket) : null;
         }
+        if (preg_match('/^private-laboratory\.(\d+)\.(\d+)$/D', $channel, $part) === 1) {
+            return (int) $part[1] === TenantContext::current()->id() && (int) $part[2] === $user->getKey() && self::may(ProjectAccess::for($user), 'laboratories.view') ? $this->sign($channel, $socket) : null;
+        }
         if (preg_match('/^private-(?:custody\.(\d+)|project\.(\d+)\.(\d+))\.(\d+)$/D', $channel, $part) !== 1 || (int) ($part[1] ?: $part[2]) !== TenantContext::current()->id() || (int) $part[4] !== $user->getKey()) {
             return null;
         }
@@ -92,6 +95,24 @@ class LiveChannels
     }
 
     /**
+     * About a laboratory, to people of the organization with an open page. Each one is asked
+     * again, so somebody who left the laboratory hears nothing more.
+     *
+     * @param  Closure(User): bool  $maySee
+     * @param  Closure(list<string>): object  $event
+     */
+    public function sendAboutLaboratories(Closure $maySee, Closure $event): void
+    {
+        rescue(function () use ($maySee, $event) {
+            $prefix = 'laboratory.'.TenantContext::current()->requireId(self::class).'.';
+            $people = User::query()->whereKey($this->listening($prefix))->get()->filter(fn (User $user) => $user->isActive() && self::may(ProjectAccess::for($user), 'laboratories.view') && $maySee($user));
+            foreach ($people->map(fn (User $user) => $prefix.$user->getKey())->chunk(100) as $some) {
+                event($event($some->values()->all()));
+            }
+        });
+    }
+
+    /**
      * An unreachable server never stops the work: the pages also ask by themselves.
      *
      * @param  ?int  $projectId  NULL: only on the custody channels
@@ -134,8 +155,9 @@ class LiveChannels
         return array_map(fn (string $name) => substr($name, strlen('private-')), array_map(strval(...), array_keys($open)));
     }
 
+    /** The platform role says nothing about somebody who is not, or no longer, in this organization. */
     private static function may(ProjectAccess $access, string $permission): bool
     {
-        return $access->organization->support !== null || $access->may($permission);
+        return $access->organization->mayEnter() && ($access->organization->support !== null || $access->may($permission));
     }
 }

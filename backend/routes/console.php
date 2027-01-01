@@ -13,6 +13,9 @@ Artisan::command('inspire', function () {
 // Transfers that are not accepted or late, and gaps in the custody
 Schedule::command('metalindex:custody-watch')->everyFiveMinutes()->withoutOverlapping();
 
+// Calibrations, authorizations and accreditation that end soon or are over
+Schedule::command('metalindex:laboratory-watch')->everyFiveMinutes()->withoutOverlapping();
+
 Schedule::command('metalindex:lift-suspensions')->everyFiveMinutes()->withoutOverlapping();
 Schedule::command('metalindex:spatial-recover')->everyMinute()->withoutOverlapping();
 Schedule::command('metalindex:end-support-visits')->everyFiveMinutes()->withoutOverlapping();

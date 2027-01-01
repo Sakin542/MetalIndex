@@ -84,7 +84,7 @@ class PlatformAdminTest extends ProjectTestCase
         $this->ask('GET', "/samples/{$id}")->assertOk();
         $this->ask('GET', '/sites')->assertOk()->assertJsonPath('data.0.id', $site->id);
         $laboratory = $this->ask('POST', '/laboratories', ['name' => 'Central', 'country' => 'BD'])->assertCreated()->json('data.id');
-        $method = $this->ask('POST', '/analytical-methods', ['name' => 'ICP-MS', 'technique' => 'ICP-MS'])->assertCreated()->json('data.id');
+        $method = $this->ask('POST', '/analytical-methods', ['method_code' => 'M-1', 'name' => 'ICP-MS', 'technique' => 'ICP-MS', 'kind' => 'measurement'])->assertCreated()->json('data.id');
         $result = $this->ask('POST', '/measurements', [
             'sample_id' => $id, 'heavy_metal_id' => Models\HeavyMetal::query()->where('symbol', 'Pb')->value('id'), 'laboratory_id' => $laboratory, 'analytical_method_id' => $method,
             'measured_value' => 0.05, 'unit' => 'mg/L', 'measurement_date' => '2026-03-05',

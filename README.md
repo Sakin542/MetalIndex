@@ -122,7 +122,8 @@ flowchart TB
 | 16 | Field data collection: installable Field Mode for phones that also works offline, GPS, photos, notes, sync without duplicates, field record signature, live field monitor, PDF ([docs](FIELD.md)) | **Done** |
 | 17 | Chain of custody: transfers with acceptance and signatures, laboratory receipt, storage, analysis use, sub-samples, disposal, verifiable history, problems, live custody board, PDF ([docs](CUSTODY.md)) | **Done** |
 | 18 | Heavy metal management: sourced values, forms such as chromium VI, metals of an organization, units, groups, target metals, history, live updates ([docs](METALS.md)) | **Done** |
-| 19+ | Laboratory workflow, management of standards and indices, AI/ML | Planned |
+| 19 | Laboratory management: profiles, people and authorizations, instruments with calibration and logbook, methods with versions, accreditation scopes, reports and review, capability search, live dashboard ([docs](LABORATORY.md)) | **Done** |
+| 20+ | Results, QA/QC, management of standards and indices, AI/ML | Planned |
 
 </div>
 
@@ -797,6 +798,8 @@ Comments
 ---
 
 # Laboratory Management
+
+How it works, with setup, roles, sources and API: **[LABORATORY.md](LABORATORY.md)**.
 
 ### Laboratory
 
@@ -1632,7 +1635,8 @@ Errors use the same shape with `"success": false`, a readable `message` and, for
 | `*` | `/visits/{id}/offline-package`, `/start`, `/finish`, `/reopen`, `/notes`, `/signatures`, `/validation`, `/field-record`, `/sync/batch`, `/sync/status`, `/sync/photos`, `/projects/{id}/field-monitor` | People of the project, by project role ([FIELD.md](FIELD.md#17-api-reference)) |
 | `*` | `/transfers`, `/projects/{id}/transfers`, `/storage-places`, `/disposals`, `/containers/{id}/analysis-use`, `/sub-samples`, `/samples/{id}/custody`, `/projects/{id}/custody-board`, `/me/custody` | People of the project or laboratory, by role and holder ([CUSTODY.md](CUSTODY.md#19-api-reference)) |
 | `*` | `/sample-transfers` (read only), `/tasks` | People of the project, with the matching permission |
-| `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/measurements`, `/qaqc-records` | same |
+| `*` | `/laboratories`, `/instruments`, `/analytical-methods`, `/laboratory-methods`, `/method-versions`, `/accreditations`, `/accreditation-bodies`, `/laboratory-reports`, `/laboratory-files`, `/capabilities` | Members of the organization, by role in the laboratory ([LABORATORY.md](LABORATORY.md#14-api-reference)) |
+| `*` | `/measurements`, `/qaqc-records` | same as `/tasks` |
 | `*` | `/index-runs`, `/index-results`, `/analyses`, `/compare`, `/anomalies`, `/gis` | same |
 | `*` | `/spatial-analyses`, `/projects/{id}/spatial-analyses`, `/projects/{id}/spatial-options`, `/broadcasting/config` | People of the project; viewers see what is shared ([SPATIAL.md](SPATIAL.md#10-api-reference)) |
 | `*` | `/datasets`, `/reports`, `/research-notes`, `/citations`, `/attachments`, `/papers` | same |
@@ -2097,6 +2101,7 @@ MetalIndex/
 ├── TRACKING.md                   Codes, labels, scanning, custody events, check lists
 ├── FIELD.md                      Field Mode on the phone, offline work, sync, signature
 ├── CUSTODY.md                    Chain of custody: transfers, receipt, storage, disposal, history
+├── LABORATORY.md                 Laboratories: people, instruments, methods, accreditation, reports
 ├── SPATIAL.md                    Spatial analysis: formulas, limits, live updates, setup
 ├── TENANCY.md                    Isolation of organizations, adding a tenant table
 ├── BACKEND.md                    Full backend guide and API reference
