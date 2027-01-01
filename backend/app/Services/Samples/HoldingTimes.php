@@ -23,27 +23,28 @@ class HoldingTimes
     /** @var array<int, list<int>> project => IDs of its target metals */
     private array $metals = [];
 
-    private ?HeavyMetal $chromiumVi = null;
+    /** @var array<int, string>|null Every form (chromium VI, arsenic III): ID => name */
+    private ?array $forms = null;
 
     /**
      * The active rules for this type, of the metals the project looks for. A rule for all
-     * metals does not cover chromium VI. @return Collection<int, PreservationRule>
+     * metals does not cover a form like chromium VI. @return Collection<int, PreservationRule>
      */
     public function rules(SampleType $type, int $projectId): Collection
     {
         $metals = $this->metals($projectId);
-        $others = $metals === [] || array_diff($metals, [$this->chromiumVi()?->id]) !== [];
+        $others = $metals === [] || array_diff($metals, array_keys($this->forms())) !== [];
 
         return $this->active()->filter(fn (PreservationRule $rule) => $rule->sample_type === $type
             && ($rule->heavy_metal_id === null ? $others : $metals === [] || in_array($rule->heavy_metal_id, $metals, true)))->values();
     }
 
-    /** Metals of the project whose holding time nobody has set for this type, by name. Only chromium VI is asked for. @return list<string> */
+    /** Forms in the project whose holding time nobody has set for this type, by name: no other rule covers them. @return list<string> */
     public function notSet(SampleType $type, int $projectId): array
     {
-        $metal = $this->chromiumVi();
+        $forms = array_intersect_key($this->forms(), array_flip($this->metals($projectId)));
 
-        return $metal !== null && in_array($metal->id, $this->metals($projectId), true) && ! $this->hasLimit($type) ? [$metal->name] : [];
+        return array_values(array_filter($forms, fn (int $form) => ! $this->hasLimit($type, $form), ARRAY_FILTER_USE_KEY));
     }
 
     /** The same for one sample; empty when no holding time runs. @return list<string> */
@@ -57,27 +58,37 @@ class HoldingTimes
     {
         $query->whereIn('samples.status', SampleStatus::HOLDING)
             ->whereNotIn('qc_kind', array_filter(QcKind::cases(), fn (QcKind $kind) => $kind->isBlank()))
-            ->whereIn('sample_type', array_filter(SampleType::cases(), fn (SampleType $type) => ! $this->hasLimit($type)))
-            ->whereIn('project_id', $this->projectsWithChromiumVi());
+            ->where(function (Builder $any) {
+                $any->whereRaw('1 = 0');
+                foreach (array_keys($this->forms()) as $form) {
+                    if (($projects = $this->projectsWith($form)) !== []) {
+                        $any->orWhere(fn (Builder $q) => $q->whereIn('project_id', $projects)->whereIn('sample_type', array_filter(SampleType::cases(), fn (SampleType $type) => ! $this->hasLimit($type, $form))));
+                    }
+                }
+            });
     }
 
-    /** @return list<int> */
-    public function projectsWithChromiumVi(): array
+    /** Projects that look for this metal. @return list<int> */
+    public function projectsWith(int $metalId): array
     {
-        $metal = $this->chromiumVi();
-
-        return $metal === null ? [] : Project::query()->withTrashed()->whereJsonContains('target_metals', $metal->id)->pluck('id')->all();
+        return Project::query()->withTrashed()->whereJsonContains('target_metals', $metalId)->pluck('id')->all();
     }
 
-    private function hasLimit(SampleType $type): bool
+    /** Whether a holding time is set for this metal: its own, or for an element the one for all metals. */
+    public function isSet(SampleType $type, HeavyMetal $metal): bool
     {
-        return $this->active()->contains(fn (PreservationRule $rule) => $rule->sample_type === $type && $rule->holding_hours !== null && $rule->heavy_metal_id === $this->chromiumVi()?->id);
+        return $this->hasLimit($type, $metal->id) || (! $metal->isForm() && $this->hasLimit($type, null));
+    }
+
+    private function hasLimit(SampleType $type, ?int $metalId): bool
+    {
+        return $this->active()->contains(fn (PreservationRule $rule) => $rule->sample_type === $type && $rule->holding_hours !== null && $rule->heavy_metal_id === $metalId);
     }
 
     /** @return Collection<int, PreservationRule> */
     private function active(): Collection
     {
-        return $this->rules ??= PreservationRule::query()->where('is_active', true)->with('heavyMetal:id,symbol,name')->orderBy('id')->get();
+        return $this->rules ??= PreservationRule::query()->where('is_active', true)->with('heavyMetal:'.implode(',', HeavyMetal::BRIEF))->orderBy('id')->get();
     }
 
     /** @return list<int> */
@@ -86,9 +97,10 @@ class HoldingTimes
         return $this->metals[$projectId] ??= Project::query()->withTrashed()->find($projectId, ['id', 'organization_id', 'target_metals'])?->target_metals ?? [];
     }
 
-    private function chromiumVi(): ?HeavyMetal
+    /** @return array<int, string> */
+    private function forms(): array
     {
-        return $this->chromiumVi ??= HeavyMetal::query()->where('symbol', HeavyMetal::CHROMIUM_VI)->first(['id', 'name']);
+        return $this->forms ??= HeavyMetal::query()->whereNotNull('parent_id')->orderBy('id')->pluck('name', 'id')->all();
     }
 
     /**
@@ -124,12 +136,12 @@ class HoldingTimes
         return $hours === null ? null : $start->copy()->addHours($hours);
     }
 
-    /** The end for one metal. Chromium VI has a rule of its own or none; the one for all metals is never used for it. */
+    /** The end for one metal. A form like chromium VI has a rule of its own or none; the one for all metals is never used for it. */
     public function endsFor(Sample $sample, HeavyMetal $metal): ?Carbon
     {
         $start = $this->start($sample);
         $hours = $this->active()->filter(fn (PreservationRule $rule) => $rule->sample_type === $sample->sample_type && $rule->holding_hours !== null
-            && ($rule->heavy_metal_id === $metal->id || ($rule->heavy_metal_id === null && $metal->id !== $this->chromiumVi()?->id)))->min('holding_hours');
+            && ($rule->heavy_metal_id === $metal->id || ($rule->heavy_metal_id === null && ! $metal->isForm())))->min('holding_hours');
 
         return $start === null || $hours === null ? null : $start->copy()->addHours($hours);
     }
@@ -158,6 +170,7 @@ class HoldingTimes
     public function refresh(?SampleType $type, ?int $projectId = null): Collection
     {
         $this->rules = null;
+        $this->forms = null;
         $this->metals = [];
         $changed = collect();
         Sample::query()->when($type, fn ($q) => $q->where('sample_type', $type))->when($projectId, fn ($q) => $q->where('project_id', $projectId))->whereIn('status', SampleStatus::HOLDING)->chunkById(500, function ($samples) use ($changed) {

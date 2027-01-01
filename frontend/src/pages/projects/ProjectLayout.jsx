@@ -9,7 +9,7 @@ import { Status } from '../../components/research/RecordPage.jsx'
 import { StatusButtons } from '../../components/project/actions.jsx'
 import AccessDenied from '../dash/AccessDenied.jsx'
 
-const TABS = [['Overview', ''], ['Objectives', 'objectives'], ['Study area', 'study-area'], ['Researchers', 'researchers'], ['Timeline', 'timeline'], ['Activity', 'activity'], ['Settings', 'settings']]
+const TABS = [['Overview', ''], ['Objectives', 'objectives'], ['Study area', 'study-area'], ['Target metals', 'target-metals'], ['Researchers', 'researchers'], ['Timeline', 'timeline'], ['Activity', 'activity'], ['Settings', 'settings']]
 
 function ProjectNotFound() {
   return (

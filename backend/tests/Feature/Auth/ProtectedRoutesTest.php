@@ -11,11 +11,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Feature\Metals\MetalPayload;
 use Tests\TestCase;
 
 class ProtectedRoutesTest extends TestCase
 {
-    use RefreshDatabase;
+    use MetalPayload, RefreshDatabase;
 
     /** @return array<string, array{string, string}> */
     public static function authenticatedEndpoints(): array
@@ -84,7 +85,7 @@ class ProtectedRoutesTest extends TestCase
 
     public function test_only_administrators_may_change_reference_data(): void
     {
-        $payload = ['symbol' => 'Pb', 'name' => 'Lead', 'atomic_number' => 82];
+        $payload = self::antimony();
 
         $this->actingAs(User::factory()->create())
             ->postJson('/api/v1/metals', $payload)

@@ -6,11 +6,12 @@ use App\Models\HeavyMetal;
 use App\Models\Measurement;
 use App\Models\StandardLimit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\Feature\Metals\MetalPayload;
 use Tests\TestCase;
 
 class MetalApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use MetalPayload, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -21,9 +22,9 @@ class MetalApiTest extends TestCase
     }
 
     /** @return array<string, mixed> */
-    private function lead(): array
+    private function lead(array $values = []): array
     {
-        return ['symbol' => 'Pb', 'name' => 'Lead', 'atomic_number' => 82, 'atomic_mass' => 207.2];
+        return self::antimony(['symbol' => 'Pb', 'name' => 'Lead', 'name_bn' => null, 'type' => 'metal', 'atomic_number' => 82, 'values' => [self::value('atomic_weight', '207.2')], ...$values]);
     }
 
     public function test_metals_are_listed_with_pagination_meta(): void
@@ -37,7 +38,7 @@ class MetalApiTest extends TestCase
             ->assertJsonPath('meta.total', 3)
             ->assertJsonPath('meta.last_page', 2)
             ->assertJsonStructure([
-                'data' => [['id', 'symbol', 'name', 'atomic_number', 'atomic_mass', 'chemical_group', 'is_active', 'standard_limits_count']],
+                'data' => [['id', 'symbol', 'name', 'atomic_number', 'atomic_mass', 'chemical_group', 'is_active', 'standard_limits_count', 'values', 'missing', 'type_label', 'is_form']],
                 'meta' => ['current_page', 'per_page', 'total', 'last_page', 'from', 'to'],
                 'links' => ['first', 'last', 'prev', 'next'],
             ]);
@@ -45,18 +46,20 @@ class MetalApiTest extends TestCase
 
     public function test_metals_can_be_searched_and_filtered(): void
     {
-        HeavyMetal::factory()->create($this->lead());
+        HeavyMetal::factory()->create(['symbol' => 'Pb', 'name' => 'Lead', 'name_bn' => 'সীসা', 'atomic_number' => 82, 'cas_number' => '7439-92-1']);
         HeavyMetal::factory()->create(['symbol' => 'Cd', 'name' => 'Cadmium', 'atomic_number' => 48, 'is_active' => false]);
 
-        $this->getJson('/api/v1/metals?search=lea')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.symbol', 'Pb');
+        foreach (['search=lea', 'search=pb', 'search=7439', 'search='.urlencode('সীসা'), 'state=active'] as $query) {
+            $this->getJson("/api/v1/metals?{$query}")->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.symbol', 'Pb');
+        }
         $this->getJson('/api/v1/metals?is_active=0')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.symbol', 'Cd');
     }
 
     public function test_list_query_parameters_are_validated(): void
     {
-        $this->getJson('/api/v1/metals?per_page=1000&page=0')
+        $this->getJson('/api/v1/metals?per_page=1000&page=0&type=gas&missing=colour')
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['per_page', 'page']);
+            ->assertJsonValidationErrors(['per_page', 'page', 'type', 'missing']);
     }
 
     public function test_a_metal_is_shown_with_its_standard_limits(): void
@@ -79,13 +82,13 @@ class MetalApiTest extends TestCase
 
     public function test_a_metal_is_created_with_its_symbol_normalised(): void
     {
-        $this->postJson('/api/v1/metals', [...$this->lead(), 'symbol' => 'PB', 'chemical_group' => 'Post-transition metal'])
+        $this->postJson('/api/v1/metals', $this->lead(['symbol' => 'PB', 'chemical_group' => 'Post-transition metal']))
             ->assertCreated()
             ->assertJsonPath('data.symbol', 'Pb')
             ->assertJsonPath('data.atomic_mass', '207.2000')
             ->assertJsonPath('data.is_active', true);
 
-        $this->assertDatabaseHas('heavy_metals', ['symbol' => 'Pb', 'chemical_group' => 'Post-transition metal']);
+        $this->assertDatabaseHas('heavy_metals', ['symbol' => 'Pb', 'chemical_group' => 'Post-transition metal', 'organization_id' => null]);
     }
 
     public function test_required_fields_and_formats_are_validated(): void
@@ -93,58 +96,49 @@ class MetalApiTest extends TestCase
         $this->postJson('/api/v1/metals', [])
             ->assertUnprocessable()
             ->assertJsonPath('message', 'Validation failed')
-            ->assertJsonValidationErrors(['symbol', 'name']);
+            ->assertJsonValidationErrors(['symbol', 'name', 'type', 'atomic_number', 'default_units', 'values', 'reason']);
 
-        $this->postJson('/api/v1/metals', ['symbol' => 'P1', 'name' => 'X', 'atomic_number' => 200, 'atomic_mass' => -1])
+        $this->postJson('/api/v1/metals', $this->lead(['symbol' => '1P', 'name' => 'X', 'atomic_number' => 200]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['symbol', 'name', 'atomic_number', 'atomic_mass']);
+            ->assertJsonValidationErrors(['symbol', 'name', 'atomic_number']);
+
+        // A standard metal has a source for every value.
+        $this->postJson('/api/v1/metals', $this->lead(['values' => [['field' => 'atomic_weight', 'value' => '207.2']]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['values.0.source_name', 'values.0.source_url']);
     }
 
     public function test_symbol_name_and_atomic_number_must_be_unique(): void
     {
-        HeavyMetal::factory()->create($this->lead());
+        $id = $this->postJson('/api/v1/metals', $this->lead())->assertCreated()->json('data.id');
 
-        $this->postJson('/api/v1/metals', [...$this->lead(), 'symbol' => 'pb'])
-            ->assertUnprocessable()
-            ->assertJsonPath('errors.symbol.0', 'A metal with this symbol already exists.')
-            ->assertJsonValidationErrors(['name', 'atomic_number']);
+        $this->postJson('/api/v1/metals', $this->lead(['symbol' => 'pb']))
+            ->assertConflict()
+            ->assertJsonPath('code', 'metal_exists')
+            ->assertJsonPath('data.matches.0.id', $id)
+            ->assertJsonPath('data.matches.0.same', ['symbol', 'name', 'atomic number']);
     }
 
-    public function test_a_metal_can_be_partially_updated(): void
+    public function test_a_change_keeps_what_it_was_and_who_said_why(): void
     {
-        $metal = HeavyMetal::factory()->create($this->lead());
+        $id = $this->postJson('/api/v1/metals', $this->lead())->assertCreated()->json('data.id');
 
-        $this->patchJson("/api/v1/metals/{$metal->id}", ['name' => 'Plumbum', 'symbol' => 'Pb', 'is_active' => false])
-            ->assertOk()
-            ->assertJsonPath('data.name', 'Plumbum')
-            ->assertJsonPath('data.atomic_number', 82)
-            ->assertJsonPath('data.is_active', false);
+        $this->putJson("/api/v1/metals/{$id}", $this->lead(['version' => 1, 'values' => [self::value('atomic_weight', '207.20')], 'reason' => 'New table']))->assertOk()->assertJsonPath('data.version', 2);
+        $this->putJson("/api/v1/metals/{$id}", $this->lead(['version' => 1, 'name' => 'Plumbum']))->assertConflict()->assertJsonPath('code', 'edit_conflict');
+        $this->getJson("/api/v1/metals/{$id}/history")->assertOk()
+            ->assertJsonPath('data.0.reason', 'New table')
+            ->assertJsonPath('data.0.changes.0.old.value', '207.2')
+            ->assertJsonPath('data.0.changes.0.new.value', '207.20');
     }
 
-    public function test_an_unreferenced_metal_can_be_deleted(): void
+    public function test_a_standard_metal_is_archived_but_never_deleted(): void
     {
-        $metal = HeavyMetal::factory()->create();
-
-        $this->deleteJson("/api/v1/metals/{$metal->id}")->assertOk();
-        $this->assertModelMissing($metal);
-    }
-
-    public function test_a_metal_referenced_by_standard_limits_cannot_be_deleted(): void
-    {
-        $limit = StandardLimit::factory()->create();
-
-        $this->deleteJson("/api/v1/metals/{$limit->heavy_metal_id}")
-            ->assertStatus(409)
-            ->assertJsonPath('success', false);
-
-        $this->assertDatabaseHas('heavy_metals', ['id' => $limit->heavy_metal_id]);
-    }
-
-    public function test_a_metal_referenced_by_measurements_cannot_be_deleted(): void
-    {
-        $measurement = Measurement::factory()->create();
-
-        $this->deleteJson("/api/v1/metals/{$measurement->heavy_metal_id}")->assertStatus(409);
-        $this->assertDatabaseHas('heavy_metals', ['id' => $measurement->heavy_metal_id]);
+        foreach ([HeavyMetal::factory()->create()->id, StandardLimit::factory()->create()->heavy_metal_id, Measurement::factory()->create(['heavy_metal_id' => HeavyMetal::factory()->create()->id])->heavy_metal_id] as $id) {
+            $this->deleteJson("/api/v1/metals/{$id}")->assertConflict()->assertJsonPath('code', 'standard_metal');
+            $this->postJson("/api/v1/metals/{$id}/archive", ['version' => 1])->assertUnprocessable()->assertJsonValidationErrors('reason');
+            $this->postJson("/api/v1/metals/{$id}/archive", ['version' => 1, 'reason' => 'Not used'])->assertOk()->assertJsonPath('data.is_active', false);
+            $this->postJson("/api/v1/metals/{$id}/restore", ['version' => 2, 'reason' => 'Used again'])->assertOk()->assertJsonPath('data.is_active', true);
+            $this->assertDatabaseHas('heavy_metals', ['id' => $id, 'deleted_at' => null]);
+        }
     }
 }

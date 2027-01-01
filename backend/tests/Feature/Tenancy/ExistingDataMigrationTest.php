@@ -13,8 +13,8 @@ class ExistingDataMigrationTest extends TestCase
 {
     use DatabaseMigrations;
 
-    /** Migrations 2026_12_25_000014 to 2027_01_02_000002. */
-    private const STEPS = 27;
+    /** Migrations 2026_12_25_000014 to 2027_01_04_000003. */
+    private const STEPS = 30;
 
     protected function setUp(): void
     {
@@ -120,7 +120,7 @@ class ExistingDataMigrationTest extends TestCase
             $this->assertSame(['archived', $before, null], [$project($archived)['status'], $project($archived)['status_before_archive'], $project($archived)['deleted_at']]);
         }
 
-        $this->artisan('migrate:rollback', ['--step' => 19])->assertSuccessful(); // STEP 17, STEP 16, STEP 15, STEP 14, STEP 13, STEP 12, STEP 11, STEP 10 and the last one of STEP 09
+        $this->artisan('migrate:rollback', ['--step' => 22])->assertSuccessful(); // STEP 18, STEP 17, STEP 16, STEP 15, STEP 14, STEP 13, STEP 12, STEP 11, STEP 10 and the last one of STEP 09
         $this->assertSame([$long, 'planning'], [$project($id)['objectives'], $project($planning)['status']]);
     }
 
@@ -145,7 +145,7 @@ class ExistingDataMigrationTest extends TestCase
         $this->assertEqualsWithDelta(23.7104123, (float) $site('OLD')['latitude'], 1e-9);
         $this->assertSame([$site('OLD')['id']], DB::table('site_notes')->pluck('sampling_site_id')->all());
 
-        $this->artisan('migrate:rollback', ['--step' => 18])->assertSuccessful();
+        $this->artisan('migrate:rollback', ['--step' => 21])->assertSuccessful();
         $this->assertEquals($before, DB::table('sampling_sites')->orderBy('id')->get(['site_code', 'site_type', 'sampling_environment', 'site_status']));
         $this->assertNotNull($site('GONE')['deleted_at']);
     }

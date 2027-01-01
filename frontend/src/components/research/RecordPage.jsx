@@ -228,6 +228,7 @@ export default function RecordPage({ config, header, embedded = false, fixedPara
   return (
     <div className={embedded ? 'space-y-4' : 'space-y-5 p-4 sm:p-6'}>
       {!embedded && <PageHeader icon={config.icon} title={config.title} desc={config.desc}>{tools}</PageHeader>}
+      {config.Follow && <config.Follow refresh={request.refresh} />}
       <Notice ok={result.ok}>{result.message}</Notice>
       <section className={PANEL} aria-label={config.title}>
         <div className="filter-row border-b border-ink/8 p-4">

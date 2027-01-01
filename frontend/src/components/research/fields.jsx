@@ -4,6 +4,7 @@ import { useDebouncedInput } from '../../hooks/useListParams.js'
 import { useCountries } from '../../data/countries.js'
 import { Field, INPUT } from '../dashboard/ui.jsx'
 import { Options } from '../organization/parts.jsx'
+import { MetalSelect } from '../metals/select.jsx'
 import { fmtNumber } from '../../lib/research.js'
 
 /** Chooses one record of a list of the API. A search box appears when there are more than fit. only(row): which ones can be chosen. */
@@ -41,17 +42,9 @@ function CountrySelect(props) {
   return <select {...props}><option value="">Choose</option><Options list={countries} /></select>
 }
 
-/** All metals of the catalogue as options; key: symbol or id. */
-export const useMetals = (key = 'symbol') => (useApi('/metals', { per_page: 100 }).data ?? []).map((m) => [m[key], `${m.name} (${m.symbol})`])
-
-function MetalSelect(props) {
-  const metals = useMetals()
-  return <select {...props}><option value="">Choose</option><Options list={metals} /></select>
-}
-
 /**
  * One field of a record.
- * field: { key, label, type, required, options, hint, wide, record: { path(values), params(values), name(row), relation, empty, pick(row, set) } }
+ * field: { key, label, type, required, options, hint, wide, by: 'id' or 'symbol' of a metal, record: { path(values), params(values), name(row), relation, empty, pick(row, set) } }
  */
 export function RecordField({ field, form, row }) {
   const { key, label, type = 'text', required, options, hint, wide } = field
@@ -80,10 +73,10 @@ export function RecordField({ field, form, row }) {
       </label>
     )
   }
+  if (type === 'metal') return <MetalSelect label={label} required={required} by={field.by ?? 'symbol'} value={values[key]} onChange={(metal) => set(key, metal)} error={errors[key]} hint={hint} className={className} />
   let input
   if (type === 'textarea') input = <textarea rows={field.rows ?? 3} {...bind(key)} />
   else if (type === 'select') input = <select {...bind(key)}>{!field.initial && !field.plain && <option value="">{required ? 'Choose' : 'None'}</option>}<Options list={options} /></select>
-  else if (type === 'metal') input = <MetalSelect {...bind(key)} />
   else if (type === 'country') input = <CountrySelect {...bind(key)} />
   else if (type === 'file') input = <input type="file" accept={field.accept} onChange={(e) => set(key, e.target.files[0] ?? null)} className={INPUT} aria-invalid={!!errors[key]} />
   else input = <input type={type} step={type === 'number' ? 'any' : undefined} max={field.max} {...bind(key)} />

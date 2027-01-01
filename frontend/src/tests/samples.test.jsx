@@ -138,7 +138,7 @@ describe('sample page', () => {
     const holding = [{ rule_id: 1, metal: null, hours: 4320, ends_at: '2099-01-01T00:00:00Z', source: 'Method A', source_url: null, rule_version: 1 }]
     await open('samples/3', { 'GET /samples/3': reply.success({ ...SAMPLE, holding, holding_not_set: ['Chromium VI (hexavalent)'] }) })
     expect(await screen.findByText(/Holding time not set: Chromium VI/)).toBeTruthy()
-    expect(screen.getByText('All metals except chromium VI')).toBeTruthy()
+    expect(screen.getByText('All metals, without forms such as chromium VI')).toBeTruthy()
     expect(screen.getByText('180 days')).toBeTruthy()
   })
 

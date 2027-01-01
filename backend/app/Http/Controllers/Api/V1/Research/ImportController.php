@@ -34,7 +34,7 @@ class ImportController extends ResearchController
         $this->requirePermission('measurements.import');
         $project = $this->workingProject($request);
         $samples = $project->samples()->pluck('id', 'sample_code');
-        $metals = Models\HeavyMetal::query()->active()->pluck('id', 'symbol');
+        $metals = Models\HeavyMetal::query()->active()->orderBy('organization_id')->pluck('id', 'symbol');
         $laboratories = Models\Laboratory::query()->pluck('id', 'laboratory_code');
         $methods = Models\AnalyticalMethod::query()->pluck('id', 'method_code');
 

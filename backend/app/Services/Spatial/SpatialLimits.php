@@ -34,7 +34,7 @@ class SpatialLimits
     private function row(StandardLimit $limit, SampleType $environment): ?array
     {
         $medium = $environment->medium() === EnvironmentalMedium::Water ? 'water' : 'solid';
-        $value = Concentrations::convert((float) $limit->limit_value, $limit->unit, $medium);
+        $value = Concentrations::convert($limit->limit_value, $limit->unit, $medium);
 
         return $value === null ? null : [
             'id' => $limit->id, 'value' => (float) sprintf('%.10g', $value), 'unit' => Concentrations::UNIT[$medium], 'standard' => $limit->standard->name, 'authority' => $limit->standard->issuing_authority,

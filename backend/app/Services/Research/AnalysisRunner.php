@@ -73,17 +73,25 @@ class AnalysisRunner
     private function indices(Collection $rows, string $medium, Standard $standard): ?array
     {
         $limits = $this->concentrations->limits($standard, $medium);
-        $results = [];
+        $results = $without = $forms = [];
 
         foreach ($rows->groupBy('sample_id') as $sample) {
             $values = $sample->groupBy('metal')->map(fn (Collection $g) => $g->avg('value'))->all();
+            $without += array_fill_keys(array_keys(array_diff_key($values, $limits)), true);
+            // A form is part of its total: where both have a value and a reference, only the total counts.
+            foreach ($sample->unique('metal') as $row) {
+                if ($row['total'] !== null && isset($values[$row['total']], $limits[$row['total']], $limits[$row['metal']])) {
+                    unset($values[$row['metal']]);
+                    $forms[$row['metal']] = true;
+                }
+            }
             foreach (IndexCalculator::calculate($medium, $values, $limits) as $result) {
                 $results[] = [...$result, 'sample_id' => $sample[0]['sample_id'], 'sample' => $sample[0]['sample'], 'site_id' => $sample[0]['site_id'], 'site' => $sample[0]['site'],
                     'inputs' => array_intersect_key($values, array_flip($result['metals']))];
             }
         }
 
-        return $results === [] ? null : ['reference' => $standard->name, 'results' => $results];
+        return $results === [] ? null : ['reference' => $standard->name, 'results' => $results, 'without_reference' => array_keys($without), 'counted_in_total' => array_keys($forms)];
     }
 
     /** @param  list<array<string, mixed>>  $results */

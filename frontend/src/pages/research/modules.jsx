@@ -3,6 +3,7 @@
 import {
   BadgeCheck, ClipboardList, Database, Download, FileUp, Flag, FlaskConical, Gauge, Microscope, NotebookPen, PackageCheck, PenLine, Quote, Ruler, ShieldCheck, Truck,
 } from 'lucide-react'
+import { useMetalsLive } from '../../hooks/useMetals.js'
 import { api } from '../../lib/api.js'
 import { downloadFromApi } from '../../components/access/ui.jsx'
 import { ICON_BTN, today } from '../../components/dashboard/ui.jsx'
@@ -75,11 +76,23 @@ export const REVIEW_STEP = {
   ],
   send: (r, v) => api.post(`/measurements/${r.id}/review`, v),
 }
+/** In the unit of the organization, with the reported value, which never changes. */
+const ResultCell = ({ r, p }) => {
+  const shown = R.fmtShown(r, p)
+  return <span className="whitespace-nowrap tabular-nums">{shown ?? R.fmtResult(r, p)}{shown && <span className="block text-[12px] text-ink/70">reported {R.fmtResult(r, p)}</span>}</span>
+}
+/** Another display unit, or another name of a metal, reaches the open list at once. */
+function FollowMetals({ refresh }) {
+  useMetalsLive(refresh, (m) => ['metal', 'settings', 'usage'].includes(m.kind))
+  return null
+}
+
 export const MEASUREMENTS = {
+  Follow: FollowMetals,
   path: 'measurements', icon: FlaskConical, title: 'Measurements', one: 'result', newLabel: 'Enter result', desc: 'Laboratory results. An analyst signs off, a project manager approves; calculations use approved results only.', empty: 'Enter the first laboratory result.', project: true, attach: 'measurement',
   name: (r) => `${r.heavy_metal?.symbol} in ${r.sample?.sample_code}`,
   columns: [
-    ['Sample', (r) => r.sample?.sample_code], ['Metal', (r) => `${r.heavy_metal?.name} (${r.heavy_metal?.symbol})`], ['Result', (r, p) => <span className="whitespace-nowrap tabular-nums">{R.fmtResult(r, p)}</span>], ['Laboratory', (r) => r.laboratory?.name], ['Measured', (r, p) => R.fmtDay(r.measurement_date, p)],
+    ['Sample', (r) => r.sample?.sample_code], ['Metal', (r) => `${r.heavy_metal?.name} (${r.heavy_metal?.symbol})`], ['Result', (r, p) => <ResultCell r={r} p={p} />], ['Laboratory', (r) => r.laboratory?.name], ['Measured', (r, p) => R.fmtDay(r.measurement_date, p)],
     ['Signed off', (r) => (r.measurement_status === 'pending' ? 'Not yet' : 'Yes')], ['Review', (r) => <Status value={r.validation_status} />],
   ],
   filters: [filter('validation_status', 'All reviews', R.REVIEW_STATUS), filter('measurement_status', 'Signed off or not', [['pending', 'Not signed off'], ['completed', 'Signed off']])],
@@ -88,7 +101,7 @@ export const MEASUREMENTS = {
   clean: (v) => (BELOW(v) ? { ...v, measured_value: '' } : v),
   fields: [
     { ...SAMPLE, record: { ...SAMPLE.record, pick: (s, set) => ['soil', 'sediment'].includes(s.sample_type) && set('unit', 'mg/kg') } },
-    record('heavy_metal_id', 'Metal', '/metals', (m) => `${m.name} (${m.symbol})`, 'heavy_metal', { required: true }), LABORATORY, record('analytical_method_id', 'Method', '/analytical-methods', (m) => m.name, 'analytical_method', { required: true, record: { ...ACTIVE, empty: 'Methods are added on the page Laboratories.' } }),
+    { key: 'heavy_metal_id', label: 'Metal', type: 'metal', by: 'id', required: true }, LABORATORY, record('analytical_method_id', 'Method', '/analytical-methods', (m) => m.name, 'analytical_method', { required: true, record: { ...ACTIVE, empty: 'Methods are added on the page Laboratories.' } }),
     { key: 'instrument_id', label: 'Instrument', type: 'record', record: { path: (v) => (v.laboratory_id ? '/instruments' : null), params: (v) => ({ laboratory_id: v.laboratory_id }), name: (i) => i.name, relation: 'instrument', empty: 'Choose a laboratory first.' } },
     choice('value_qualifier', 'Kind of result', [['', 'Measured value'], ['<LOD', 'Below the detection limit']], { initial: undefined, plain: true }),
     number('measured_value', 'Value', { required: true, show: (v) => !BELOW(v) }), choice('unit', 'Unit', R.UNITS, { required: true }), number('detection_limit', 'Detection limit'), number('quantification_limit', 'Quantification limit'),
@@ -96,7 +109,7 @@ export const MEASUREMENTS = {
     area('reason', 'Reason for the correction', { required: true, when: (r) => !!r && r.measurement_status !== 'pending', hint: 'This result is signed off. The correction is recorded and has to be reviewed again.' }),
   ],
   details: (r, { p }) => [
-    ['Sample', r.sample?.sample_code], ['Metal', r.heavy_metal?.name], ['Result', R.fmtResult(r, p)], ['Uncertainty', amount(r.measurement_uncertainty, R.showUnit(r.unit), p)], ['Detection limit', amount(r.detection_limit, R.showUnit(r.unit), p)], ['Quantification limit', amount(r.quantification_limit, R.showUnit(r.unit), p)],
+    ['Sample', r.sample?.sample_code], ['Metal', r.heavy_metal?.name], ['Result', <ResultCell key="result" r={r} p={p} />], ['Uncertainty', amount(r.measurement_uncertainty, R.showUnit(r.unit), p)], ['Detection limit', amount(r.detection_limit, R.showUnit(r.unit), p)], ['Quantification limit', amount(r.quantification_limit, R.showUnit(r.unit), p)],
     ['Laboratory', r.laboratory?.name], ['Instrument', r.instrument?.name], ['Method', r.analytical_method?.name], ['Measured', R.fmtDay(r.measurement_date, p)], ['Analyst', r.analyst?.name], ['Replicate', r.replicate_number], ['Review', <Status key="s" value={r.validation_status} />], ['Reviewed by', r.validator?.name], ['Notes', r.remarks, true],
   ],
   steps: [

@@ -120,7 +120,7 @@ A table without `project_id` that belongs to a project through another record na
 | Kind | Empty `organization_id` means | Example |
 |---|---|---|
 | `Tenancy::Owned` (default) | Not allowed | `samples` |
-| `Tenancy::Shared` | Shared with everybody, read-only for organizations | `standards` |
+| `Tenancy::Shared` | Shared with everybody, read-only for organizations | `standards`, `heavy_metals` |
 | `Tenancy::Platform` | Belongs to the platform; organizations never see it | `activity_logs` |
 | `Tenancy::Personal` | Personal; the person sees it in every organization | `notifications` |
 

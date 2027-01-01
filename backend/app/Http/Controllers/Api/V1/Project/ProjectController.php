@@ -75,7 +75,7 @@ class ProjectController extends ResearchController
 
     public function update(SaveProjectRequest $request, Project $project): JsonResponse
     {
-        return $this->saved($request, $this->projects->update($request->user(), $project, $request->values(), (int) $request->validated('version'), $request->boolean('adjust_milestones')), 'Project saved.');
+        return $this->saved($request, $this->projects->update($request->user(), $project, $request->values(), (int) $request->validated('version'), $request->boolean('adjust_milestones'), $request->boolean('confirm_removal')), 'Project saved.');
     }
 
     public function status(ChangeProjectStatusRequest $request, Project $project): JsonResponse

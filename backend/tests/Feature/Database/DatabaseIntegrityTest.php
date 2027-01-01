@@ -39,13 +39,17 @@ class DatabaseIntegrityTest extends TestCase
         $limit = StandardLimit::factory()->create();
 
         $this->expectException(QueryException::class);
-        HeavyMetal::whereKey($limit->heavy_metal_id)->delete();
+        HeavyMetal::whereKey($limit->heavy_metal_id)->forceDelete();
     }
 
     public function test_invalid_foreign_keys_are_rejected(): void
     {
+        $limit = StandardLimit::factory()->create();
+        $this->assertThrows(fn () => StandardLimit::factory()->create(['heavy_metal_id' => 999999]), ValidationException::class);
+
+        // Also past the models.
         $this->expectException(QueryException::class);
-        StandardLimit::factory()->create(['heavy_metal_id' => 999999]);
+        DB::table('standard_limits')->where('id', $limit->id)->update(['heavy_metal_id' => 999999]);
     }
 
     public function test_a_sample_must_belong_to_the_same_project_as_its_site(): void

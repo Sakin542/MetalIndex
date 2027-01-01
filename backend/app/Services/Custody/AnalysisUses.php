@@ -143,7 +143,7 @@ class AnalysisUses
     public function holdingProblems(SampleContainer $c, array $metals): array
     {
         $problems = [];
-        foreach (HeavyMetal::query()->whereKey($metals)->orderBy('symbol')->get(['id', 'symbol', 'name']) as $metal) {
+        foreach (HeavyMetal::query()->whereKey($metals)->orderBy('symbol')->get(HeavyMetal::BRIEF) as $metal) {
             $ends = $this->holding->endsFor($c->sample, $metal);
             $problems[] = match (true) {
                 $ends === null => "The holding time of {$metal->name} is not set.",

@@ -11,7 +11,7 @@ import { downloadFromApi, Loadable, Notice } from '../../components/access/ui.js
 import { Options } from '../../components/organization/parts.jsx'
 import SiteMap from '../../components/dashboard/SiteMap.jsx'
 import { Legend } from '../../components/research/charts.jsx'
-import { useMetals } from '../../components/research/fields.jsx'
+import { MetalSelect } from '../../components/metals/select.jsx'
 import { PROJECT, ProjectFilter, RecordForm } from '../../components/research/RecordPage.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { Table } from './AnalysisPage.jsx'
@@ -30,7 +30,6 @@ export default function GisPage() {
   const { page: _page, ...query } = params
   const request = useApi('/gis', query)
   const standards = useApi('/standards', { medium: params.medium === 'solid' ? 'soil' : 'water', per_page: 100 })
-  const metals = useMetals()
   const [analyzing, setAnalyzing] = useState(false)
   const [failure, setFailure] = useState('')
 
@@ -58,7 +57,7 @@ export default function GisPage() {
       <Notice>{failure}</Notice>
       <section className={`${PANEL} overflow-hidden`} aria-label="Map">
         <div className="filter-row border-b border-ink/8 p-4">
-          <select aria-label="Metal" value={params.metal} onChange={(e) => setParams({ metal: e.target.value })} className={`${INPUT} sm:w-44`}><Options list={metals.length ? metals : [[params.metal, params.metal]]} /></select>
+          <MetalSelect filter by="symbol" empty={null} className="sm:w-44" value={params.metal} onChange={(metal) => setParams({ metal })} />
           <select aria-label="Medium" value={params.medium} onChange={(e) => setParams({ medium: e.target.value, standard_id: '' })} className={`${INPUT} sm:w-44`}><Options list={MEDIA} /></select>
           <ProjectFilter value={params.project_id} onChange={(id) => setParams({ project_id: id })} />
           <select aria-label="Reference" value={params.standard_id} onChange={(e) => setParams({ standard_id: e.target.value })} className={`${INPUT} sm:w-64`}>

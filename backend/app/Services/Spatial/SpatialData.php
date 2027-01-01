@@ -14,6 +14,7 @@ use App\Models\PollutionIndex;
 use App\Models\QAQCRecord;
 use App\Models\SamplingPlanPoint;
 use App\Services\Research\Concentrations;
+use App\Services\Units\UnitConverter;
 use App\Support\Spatial\AnalysisFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -65,8 +66,13 @@ class SpatialData
                 continue;
             }
             $below = $filters['index_id'] === null && $row->value === null;
-            $value = $below ? ($row->detection_limit === null ? null : (float) $row->detection_limit * self::BELOW[$filters['below_limit']]) : (float) $row->value;
-            $value = $value === null || $filters['index_id'] !== null ? $value : Concentrations::convert($value, $row->unit, $medium);
+            $reported = $below ? $row->detection_limit : $row->value;
+            $value = match (true) {
+                $reported === null => null,
+                $filters['index_id'] !== null => (float) $reported,
+                default => Concentrations::convert(UnitConverter::text($reported), $row->unit, $medium),
+            };
+            $value = $value !== null && $below ? $value * self::BELOW[$filters['below_limit']] : $value;
             if ($value === null) {
                 $counts['other_unit']++;
 

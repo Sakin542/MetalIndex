@@ -72,7 +72,7 @@ class SampleOptions
     {
         return [
             ...$rule->only(['id', 'series', 'version', 'is_active', 'containers', 'preservation_method', 'preservation_chemical', 'holding_hours', 'source', 'source_url', 'heavy_metal_id']),
-            'sample_type' => $rule->sample_type->value, 'metal' => $rule->heavyMetal?->symbol,
+            'sample_type' => $rule->sample_type->value, 'metal' => $rule->heavyMetal?->symbol, 'is_form' => $rule->heavyMetal?->isForm() ?? false,
             'max_ph' => $rule->max_ph === null ? null : (float) $rule->max_ph, 'max_temperature' => $rule->max_temperature === null ? null : (float) $rule->max_temperature,
         ];
     }

@@ -53,6 +53,7 @@ class Measurement extends Model
     protected $attributes = [
         'measurement_status' => 'completed',
         'validation_status' => 'pending',
+        'metal_version' => 1,
     ];
 
     protected function casts(): array
@@ -64,11 +65,22 @@ class Measurement extends Model
             'measurement_uncertainty' => 'decimal:10',
             'measurement_date' => 'date',
             'replicate_number' => 'integer',
+            'metal_version' => 'integer',
             'measurement_status' => MeasurementStatus::class,
             'validation_status' => ValidationStatus::class,
             'validated_at' => 'datetime',
             'needs_review_since' => 'datetime',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // The result names the version of the metal it was saved and approved with. After the approval it stays.
+        static::saving(function (self $result): void {
+            if (! $result->exists || $result->isDirty(['heavy_metal_id', 'validation_status'])) {
+                $result->metal_version = HeavyMetal::query()->whereKey($result->heavy_metal_id)->value('version') ?? 1;
+            }
+        });
     }
 
     /** @return BelongsTo<Sample, $this> */
@@ -143,7 +155,7 @@ class Measurement extends Model
 
     protected function tenantParents(): array
     {
-        return ['sample_id' => Sample::class, 'laboratory_id' => Laboratory::class, 'instrument_id' => Instrument::class, 'analytical_method_id' => AnalyticalMethod::class];
+        return ['sample_id' => Sample::class, 'heavy_metal_id' => HeavyMetal::class, 'laboratory_id' => Laboratory::class, 'instrument_id' => Instrument::class, 'analytical_method_id' => AnalyticalMethod::class];
     }
 
     protected static function projectThrough(): array

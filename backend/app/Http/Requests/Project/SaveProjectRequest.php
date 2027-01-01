@@ -6,6 +6,7 @@ use App\Enums\ProjectEnvironment;
 use App\Enums\ResearchType;
 use App\Http\Requests\ApiRequest;
 use App\Models\Project;
+use App\Rules\MetalChoice;
 use App\Support\Tenancy\TenantRule;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
@@ -36,22 +37,22 @@ class SaveProjectRequest extends ApiRequest
             'research_type' => ['sometimes', 'nullable', Rule::enum(ResearchType::class)],
             'environments' => ['sometimes', 'nullable', 'array', 'list', 'max:4'],
             'environments.*' => ['distinct', Rule::enum(ProjectEnvironment::class)],
-            'target_metals' => ['sometimes', 'nullable', 'array', 'list', 'max:50'],
-            'target_metals.*' => ['integer', 'distinct', 'exists:heavy_metals,id'],
+            'target_metals' => ['sometimes', 'nullable', 'array', 'list', 'max:50', MetalChoice::active($project->target_metals ?? [])],
+            'target_metals.*' => ['integer', 'distinct'],
             'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'end_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'], // compared with the start date in ProjectService, which knows both
             'funding_source' => ['sometimes', 'nullable', 'string', 'max:255'],
             'grant_number' => ['sometimes', 'nullable', 'string', 'max:100'],
             'keywords' => ['sometimes', 'nullable', 'array', 'list', 'max:20'],
             'keywords.*' => ['string', 'max:50', 'distinct:ignore_case'],
-            ...($project === null ? [] : ['version' => ['required', 'integer'], 'adjust_milestones' => ['sometimes', 'boolean']]),
+            ...($project === null ? [] : ['version' => ['required', 'integer'], 'adjust_milestones' => ['sometimes', 'boolean'], 'confirm_removal' => ['sometimes', 'boolean']]),
         ];
     }
 
     /** What belongs to the project itself. @return array<string, mixed> */
     public function values(): array
     {
-        $values = $this->safe()->except(['version', 'adjust_milestones']);
+        $values = $this->safe()->except(['version', 'adjust_milestones', 'confirm_removal']);
         // Numbers, however they were sent: the filter by metal compares them.
         if (is_array($values['target_metals'] ?? null)) {
             $values['target_metals'] = array_map(intval(...), $values['target_metals']);

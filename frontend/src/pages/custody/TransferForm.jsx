@@ -15,6 +15,7 @@ import { Options, useForm } from '../../components/organization/parts.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { HoldingLeft, LiveState } from '../../components/samples/parts.jsx'
 import { NeedsConnection } from '../../components/custody/parts.jsx'
+import { MetalChecks } from '../../components/metals/select.jsx'
 import Scanner from '../../components/tracking/Scanner.jsx'
 
 const TIMES = ['planned_departure_at', 'planned_arrival_at']
@@ -111,7 +112,6 @@ function Editor({ initial, transfer = null, restored = false }) {
   const to = { person: 'to_user_id', return: 'to_user_id', storage: 'to_storage_place_id', laboratory: 'to_laboratory_id', between_laboratories: 'to_laboratory_id' }[values.type]
   const receivers = !o ? [] : { to_user_id: (values.type === 'return' ? o.team : o.people).map((x) => [x.id, x.name]), to_storage_place_id: o.places.map((x) => [x.id, `${x.path} (${x.responsible.name})`]), to_laboratory_id: o.laboratories.map((x) => [x.id, x.name]) }[to] ?? []
   const outside = to === 'to_laboratory_id' && o?.laboratories.find((l) => String(l.id) === String(values.to_laboratory_id))?.without_account
-  const flip = (id) => set('metal_ids', values.metal_ids.includes(id) ? values.metal_ids.filter((x) => x !== id) : [...values.metal_ids, id])
   const text = (name, label, props = {}) => <Field label={label} error={errors[name]} hint={props.hint} required={props.required}><input maxLength={150} {...bind(name)} {...props.input} /></Field>
   return (
     <div className="space-y-5 p-4 sm:p-6">
@@ -162,7 +162,7 @@ function Editor({ initial, transfer = null, restored = false }) {
         </div>
         <Section icon={FlaskConical} title="Requested analyses">
           <div className="space-y-3.5 p-4 sm:p-5">
-            {o ? <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-4">{o.metals.map((m) => <label key={m.id} className="flex min-h-10 items-center gap-2 rounded-lg border border-ink/12 px-3 py-2 text-[13px] text-ink"><input type="checkbox" className="h-4 w-4 shrink-0 accent-leaf-600" checked={values.metal_ids.includes(m.id)} onChange={() => flip(m.id)} /> {m.name} ({m.symbol})</label>)}</div> : <p className="text-[13px] text-ink/75">The metals appear when there is a container.</p>}
+            <MetalChecks label="For which metals?" value={values.metal_ids} onChange={(ids) => set('metal_ids', ids)} error={errors.metal_ids} />
             <Field label="Notes" error={errors.notes}><textarea rows={2} maxLength={2000} {...bind('notes')} /></Field>
           </div>
         </Section>

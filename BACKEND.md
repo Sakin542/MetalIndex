@@ -219,6 +219,7 @@ Every record gets its organization. Duplicate codes stop the migration before an
 | `php artisan queue:work --queue=spatial-fast,default,spatial --sleep=1` | Run the queue: spatial analyses, long imports, large sampling plans |
 | `php artisan queue:work --queue=live --sleep=0.2` | Send the live messages, in a worker of its own |
 | `php artisan reverb:start` | WebSocket server of the live updates (port 8090) |
+| `php artisan metalindex:install-metals --checked-by={email}` | Add the standard metals with their sources. Never replaces what a person changed |
 | `php artisan metalindex:check-tenancy` | Report records without an organization or linked across organizations. Changes nothing |
 | `php artisan config:clear` | Reload `.env` after editing it if config was cached |
 
@@ -354,6 +355,7 @@ password hash, the remember token or any session data.
 | `/users`, `/roles`, `/invitations`, `/role-requests`, `/activity-logs`, `/login-history` | `auth:sanctum` + `verified` + the permission in [section 4](#user-and-role-management) | 401 / 403 |
 | Everything in [Research](#research) | `auth:sanctum` + `verified` + `X-Organization-Id` + access to the project + the permission | 400 / 401 / 403 / 404 |
 | `POST/PUT/PATCH/DELETE /metals` | `auth:sanctum` + `verified` + `can:metals.manage` | 401 / 403 |
+| `/organization-metals`, `/metal-groups` | `auth:sanctum` + `verified` + `X-Organization-Id` + the metal policy | 400 / 401 / 403 / 404 |
 
 Authentication (who you are) and authorization (what you may do) stay separate. The roles, every
 permission and the protection rules are described in [ACCESS.md](ACCESS.md).
@@ -379,11 +381,12 @@ permission and the protection rules are described in [ACCESS.md](ACCESS.md).
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/health` | API and database status (200 or 503) |
-| GET | `/metals` | Heavy-metal catalogue. `?search=`, `?is_active=`, `?page=`, `?per_page=` (max 100) |
-| GET | `/metals/{id}` | One metal with its standard limits |
-| POST | `/metals` | Create a metal (`symbol`, `name`, `atomic_number`, `atomic_mass`, `chemical_group`, `description`, `is_active`). Admin |
-| PUT/PATCH | `/metals/{id}` | Update a metal (only the fields sent). Admin |
-| DELETE | `/metals/{id}` | Delete a metal (409 while limits or measurements reference it; deactivate instead). Admin |
+| GET | `/metals` | Standard metals with the source of every value. `?search=`, `?type=`, `?state=`, `?missing=`, `?is_active=`, `?page=`, `?per_page=` (max 100) |
+| GET | `/metals/{id}` | One metal with its sources and standard limits |
+| POST | `/metals` | Add a standard metal: identity, `default_units`, `values` with their sources, `reason`. Admin |
+| PUT/PATCH | `/metals/{id}` | The whole metal with `version` and `reason`. Admin |
+| DELETE | `/metals/{id}` | Always refused: standard metals are archived (`POST /metals/{id}/archive`), never deleted |
+| * | `/organization-metals`, `/metal-groups`, `/projects/{id}/target-metals` | Metals inside an organization, see [METALS.md](METALS.md#12-api-reference) |
 | GET | `/standards` | Standards (source documents) with their limits. `?standard_type=`, `?status=`, `?authority=`, `?metal_id=`, `?medium=` |
 | GET | `/standards/{id}` | One standard with all its limits |
 

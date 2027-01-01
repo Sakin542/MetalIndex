@@ -9,7 +9,9 @@ import { FormDialog, Options } from '../../components/organization/parts.jsx'
 import { LINK } from '../../components/research/RecordPage.jsx'
 import { toBody } from '../../components/research/fields.jsx'
 import { useWorkspace } from '../../components/research/context.js'
-import { SampleTabs } from '../../components/samples/parts.jsx'
+import { MetalSelect } from '../../components/metals/select.jsx'
+import { useMetalsLive } from '../../hooks/useMetals.js'
+import { LiveState, SampleTabs } from '../../components/samples/parts.jsx'
 
 const FIELDS = ['sample_type', 'heavy_metal_id', 'preservation_method', 'preservation_chemical', 'max_ph', 'max_temperature', 'holding_hours', 'source', 'source_url']
 const time = (hours) => (hours === null ? 'None' : hours % 24 ? `${hours} hours` : `${hours / 24} days`)
@@ -27,7 +29,7 @@ function RuleDialog({ rule, meta, onDone, onClose }) {
         <>
           <div className="grid gap-3.5 sm:grid-cols-2">
             <Field label="Sample type" required error={errors.sample_type}><select {...bind('sample_type')}><option value="">Choose</option><Options list={meta.types.map((t) => [t.value, t.label])} /></select></Field>
-            <Field label="Metal" error={errors.heavy_metal_id}><select {...bind('heavy_metal_id')}><option value="">All metals except chromium VI</option><Options list={meta.metals.map((m) => [m.id, `${m.name} (${m.symbol})`])} /></select></Field>
+            <MetalSelect value={values.heavy_metal_id} onChange={(id) => set('heavy_metal_id', id)} empty={ruleMetal(null)} error={errors.heavy_metal_id} />
             <Field label="Source" required error={errors.source} hint="The method or document, with its section or table." className="sm:col-span-2"><input maxLength={500} {...bind('source')} /></Field>
             <Field label="Link to the source" error={errors.source_url} className="sm:col-span-2"><input type="url" maxLength={500} {...bind('source_url')} /></Field>
             <Field label="Holding time" error={errors.holding_hours} hint="From the collection to the analysis. Empty: none.">
@@ -54,16 +56,18 @@ function RuleDialog({ rule, meta, onDone, onClose }) {
 export default function PreservationRules() {
   const { readOnly } = useWorkspace()
   const request = useApi('/preservation-rules')
+  const live = useMetalsLive(request.refresh, (m) => m.kind === 'metal' || m.kind === 'usage')
   const [dialog, setDialog] = useState(null)
   const [message, setMessage] = useState('')
   const manages = request.meta?.can_manage && !readOnly
   const done = ({ message: text }) => { setDialog(null); setMessage(text); request.reload() }
   return (
     <div className="space-y-5 p-4 sm:p-6">
-      <PageHeader icon={Snowflake} title="Preservation rules" desc="How long a sample may wait and how it is kept, by sample type and metal. Each rule names its source. Chromium VI needs rules of its own.">
+      <PageHeader icon={Snowflake} title="Preservation rules" desc="How long a sample may wait and how it is kept, by sample type and metal. Each rule names its source. A form, for example chromium VI, needs rules of its own.">
         {manages && <button type="button" className={BTN} onClick={() => setDialog({ kind: 'edit', rule: null })}><Plus className="h-4 w-4" aria-hidden="true" /> New rule</button>}
       </PageHeader>
       <SampleTabs />
+      <LiveState live={live} />
       <Notice ok>{message}</Notice>
       <section className={PANEL} aria-label="Rules">
         <Loadable request={request} empty={<Empty icon={Snowflake} title="No rules yet">{manages ? 'Without a rule, samples say “Holding time not set”.' : 'The Organization Admin can enter the rules.'}</Empty>}>

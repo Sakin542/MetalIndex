@@ -38,8 +38,11 @@ class ChromiumTest extends SampleTestCase
         // As before the split.
         DB::table('standard_limits')->where('heavy_metal_id', $this->metal('CrVI'))->update(['heavy_metal_id' => $chromium]);
         $limits = DB::table('standard_limits')->orderBy('id')->get(['id', 'heavy_metal_id', 'limit_value'])->all();
-        HeavyMetal::query()->where('symbol', 'CrVI')->delete();
-        HeavyMetal::query()->whereKey($chromium)->update(['name' => 'Chromium']);
+        foreach (['metal_values', 'metal_versions'] as $table) {
+            DB::table($table)->where('heavy_metal_id', $this->metal('CrVI'))->delete();
+        }
+        DB::table('heavy_metals')->where('symbol', 'CrVI')->delete();
+        DB::table('heavy_metals')->where('id', $chromium)->update(['name' => 'Chromium']);
         $migration = require database_path('migrations/2026_12_31_000003_separate_chromium_vi.php');
 
         $migration->up();
@@ -50,7 +53,7 @@ class ChromiumTest extends SampleTestCase
         $this->assertDatabaseHas('samples', ['id' => $sample['id'], 'version' => 1]);
 
         // A name somebody chose stays.
-        HeavyMetal::query()->whereKey($chromium)->update(['name' => 'Chrome']);
+        DB::table('heavy_metals')->where('id', $chromium)->update(['name' => 'Chrome']);
         $migration->up();
         $this->assertSame('Chrome', HeavyMetal::query()->whereKey($chromium)->value('name'));
     }
@@ -150,7 +153,13 @@ class ChromiumTest extends SampleTestCase
         $id = $this->metal('CrVI');
         $this->by($this->user(UserRole::Admin));
         $this->ask('DELETE', "/metals/{$id}")->assertConflict();
-        $this->ask('PATCH', "/metals/{$id}", ['symbol' => 'Xx'])->assertConflict();
-        $this->ask('PATCH', "/metals/{$id}", ['description' => 'Measured on its own'])->assertOk()->assertJsonPath('data.symbol', 'CrVI');
+        $now = $this->ask('GET', "/metals/{$id}")->assertOk()->json('data');
+        $same = [
+            ...array_intersect_key($now, array_flip(['symbol', 'name', 'name_bn', 'type', 'chemical_group', 'default_units', 'version'])), 'parent_id' => $now['parent']['id'], 'reason' => 'Measured on its own',
+            'values' => array_map(fn (array $v) => array_intersect_key($v, array_flip(['field', 'subject', 'value', 'note', 'source_name', 'source_url', 'source_version'])), $now['values']),
+        ];
+        $this->ask('PUT', "/metals/{$id}", [...$same, 'symbol' => 'CrX'])->assertConflict()->assertJsonPath('code', 'metal_locked');
+        $this->ask('PUT', "/metals/{$id}", [...$same, 'parent_id' => $this->metal('Pb')])->assertConflict()->assertJsonPath('code', 'metal_locked');
+        $this->ask('PUT', "/metals/{$id}", [...$same, 'name_bn' => 'ক্রোমিয়াম VI'])->assertOk()->assertJsonPath('data.symbol', 'CrVI')->assertJsonPath('data.version', $now['version'] + 1);
     }
 }

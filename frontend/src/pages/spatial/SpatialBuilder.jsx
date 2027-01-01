@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, ChartScatter, Database, Loader2, Play } from 'lucide-react'
 import { useApi } from '../../hooks/useApi.js'
+import { useMetalsLive } from '../../hooks/useMetals.js'
 import { api, apiError } from '../../lib/api.js'
 import { fmtNumber } from '../../lib/research.js'
 import { KINDS, SPATIAL_HOME } from '../../lib/spatial.js'
@@ -52,7 +53,7 @@ function Builder({ projectId, start, options, onEnvironment }) {
   const change = (patch) => { setValues((v) => ({ ...v, ...patch })); setErrors({}); setFailure(''); setDirty(true) }
   const setFilters = (patch) => {
     change({ filters: { ...filters, ...patch } })
-    if ('environment' in patch || 'metal_id' in patch) onEnvironment({ environment: patch.environment ?? filters.environment, metal_id: 'metal_id' in patch ? patch.metal_id : filters.metal_id })
+    if ('environment' in patch || 'metal_id' in patch) onEnvironment({ environment: 'environment' in patch ? patch.environment : filters.environment, metal_id: 'metal_id' in patch ? patch.metal_id : filters.metal_id })
   }
   const surface = !!options.environments.find((x) => x.value === filters.environment)?.surface
   const setKind = (next) => {
@@ -119,10 +120,11 @@ function Builder({ projectId, start, options, onEnvironment }) {
   )
 }
 
-/** The options depend on the environment and the metal, so they are asked for again; the form stays. */
+/** The options depend on the environment and the metal, and follow new results, so they are asked for again; the form stays. */
 function WithOptions({ projectId, start }) {
   const [about, setAbout] = useState({ environment: start?.filters.environment ?? null, metal_id: start?.filters.metal_id ?? null })
-  const request = useApi(`/projects/${projectId}/spatial-options`, about, null, { live: false })
+  const request = useApi(`/projects/${projectId}/spatial-options`, about)
+  useMetalsLive(request.refresh, ({ kind, type }) => kind === 'usage' && ['results', 'limits', 'bulk'].includes(type))
   return <Loadable request={{ ...request, loading: false }}>{(options) => <div className="space-y-5"><Builder projectId={projectId} start={start} options={options} onEnvironment={setAbout} /></div>}</Loadable>
 }
 

@@ -17,10 +17,9 @@ final class SettingsCatalogue
     /** 1,234.56 | 1.234,56 | 1 234.56 | 12,34,567.89 */
     public const NUMBER_FORMATS = ['comma_dot', 'dot_comma', 'space_dot', 'south_asian'];
 
-    public const WATER_UNITS = [ConcentrationUnit::MilligramPerLitre->value, ConcentrationUnit::MicrogramPerLitre->value];
+    public const WATER_UNITS = [ConcentrationUnit::MilligramPerLitre->value, ConcentrationUnit::MicrogramPerLitre->value, ConcentrationUnit::NanogramPerLitre->value];
 
-    /** ug/kg is a display choice; converting to it arrives with the unit conversion step. */
-    public const SOIL_UNITS = [ConcentrationUnit::MilligramPerKilogram->value, 'ug/kg'];
+    public const SOIL_UNITS = [ConcentrationUnit::MilligramPerKilogram->value, ConcentrationUnit::MicrogramPerKilogram->value];
 
     /** Of a witness or team leader, besides that of the collector */
     public const SECOND_SIGNATURE = ['off', 'optional', 'required'];

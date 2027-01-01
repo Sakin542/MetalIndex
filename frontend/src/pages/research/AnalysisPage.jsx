@@ -65,7 +65,18 @@ function Output({ type, output, p, parameters }) {
     )
   }
   if (type === 'pollution_index') {
-    return <Table heads={['Sample', 'Site', 'Index', 'Metal', 'Value', 'Class']} rows={output.results.map((r) => [r.sample, r.site, r.code, r.metal ?? 'All', fmtNumber(r.value, p, 4), r.class])} />
+    const { without_reference: without = [], counted_in_total: forms = [] } = output
+    return (
+      <>
+        {(without.length > 0 || forms.length > 0) && (
+          <div className="space-y-1 border-b border-ink/8 p-4 text-[13px] text-ink sm:px-5">
+            {without.length > 0 && <p>Not in the calculation: {without.join(', ')}. The chosen reference has no value for {without.length === 1 ? 'it' : 'them'}.</p>}
+            {forms.length > 0 && <p>Left out where the sample also has a result for the total: {forms.join(', ')}. A form is part of its total and would count twice.</p>}
+          </div>
+        )}
+        <Table heads={['Sample', 'Site', 'Index', 'Metal', 'Value', 'Class']} rows={output.results.map((r) => [r.sample, r.site, r.code, r.metal ?? 'All', fmtNumber(r.value, p, 4), r.class])} />
+      </>
+    )
   }
   const rising = output.slope_per_year >= 0
   return (

@@ -3,6 +3,7 @@
 namespace App\Support\Spatial;
 
 use App\Enums\SampleType;
+use App\Rules\MetalChoice;
 use Illuminate\Validation\Rule;
 
 /** Which results an analysis uses. One environment only: water, soil and sediment never mix. */
@@ -22,9 +23,9 @@ final class AnalysisFilters
         return [
             'filters' => ['required', 'array:environment,'.implode(',', array_keys(self::DEFAULTS))],
             'filters.environment' => ['required', Rule::enum(SampleType::class)->except([SampleType::Other])],
-            'filters.metal_id' => ['nullable', 'required_without:filters.index_id', 'prohibits:filters.index_id', 'integer', Rule::exists('heavy_metals', 'id')],
+            'filters.metal_id' => ['nullable', 'required_without:filters.index_id', 'prohibits:filters.index_id', 'integer', MetalChoice::any()],
             'filters.index_id' => ['nullable', 'integer'],
-            'filters.index_metal' => ['nullable', 'string', 'max:5'],
+            'filters.index_metal' => ['nullable', 'string', 'max:30'],
             'filters.depth_from' => ['nullable', 'numeric', 'between:0,1000'],
             'filters.depth_to' => ['nullable', 'numeric', 'between:0,1000', 'gte:filters.depth_from'],
             'filters.from' => ['nullable', 'date_format:Y-m-d'],

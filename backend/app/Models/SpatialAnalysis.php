@@ -115,6 +115,6 @@ class SpatialAnalysis extends Model
 
     protected function tenantParents(): array
     {
-        return ['project_id' => Project::class, 'pollution_index_id' => PollutionIndex::class, 'source_id' => self::class];
+        return ['project_id' => Project::class, 'heavy_metal_id' => HeavyMetal::class, 'pollution_index_id' => PollutionIndex::class, 'source_id' => self::class];
     }
 }

@@ -35,9 +35,9 @@ enum EnvironmentalMedium: string
     public function units(): array
     {
         return match ($this) {
-            self::Water => [ConcentrationUnit::MilligramPerLitre, ConcentrationUnit::MicrogramPerLitre],
-            self::Soil, self::Sediment, self::Solid => [ConcentrationUnit::MilligramPerKilogram, ConcentrationUnit::MicrogramPerGram],
-            self::Other => ConcentrationUnit::cases(),
+            self::Water => [ConcentrationUnit::MilligramPerLitre, ConcentrationUnit::MicrogramPerLitre, ConcentrationUnit::NanogramPerLitre],
+            self::Soil, self::Sediment, self::Solid => [ConcentrationUnit::MilligramPerKilogram, ConcentrationUnit::MicrogramPerGram, ConcentrationUnit::MicrogramPerKilogram],
+            self::Other => ConcentrationUnit::stored(),
         };
     }
 

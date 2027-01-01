@@ -61,6 +61,6 @@ class StandardLimit extends Model
 
     protected function tenantParents(): array
     {
-        return ['standard_id' => Standard::class];
+        return ['standard_id' => Standard::class, 'heavy_metal_id' => HeavyMetal::class];
     }
 }

@@ -52,8 +52,8 @@ export function spanOf(ms) {
   const [days, hours, rest] = [Math.floor(minutes / 1440), Math.floor((minutes % 1440) / 60), minutes % 60]
   return days ? `${days} d ${hours} h` : hours ? `${hours} h ${rest} min` : `${rest} min`
 }
-/** What a preservation rule is for. A rule for all metals does not cover chromium VI. */
-export const ruleMetal = (metal) => metal ?? 'All metals except chromium VI'
+/** What a preservation rule is for. A rule for all metals does not cover a form: chromium VI is kept in another way than total chromium. */
+export const ruleMetal = (metal) => metal ?? 'All metals, without forms such as chromium VI'
 
 /** What is left until a moment: { state: none, ok, soon or over, text } */
 export function holdingOf(endsAt, now = Date.now(), warnHours = 48) {

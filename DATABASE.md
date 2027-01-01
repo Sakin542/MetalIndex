@@ -39,7 +39,7 @@ The schema is normalised to third normal form and grouped into nine areas:
 | Custody | `sample_transfers`, `sample_transfer_items`, `custody_seals`, `storage_places`, `temperature_entries`, `analysis_uses`, `disposals`, `custody_problems`, `custody_exports` |
 | Tracking | `tracking_codes`, `label_batches`, `label_batch_codes`, `custody_events`, `check_lists`, `check_list_items` |
 | Laboratory | `laboratories`, `laboratory_members`, `instruments`, `analytical_methods`, `measurements`, `qaqc_records` |
-| Reference data | `heavy_metals`, `standards`, `standard_limits`, `pollution_indices` |
+| Reference data | `heavy_metals`, `metal_values`, `metal_versions`, `organization_metals`, `metal_groups`, `metal_group_items`, `standards`, `standard_limits`, `pollution_indices` |
 | Analysis | `datasets`, `dataset_versions`, `analyses`, `analysis_versions`, `index_results` |
 | Research and reporting | `research_notes`, `citations`, `reports`, `attachments` |
 | Audit and messaging | `activity_logs`, `notifications` |
@@ -223,6 +223,7 @@ erDiagram
 erDiagram
     STANDARDS ||--o{ STANDARD_LIMITS : "publishes"
     HEAVY_METALS ||--o{ STANDARD_LIMITS : "limit for"
+    HEAVY_METALS |o--o{ HEAVY_METALS : "form of"
     POLLUTION_INDICES ||--o{ INDEX_RESULTS : "definition used"
     ANALYSES ||--o{ INDEX_RESULTS : produced
     SAMPLING_SITES |o--o{ INDEX_RESULTS : "site-level"
@@ -230,10 +231,13 @@ erDiagram
 
     HEAVY_METALS {
         bigint id PK
-        string symbol UK
-        string name UK
+        bigint organization_id FK
+        bigint parent_id FK
+        string symbol
+        string name
         decimal atomic_mass
-        boolean is_active
+        string state
+        int version
     }
     STANDARDS {
         bigint id PK
@@ -355,7 +359,11 @@ section 8.
 | PreservationRule | preservation_rules | | | heavyMetal |
 | SavedFilter | saved_filters | | | |
 | Measurement | measurements | | after approval | sample, heavyMetal, laboratory, instrument, analyticalMethod, analyst, validator, qaqcRecords |
-| HeavyMetal | heavy_metals | | | standardLimits, measurements |
+| HeavyMetal | heavy_metals | yes | | parent, forms, values, versions, standardLimits, measurements |
+| MetalValue | metal_values | | | heavyMetal |
+| MetalVersion | metal_versions | | append-only | creator |
+| OrganizationMetal | organization_metals | | | |
+| MetalGroup | metal_groups | | | items, creator |
 | Standard | standards | | | limits |
 | StandardLimit | standard_limits | | | standard, heavyMetal |
 | PollutionIndex | pollution_indices | | | indexResults |
@@ -398,7 +406,7 @@ User helpers: `roleSlugs()`, `hasRole(...)`, `primaryRole()`, `assignRole()`,
 
 Columns are summarised; the migrations in `database/migrations/2026_12_24_*` are the source of
 truth and carry column comments. Since STEP 08 all tables from `project_user` to `attachments` below also
-have `organization_id`, except `heavy_metals`. It is required, or empty for shared records in `analytical_methods`,
+have `organization_id`. It is required, or empty for shared records in `heavy_metals`, `analytical_methods`,
 `standards`, `standard_limits` and `pollution_indices`.
 
 | Table | Purpose | Notable columns and constraints |
@@ -429,7 +437,7 @@ have `organization_id`, except `heavy_metals`. It is required, or empty for shar
 | site_depths | Planned depths | typed value and `unit`, and DECIMAL metres; composite FK (`organization_id`, `sampling_site_id`) |
 | site_notes | Notes of a site | `category`, `is_pinned`, `edited_at`; composite FK (`organization_id`, `sampling_site_id`) |
 | samples | Samples | unique (`organization_id`, `sample_code`); composite FK (`project_id`, `sampling_site_id`) → sampling_sites (`project_id`, `id`); unique `request_key`, `prepared_key` and `import_key` stop double saving; `version` refuses old edits. See STEP 14 in [section 9](#9-migrations) |
-| heavy_metals | Metal catalogue | `symbol`, `name`, `atomic_number` unique; `is_active` |
+| heavy_metals | Metals | `organization_id` empty for a standard metal; `symbol`, `name`, `atomic_number` unique per organization through the generated `organization_scope` (0 for standard metals, because MySQL allows any number of NULLs in a unique index); `parent_id` for a form; `state`, `version`. See STEP 18 in [section 9](#9-migrations) |
 | analytical_methods | Methods | unique (`method_code`, `version`); `applicable_sample_types` JSON |
 | instruments | Instruments | unique (`organization_id`, `instrument_code`); calibration dates |
 | measurements | Results | DECIMAL(20,10) value, LOD, LOQ, uncertainty; `value_qualifier`; explicit `unit`; validation trail |
@@ -704,6 +712,17 @@ STEP 17 adds 2 migrations (`2027_01_03_000001` and `000002`): 9 tables, two perm
 | `custody_exports` | PDF files and their progress |
 | `sample_transfers`, `sample_containers`, `custody_events`, `laboratories`, `field_signatures`, `check_lists` | New columns: states, people, places and times; where a container is now; from and to, seal, fingerprints; temperature range and number format; signature of a transfer; stock check of a place |
 
+STEP 18 adds 3 migrations (`2027_01_04_000001` to `000003`): 5 tables, two permissions, and new columns. Nothing is deleted
+and every ID stays ([METALS.md](METALS.md#15-upgrading-from-step-17)).
+
+| Table | Content |
+|---|---|
+| `metal_values` | One scientific value with unit, note, source, link, version, date and who checked it. Unique per metal, field and subject (the exact form of an IARC group) |
+| `metal_versions` | Old and new value of every change, reason, person and time. Never changed or deleted |
+| `organization_metals` | Favourite, place in the order and display units of an organization |
+| `metal_groups`, `metal_group_items` | Saved groups |
+| `heavy_metals`, `measurements` | New columns: organization, parent, type, state, confirmation, default units and version; the version of the metal a result was reported with (`metal_version`) |
+
 Every migration has a `down()`. The full rollback restores the STEP 04 shape and data.
 
 ```bash
@@ -731,8 +750,8 @@ php artisan db:seed
 | Seeder | Inserts | Key |
 |---|---|---|
 | RoleSeeder | The five platform roles | `slug` |
-| PermissionSeeder | 106 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
-| HeavyMetalSeeder | Pb, Cd, Cr, As, Hg, Ni, Cu, Zn, Fe, Mn (+ Co, Mo already present) with IUPAC atomic data | `symbol` |
+| PermissionSeeder | 114 permissions, and new permissions for their default roles | `slug`; changes by administrators are kept |
+| HeavyMetalSeeder | The 12 standard metals and chromium VI, every value with its source ([METALS.md](METALS.md#2-standard-metals-and-their-sources)) | `symbol` among the standard metals; what a person changed is kept |
 | PollutionIndexSeeder | HPI, HEI, CF, PLI, EF, Igeo, Nemerow, Custom: formula text and original reference, version 1.0 | `code` + `version` |
 | ReferenceStandardSeeder | WHO drinking-water guideline values (7) and Turekian & Wedepohl (1961) average shale background (12) | authority + document; limit scope |
 

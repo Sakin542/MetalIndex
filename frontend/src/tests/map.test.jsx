@@ -92,6 +92,13 @@ describe('map page', () => {
     expect(within(nav).getByRole('link', { name: 'Map' }).getAttribute('aria-current')).toBe('page')
   })
 
+  test('the map offers only active metals', async () => {
+    const api = await openMap()
+    await userEvent.click(screen.getByRole('tab', { name: 'Limits' }))
+    await screen.findByRole('button', { name: 'Pb Lead' })
+    expect(api.calls.find((c) => c.key === 'GET /metals').params.state).toBe('active')
+  })
+
   test('the home page shows the metals instead of the map', async () => {
     await renderApp('/', null)
     expect(await screen.findByRole('heading', { name: /know your metals/i })).toBeTruthy()

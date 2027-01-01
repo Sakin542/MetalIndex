@@ -37,9 +37,10 @@ class TenancyGuardTest extends TestCase
             'auth.email.change', 'auth.email.cancel', 'auth.access', 'auth.login-history', 'auth.devices.index', 'auth.devices.destroy-others',
             'auth.devices.destroy', 'auth.organizations.index', 'auth.organizations.switch', 'auth.invitations.join', 'auth.preferences.show',
             'auth.preferences.update', 'auth.notification-preferences.show', 'auth.notification-preferences.update', 'auth.role-requests.index', 'auth.role-requests.store', 'organizations.logo',
+            'live.config', 'live.auth', // a platform administrator has no organization; every channel name checks its own rights
         ],
         'platform administrators' => [
-            'metals.store', 'metals.update', 'metals.destroy',
+            'metals.store', 'metals.update', 'metals.destroy', 'metals.archive', 'metals.restore', 'metals.history', 'metals.form',
             'users.index', 'users.summary', 'users.export', 'users.show', 'users.update', 'users.role', 'users.activate', 'users.suspend',
             'users.deactivate', 'users.force-logout', 'users.password-reset', 'users.photo',
             'invitations.index', 'invitations.store', 'invitations.resend', 'invitations.cancel',

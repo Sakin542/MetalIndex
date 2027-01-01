@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import { api, apiError } from '../../lib/api.js'
+import { useMetalOptions } from '../../hooks/useMetals.js'
+import { metalName, optionText } from '../../lib/metals.js'
 import { fmtDay, fmtNumber, preferredUnit, showUnit } from '../../lib/research.js'
 import { fmtLength } from '../../lib/sampling.js'
 import { BELOW_LIMIT, KINDS, MONTHS, scaleOf, SITE_VALUES } from '../../lib/spatial.js'
 import { Notice, Section } from '../access/ui.jsx'
 import { BTN_GHOST, Field, INPUT } from '../dashboard/ui.jsx'
+import { MetalGroups } from '../metals/select.jsx'
 import { Options } from '../organization/parts.jsx'
 import { useWorkspace } from '../research/context.js'
 import DrawField from '../sampling/DrawField.jsx'
@@ -27,7 +30,11 @@ function NumberList({ label, value, onChange, error, hint, required }) {
 export function DataFields({ filters: f, set, options, errors }) {
   const { p } = useWorkspace()
   const e = (key) => errors[`filters.${key}`]
-  const metals = options.metals.map((m) => [`m${m.id}`, `${m.name} (${m.symbol}), ${m.approved} approved${m.pending ? `, ${m.pending} not approved` : ''}`])
+  // The shared list of metals, with what this project has of each. An archived metal is offered only for its old results.
+  const shared = useMetalOptions().data?.metals
+  const found = Object.fromEntries(options.metals.map((m) => [m.id, `${m.approved} approved${m.pending ? `, ${m.pending} not approved` : ''}`]))
+  const metals = shared?.filter((m) => m.state === 'active' || found[m.id] || m.id === f.metal_id)
+  const none = options.may_preview ? 'no results' : 'no approved results'
   const indices = options.indices.map((x) => [`i${x.id}:${x.metal ?? ''}`, x.name])
   const subject = f.metal_id ? `m${f.metal_id}` : f.index_id ? `i${f.index_id}:${f.index_metal ?? ''}` : ''
   const choose = (value) => {
@@ -41,7 +48,9 @@ export function DataFields({ filters: f, set, options, errors }) {
         <Field label="Metal or index" required error={e('metal_id') ?? e('index_id')}>
           <select value={subject} onChange={(ev) => choose(ev.target.value)} className={INPUT} aria-invalid={!!e('metal_id')}>
             <option value="">Choose</option>
-            {metals.length > 0 && <optgroup label="Metals"><Options list={metals} /></optgroup>}
+            {metals
+              ? <MetalGroups metals={metals} valueOf={(m) => `m${m.id}`} textOf={(m) => `${optionText(m)}, ${found[m.id] ?? none}`} closed={(m) => !found[m.id]} />
+              : options.metals.length > 0 && <optgroup label="Metals"><Options list={options.metals.map((m) => [`m${m.id}`, `${metalName(m)}, ${found[m.id]}`])} /></optgroup>}
             {indices.length > 0 && <optgroup label="Pollution indices"><Options list={indices} /></optgroup>}
           </select>
         </Field>

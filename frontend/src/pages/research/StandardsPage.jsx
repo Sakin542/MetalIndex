@@ -5,7 +5,8 @@ import { useDebouncedInput, useListParams } from '../../hooks/useListParams.js'
 import { fmtNumber, labelOf, SAMPLE_TYPES, showUnit } from '../../lib/research.js'
 import { DataTable, Empty, INPUT, Modal, PageHeader, PANEL, SearchBox, TD, TH } from '../../components/dashboard/ui.jsx'
 import { Loadable, Pagination } from '../../components/access/ui.jsx'
-import { Details, useMetals } from '../../components/research/fields.jsx'
+import { Details } from '../../components/research/fields.jsx'
+import { MetalSelect } from '../../components/metals/select.jsx'
 import { LINK } from '../../components/research/RecordPage.jsx'
 import { useWorkspace } from '../../components/research/context.js'
 import { Table } from './AnalysisPage.jsx'
@@ -38,7 +39,6 @@ function Standard({ id, onClose }) {
 export default function StandardsPage() {
   const [params, setParams] = useListParams({ search: '', medium: '', metal_id: '' })
   const request = useApi('/standards', params)
-  const metals = useMetals('id')
   const commit = useCallback((search) => setParams({ search }), [setParams])
   const [search, setSearch] = useDebouncedInput(params.search, commit)
   const [open, setOpen] = useState(null)
@@ -55,7 +55,7 @@ export default function StandardsPage() {
         <div className="filter-row border-b border-ink/8 p-4">
           <SearchBox value={search} onChange={setSearch} placeholder="Search standards" />
           {select('medium', 'Medium', 'All media', MEDIUMS)}
-          {select('metal_id', 'Metal', 'All metals', metals)}
+          <MetalSelect filter className="sm:w-44" value={params.metal_id} onChange={(id) => setParams({ metal_id: id })} />
         </div>
         <Loadable request={request} empty={<Empty icon={Ruler} title="No standards found">Change the search or the filters.</Empty>}>
           {(rows) => (

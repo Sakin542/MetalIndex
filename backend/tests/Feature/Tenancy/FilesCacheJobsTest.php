@@ -176,7 +176,8 @@ class FilesCacheJobsTest extends OrganizationTestCase
         CountProjects::dispatch();
         $this->useOrganization(null);
 
-        Artisan::call('queue:work', ['--stop-when-empty' => true, '--tries' => 1]);
+        // The worker runs inside this process; after many tests that holds more than the 128 MB at which a worker stops.
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 4096]);
 
         $this->assertSame([
             [$this->org->id, ['Own'], 'Own'],
@@ -207,7 +208,8 @@ class FilesCacheJobsTest extends OrganizationTestCase
         $foreign = Project::factory()->create(['organization_id' => $this->other->id]);
         CountProjects::dispatch($foreign);
 
-        Artisan::call('queue:work', ['--stop-when-empty' => true, '--tries' => 1]);
+        // The worker runs inside this process; after many tests that holds more than the 128 MB at which a worker stops.
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--tries' => 1, '--memory' => 4096]);
         $this->assertSame([], array_filter(CountProjects::$seen, fn ($entry) => $entry[0] !== 'failed'));
         $this->assertDatabaseCount('failed_jobs', 1);
     }
